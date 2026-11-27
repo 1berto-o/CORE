@@ -14,7 +14,8 @@
     "dev:web": "pnpm --filter @core/web dev",
     "dev:worker": "pnpm --filter @core/worker dev",
     "build": "pnpm -r --filter=./packages/* build && pnpm -r --filter=./apps/* build",
-    "lint": "pnpm -r lint",
+    "lint": "eslint . --max-warnings 400",
+    "lint:fix": "eslint . --max-warnings 400 --fix",
     "test": "pnpm -r --filter=./apps/* test",
     "test:api": "pnpm --filter @core/api test",
     "test:e2e": "pnpm --filter @core/web test:e2e",
@@ -30,6 +31,10 @@
     "setup": "pnpm install && pnpm db:generate && pnpm db:migrate:deploy && pnpm db:seed"
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "@typescript-eslint/eslint-plugin": "8",
+    "@typescript-eslint/parser": "8",
+    "eslint": "9",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "8"
   }
 }

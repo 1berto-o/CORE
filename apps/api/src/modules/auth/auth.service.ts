@@ -112,9 +112,28 @@ export class AuthService {
 
     let companyId: string | null = null;
     let branchId: string | null = null;
-    const companyMembership = await this.prisma.companyMembership.findFirst({
+    // Prefer oldest memberships (seed/demo companies) so ephemeral E2E companies
+    // do not steal the default context and break warehouse-backed flows.
+    const companyMemberships = await this.prisma.companyMembership.findMany({
       where: { userId: user.id, organizationId: membership.organizationId, status: 'ACTIVE' },
+      orderBy: { createdAt: 'asc' },
     });
+    let companyMembership = companyMemberships[0] ?? null;
+    for (const cm of companyMemberships) {
+      const hasWarehouse = await this.prisma.warehouse.findFirst({
+        where: {
+          organizationId: membership.organizationId,
+          companyId: cm.companyId,
+          status: 'ACTIVE',
+          deletedAt: null,
+        },
+        select: { id: true },
+      });
+      if (hasWarehouse) {
+        companyMembership = cm;
+        break;
+      }
+    }
     if (companyMembership) {
       companyId = companyMembership.companyId;
       const branchMembership = await this.prisma.branchMembership.findFirst({
@@ -123,6 +142,7 @@ export class AuthService {
           companyId: companyMembership.companyId,
           status: 'ACTIVE',
         },
+        orderBy: { createdAt: 'asc' },
       });
       branchId = branchMembership?.branchId ?? null;
     }
@@ -361,6 +381,7 @@ export class AuthService {
       data: { refreshTokenHash: hashToken(refreshWithSid) },
     });
 
+    // Permissions stay out of the cookie JWT (browser ~4KB limit); resolved on validateAccessToken.
     const accessPayload: JwtAccessPayload = {
       sub: params.userId,
       sid: session.id,
@@ -369,7 +390,6 @@ export class AuthService {
       org: params.organizationId,
       company: params.companyId ?? null,
       branch: params.branchId ?? null,
-      perms: permissions,
       typ: 'access',
     };
 
@@ -450,15 +470,25 @@ export class AuthService {
       throw new UnauthorizedException('Session revoked or expired');
     }
 
+    const organizationId = session.organizationId || payload.org;
+    const companyId = session.companyId ?? payload.company ?? null;
+    const branchId = session.branchId ?? payload.branch ?? null;
+    const permissions = await this.authorization.resolvePermissions(
+      payload.sub,
+      organizationId,
+      companyId,
+      branchId,
+    );
+
     return {
       userId: payload.sub,
       email: payload.email,
       name: payload.name,
       sessionId: payload.sid,
-      organizationId: payload.org,
-      companyId: payload.company,
-      branchId: payload.branch,
-      permissions: payload.perms,
+      organizationId,
+      companyId,
+      branchId,
+      permissions,
     };
   }
 

@@ -1,14 +1,24 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   ArrowLeftRight,
+  Banknote,
   Building2,
+  Calculator,
+  ChevronLeft,
+  ChevronRight,
+  CircleDollarSign,
   ClipboardList,
+  Cog,
+  Factory,
   FileText,
   GitBranch,
   LayoutDashboard,
+  ListTree,
   LogOut,
+  Menu,
   Package,
   PackageCheck,
+  Route,
   Settings,
   Shield,
   ShoppingBag,
@@ -17,10 +27,9 @@ import {
   Truck,
   Users,
   Wallet,
-  Banknote,
-  CircleDollarSign,
   Warehouse,
   Wrench,
+  X,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -34,59 +43,130 @@ type NavItem = {
   perm: string | string[];
 };
 
-const NAV: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard.read' },
-  { to: '/organizations', label: 'Organizações', icon: Warehouse, perm: 'organizations.read' },
-  { to: '/companies', label: 'Empresas', icon: Building2, perm: 'companies.read' },
-  { to: '/branches', label: 'Filiais', icon: GitBranch, perm: 'branches.read' },
-  { to: '/customers', label: 'Clientes', icon: Users, perm: 'customers.read' },
-  { to: '/suppliers', label: 'Fornecedores', icon: Building2, perm: 'suppliers.read' },
-  { to: '/products', label: 'Produtos', icon: Package, perm: 'products.read' },
-  { to: '/services', label: 'Serviços', icon: Wrench, perm: 'products.read' },
-  { to: '/categories', label: 'Categorias', icon: Tags, perm: 'categories.manage' },
-  { to: '/units', label: 'Unidades', icon: Tags, perm: 'units.manage' },
-  { to: '/price-lists', label: 'Tabelas de preço', icon: Tags, perm: 'price_lists.read' },
-  { to: '/payment-terms', label: 'Cond. pagamento', icon: FileText, perm: 'payment_terms.read' },
-  { to: '/quotations', label: 'Orçamentos', icon: FileText, perm: 'quotations.read' },
-  { to: '/sales-orders', label: 'Pedidos', icon: ShoppingCart, perm: 'sales_orders.read' },
-  { to: '/finance', label: 'Financeiro', icon: Wallet, perm: 'finance.dashboard.read' },
-  { to: '/payables', label: 'A pagar', icon: CircleDollarSign, perm: 'payables.read' },
-  { to: '/receivables', label: 'A receber', icon: Banknote, perm: 'receivables.read' },
-  { to: '/finance-settlements', label: 'Liquidações', icon: Wallet, perm: 'payables.read' },
-  { to: '/finance-accounts', label: 'Contas fin.', icon: Banknote, perm: 'finance_accounts.read' },
-  { to: '/finance-movements', label: 'Razão fin.', icon: ClipboardList, perm: 'finance_ledger.read' },
-  { to: '/finance-reports', label: 'Rel. finanças', icon: CircleDollarSign, perm: 'finance.reports.read' },
-  { to: '/finance-transfers', label: 'Transf. fin.', icon: ArrowLeftRight, perm: 'finance_transfers.manage' },
-  { to: '/finance-reconciliation', label: 'Conciliação', icon: FileText, perm: 'finance.reconcile' },
+type NavSection = {
+  title: string;
+  items: NavItem[];
+};
+
+const NAV_SECTIONS: NavSection[] = [
   {
-    to: '/finance-categories',
-    label: 'Cat. finanças',
-    icon: Tags,
-    perm: ['finance_categories.manage', 'cost_centers.manage'],
+    title: 'Geral',
+    items: [{ to: '/', label: 'Dashboard', icon: LayoutDashboard, perm: 'dashboard.read' }],
   },
-  { to: '/inventory', label: 'Estoque', icon: PackageCheck, perm: 'inventory.read' },
-  { to: '/warehouses', label: 'Armazéns', icon: Warehouse, perm: 'warehouses.read' },
-  { to: '/stock-balances', label: 'Saldos', icon: Package, perm: 'inventory.read' },
-  { to: '/stock-movements', label: 'Movimentações', icon: ClipboardList, perm: 'stock_movements.read' },
-  { to: '/stock-reservations', label: 'Reservas', icon: PackageCheck, perm: 'stock_reservations.read' },
-  { to: '/stock-transfers', label: 'Transferências', icon: ArrowLeftRight, perm: 'stock_transfers.read' },
-  { to: '/inventory-counts', label: 'Inventários', icon: ClipboardList, perm: 'inventory_counts.read' },
-  { to: '/purchase-requests', label: 'Solic. compra', icon: ShoppingBag, perm: 'purchase_requests.read' },
-  { to: '/purchase-orders', label: 'Ped. compra', icon: ShoppingBag, perm: 'purchase_orders.read' },
-  { to: '/goods-receipts', label: 'Recebimentos', icon: PackageCheck, perm: 'goods_receipts.read' },
-  { to: '/pick-lists', label: 'Separação', icon: Package, perm: 'picking.read' },
-  { to: '/shipments', label: 'Expedições', icon: Truck, perm: 'shipments.read' },
-  { to: '/users', label: 'Usuários', icon: Users, perm: 'users.read' },
-  { to: '/roles', label: 'Papéis', icon: Shield, perm: 'roles.read' },
-  { to: '/audit', label: 'Auditoria', icon: ClipboardList, perm: 'audit.read' },
-  { to: '/settings', label: 'Configurações', icon: Settings, perm: 'settings.read' },
+  {
+    title: 'Administração',
+    items: [
+      { to: '/organizations', label: 'Organizações', icon: Warehouse, perm: 'organizations.read' },
+      { to: '/companies', label: 'Empresas', icon: Building2, perm: 'companies.read' },
+      { to: '/branches', label: 'Filiais', icon: GitBranch, perm: 'branches.read' },
+      { to: '/users', label: 'Usuários', icon: Users, perm: 'users.read' },
+      { to: '/roles', label: 'Papéis', icon: Shield, perm: 'roles.read' },
+      { to: '/audit', label: 'Auditoria', icon: ClipboardList, perm: 'audit.read' },
+      { to: '/settings', label: 'Configurações', icon: Settings, perm: 'settings.read' },
+    ],
+  },
+  {
+    title: 'Comercial',
+    items: [
+      { to: '/customers', label: 'Clientes', icon: Users, perm: 'customers.read' },
+      { to: '/suppliers', label: 'Fornecedores', icon: Building2, perm: 'suppliers.read' },
+      { to: '/products', label: 'Produtos', icon: Package, perm: 'products.read' },
+      { to: '/services', label: 'Serviços', icon: Wrench, perm: 'products.read' },
+      { to: '/categories', label: 'Categorias', icon: Tags, perm: 'categories.manage' },
+      { to: '/units', label: 'Unidades', icon: Tags, perm: 'units.manage' },
+      { to: '/price-lists', label: 'Tabelas de preço', icon: Tags, perm: 'price_lists.read' },
+      { to: '/payment-terms', label: 'Cond. pagamento', icon: FileText, perm: 'payment_terms.read' },
+      { to: '/quotations', label: 'Orçamentos', icon: FileText, perm: 'quotations.read' },
+      { to: '/sales-orders', label: 'Pedidos', icon: ShoppingCart, perm: 'sales_orders.read' },
+    ],
+  },
+  {
+    title: 'Estoque',
+    items: [
+      { to: '/inventory', label: 'Dashboard estoque', icon: PackageCheck, perm: 'inventory.read' },
+      { to: '/warehouses', label: 'Armazéns', icon: Warehouse, perm: 'warehouses.read' },
+      { to: '/stock-balances', label: 'Saldos', icon: Package, perm: 'inventory.read' },
+      { to: '/stock-movements', label: 'Movimentações', icon: ClipboardList, perm: 'stock_movements.read' },
+      { to: '/stock-reservations', label: 'Reservas', icon: PackageCheck, perm: 'stock_reservations.read' },
+      { to: '/stock-transfers', label: 'Transferências', icon: ArrowLeftRight, perm: 'stock_transfers.read' },
+      { to: '/inventory-counts', label: 'Inventários', icon: ClipboardList, perm: 'inventory_counts.read' },
+    ],
+  },
+  {
+    title: 'Compras',
+    items: [
+      { to: '/purchase-requests', label: 'Solic. compra', icon: ShoppingBag, perm: 'purchase_requests.read' },
+      { to: '/purchase-orders', label: 'Ped. compra', icon: ShoppingBag, perm: 'purchase_orders.read' },
+      { to: '/goods-receipts', label: 'Recebimentos', icon: PackageCheck, perm: 'goods_receipts.read' },
+      { to: '/pick-lists', label: 'Separação', icon: Package, perm: 'picking.read' },
+      { to: '/shipments', label: 'Expedições', icon: Truck, perm: 'shipments.read' },
+    ],
+  },
+  {
+    title: 'Financeiro',
+    items: [
+      { to: '/finance', label: 'Dashboard financeiro', icon: Wallet, perm: 'finance.dashboard.read' },
+      { to: '/payables', label: 'A pagar', icon: CircleDollarSign, perm: 'payables.read' },
+      { to: '/receivables', label: 'A receber', icon: Banknote, perm: 'receivables.read' },
+      { to: '/finance-settlements', label: 'Liquidações', icon: Wallet, perm: 'payables.read' },
+      { to: '/finance-accounts', label: 'Contas fin.', icon: Banknote, perm: 'finance_accounts.read' },
+      { to: '/finance-movements', label: 'Razão fin.', icon: ClipboardList, perm: 'finance_ledger.read' },
+      { to: '/finance-reports', label: 'Rel. finanças', icon: CircleDollarSign, perm: 'finance.reports.read' },
+      { to: '/finance-transfers', label: 'Transf. fin.', icon: ArrowLeftRight, perm: 'finance_transfers.manage' },
+      { to: '/finance-reconciliation', label: 'Conciliação', icon: FileText, perm: 'finance.reconcile' },
+      {
+        to: '/finance-categories',
+        label: 'Cat. finanças',
+        icon: Tags,
+        perm: ['finance_categories.manage', 'cost_centers.manage'],
+      },
+    ],
+  },
+  {
+    title: 'Produção',
+    items: [
+      { to: '/production', label: 'Dashboard produção', icon: Factory, perm: 'production.dashboard.read' },
+      { to: '/boms', label: 'Estruturas BOM', icon: ListTree, perm: 'bom.read' },
+      { to: '/routings', label: 'Roteiros', icon: Route, perm: 'routing.read' },
+      { to: '/work-centers', label: 'Centros de trabalho', icon: Cog, perm: 'work_centers.read' },
+      { to: '/production-orders', label: 'Ordens de produção', icon: ClipboardList, perm: 'production_orders.read' },
+      { to: '/mrp', label: 'Planejamento MRP', icon: Calculator, perm: 'mrp.read' },
+    ],
+  },
 ];
+
+const SIDEBAR_KEY = 'core.sidebar.collapsed';
+
+function itemVisible(item: NavItem, hasPermission: (p: string) => boolean) {
+  const perms = Array.isArray(item.perm) ? item.perm : [item.perm];
+  return perms.some((p) => hasPermission(p));
+}
 
 export function AppLayout() {
   const { session, logout, switchContext, hasPermission } = useAuth();
   const location = useLocation();
   const [companies, setCompanies] = useState<Array<{ id: string; tradeName?: string; legalName: string }>>([]);
   const [branches, setBranches] = useState<Array<{ id: string; name: string; companyId: string }>>([]);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }, [collapsed]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location.pathname]);
 
   useEffect(() => {
     if (!session) return;
@@ -105,134 +185,205 @@ export function AppLayout() {
   if (!session) return null;
 
   const crumbs = location.pathname.split('/').filter(Boolean);
-  const visibleNav = NAV.filter((n) => {
-    const perms = Array.isArray(n.perm) ? n.perm : [n.perm];
-    return perms.some((p) => hasPermission(p));
-  });
+  const sections = NAV_SECTIONS.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => itemVisible(item, hasPermission)),
+  })).filter((s) => s.items.length > 0);
 
-  return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
-      <aside className="border-b border-line bg-canvas-raised/80 lg:border-b-0 lg:border-r">
-        <div className="flex items-center gap-3 px-5 py-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-md bg-accent font-display text-sm font-bold text-white">
-            C
-          </div>
-          <div>
-            <div className="font-display text-lg font-semibold tracking-wide">CORE</div>
-            <div className="text-[11px] uppercase tracking-[0.18em] text-ink-faint">ERP</div>
-          </div>
-        </div>
-        <nav className="space-y-1 px-3 pb-6">
-          {visibleNav.map((item) => {
+  const sidebarNav = (
+    <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3">
+      {sections.map((section) => (
+        <div key={section.title}>
+          {!collapsed ? <div className="nav-section-label">{section.title}</div> : null}
+          {section.items.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.to === '/'}
+                title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   clsx(
-                    'flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition',
+                    'mb-0.5 flex items-center rounded-md py-2 text-sm transition',
+                    collapsed ? 'justify-center px-2' : 'gap-2.5 px-3',
                     isActive
                       ? 'bg-accent/15 text-accent-strong'
                       : 'text-ink-muted hover:bg-canvas-overlay hover:text-ink',
                   )
                 }
               >
-                <Icon size={16} />
-                {item.label}
+                <Icon size={16} className="shrink-0" />
+                {!collapsed ? <span className="truncate">{item.label}</span> : null}
               </NavLink>
             );
           })}
-        </nav>
+        </div>
+      ))}
+    </nav>
+  );
+
+  const sidebarChrome = (
+    <>
+      <div
+        className={clsx(
+          'flex h-[var(--header-height)] shrink-0 items-center border-b border-line',
+          collapsed ? 'justify-center px-2' : 'gap-3 px-4',
+        )}
+      >
+        <img
+          src="/brand/icon_badge.jpeg"
+          alt=""
+          className="h-9 w-9 shrink-0 rounded-md object-cover"
+        />
+        {!collapsed ? (
+          <img src="/brand/wordmark.jpeg" alt="CORE" className="h-6 max-w-[7rem] object-contain object-left" />
+        ) : null}
+      </div>
+      {sidebarNav}
+      <div className="hidden shrink-0 border-t border-line p-2 lg:block">
+        <button
+          type="button"
+          className={clsx('btn-ghost w-full', collapsed ? 'justify-center px-2' : 'justify-start')}
+          onClick={() => setCollapsed((c) => !c)}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+        >
+          {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          {!collapsed ? <span className="text-xs">Recolher</span> : null}
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-canvas">
+      {/* Desktop sidebar */}
+      <aside
+        className={clsx(
+          'hidden h-screen shrink-0 flex-col border-r border-line bg-canvas-raised/90 lg:flex',
+          'transition-[width] duration-200',
+          collapsed ? 'w-[var(--sidebar-width-collapsed)]' : 'w-[var(--sidebar-width)]',
+        )}
+      >
+        {sidebarChrome}
       </aside>
 
-      <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 border-b border-line bg-canvas/90 backdrop-blur">
-          <div className="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between lg:px-6">
-            <div className="text-xs text-ink-muted">
-              <span className="text-ink-faint">CORE</span>
-              {crumbs.length === 0 ? (
-                <span> / Dashboard</span>
-              ) : (
-                crumbs.map((c) => (
-                  <span key={c}>
-                    {' / '}
-                    <span className="capitalize text-ink">{c}</span>
-                  </span>
-                ))
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                className="input max-w-[180px] py-1.5"
-                value={session.context.organizationId}
-                onChange={(e) =>
-                  void switchContext({ organizationId: e.target.value })
-                }
-                aria-label="Organização"
-              >
-                {session.organizations.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="input max-w-[180px] py-1.5"
-                value={session.context.companyId || ''}
-                onChange={(e) =>
-                  void switchContext({
-                    organizationId: session.context.organizationId,
-                    companyId: e.target.value || undefined,
-                  })
-                }
-                aria-label="Empresa"
-              >
-                <option value="">Empresa</option>
-                {companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.tradeName || c.legalName}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="input max-w-[180px] py-1.5"
-                value={session.context.branchId || ''}
-                onChange={(e) =>
-                  void switchContext({
-                    organizationId: session.context.organizationId,
-                    companyId: session.context.companyId || undefined,
-                    branchId: e.target.value || undefined,
-                  })
-                }
-                aria-label="Filial"
-              >
-                <option value="">Filial</option>
-                {branches
-                  .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
-                  .map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-              </select>
-              <div className="hidden items-center gap-2 rounded-md border border-line px-3 py-1.5 sm:flex">
-                <div className="text-right">
-                  <div className="text-xs font-medium text-ink">{session.user.name}</div>
-                  <div className="text-[11px] text-ink-faint">{session.user.email}</div>
-                </div>
+      {/* Mobile drawer */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/55"
+            aria-label="Fechar menu"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-[min(18rem,88vw)] flex-col overflow-hidden border-r border-line bg-canvas-raised shadow-panel">
+            <div className="flex h-[var(--header-height)] shrink-0 items-center justify-between gap-2 border-b border-line px-3">
+              <div className="flex items-center gap-2">
+                <img src="/brand/icon_badge.jpeg" alt="" className="h-8 w-8 rounded-md object-cover" />
+                <img src="/brand/wordmark.jpeg" alt="CORE" className="h-5 max-w-[6rem] object-contain" />
               </div>
-              <button className="btn-secondary" type="button" onClick={() => void logout()} title="Sair">
-                <LogOut size={14} />
-                Sair
+              <button type="button" className="btn-ghost px-2 py-1" onClick={() => setMobileOpen(false)} aria-label="Fechar">
+                <X size={18} />
               </button>
             </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{sidebarNav}</div>
+          </aside>
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 flex-1 flex-col h-screen overflow-hidden">
+        <header className="z-20 flex h-[var(--header-height)] shrink-0 items-center border-b border-line bg-canvas-raised/80 px-3 backdrop-blur sm:px-4">
+          <button
+            type="button"
+            className="btn-ghost mr-2 px-2 py-1 lg:hidden"
+            onClick={() => setMobileOpen(true)}
+            aria-label="Abrir menu"
+          >
+            <Menu size={18} />
+          </button>
+
+          <div className="min-w-0 flex-1 text-xs text-ink-muted">
+            <span className="text-ink-faint">CORE</span>
+            {crumbs.length === 0 ? (
+              <span> / Dashboard</span>
+            ) : (
+              crumbs.map((c) => (
+                <span key={c}>
+                  {' / '}
+                  <span className="capitalize text-ink">{c.replace(/-/g, ' ')}</span>
+                </span>
+              ))
+            )}
+          </div>
+
+          <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+            <select
+              className="input hidden max-w-[9.5rem] py-1.5 text-xs sm:block"
+              value={session.context.organizationId}
+              onChange={(e) => void switchContext({ organizationId: e.target.value })}
+              aria-label="Organização"
+            >
+              {session.organizations.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+            <select
+              className="input hidden max-w-[9.5rem] py-1.5 text-xs md:block"
+              value={session.context.companyId || ''}
+              onChange={(e) =>
+                void switchContext({
+                  organizationId: session.context.organizationId,
+                  companyId: e.target.value || undefined,
+                })
+              }
+              aria-label="Empresa"
+            >
+              <option value="">Empresa</option>
+              {companies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.tradeName || c.legalName}
+                </option>
+              ))}
+            </select>
+            <select
+              className="input hidden max-w-[9.5rem] py-1.5 text-xs lg:block"
+              value={session.context.branchId || ''}
+              onChange={(e) =>
+                void switchContext({
+                  organizationId: session.context.organizationId,
+                  companyId: session.context.companyId || undefined,
+                  branchId: e.target.value || undefined,
+                })
+              }
+              aria-label="Filial"
+            >
+              <option value="">Filial</option>
+              {branches
+                .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </select>
+            <div className="hidden items-center gap-2 rounded-md border border-line px-3 py-1.5 xl:flex">
+              <div className="text-right">
+                <div className="text-xs font-medium text-ink">{session.user.name}</div>
+                <div className="text-[11px] text-ink-faint">{session.user.email}</div>
+              </div>
+            </div>
+            <button className="btn-secondary py-1.5 text-xs" type="button" onClick={() => void logout()} title="Sair">
+              <LogOut size={14} />
+              <span className="hidden sm:inline">Sair</span>
+            </button>
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 lg:px-6">
+        <main className="flex-1 overflow-y-auto px-4 py-6 lg:px-6">
           <Outlet />
         </main>
       </div>

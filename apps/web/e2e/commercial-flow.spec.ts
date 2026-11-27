@@ -5,7 +5,7 @@ test.describe('CORE commercial flow', () => {
     test.setTimeout(180_000);
     await page.goto('/login');
     await page.getByLabel('E-mail').fill('admin@core.local');
-    await page.getByLabel('Senha').fill('CoreAdmin!2024');
+    await page.locator('#password').fill('CoreAdmin!2024');
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 20_000 });
 
@@ -37,10 +37,18 @@ test.describe('CORE commercial flow', () => {
     const suffix = Date.now().toString().slice(-6);
     await page.locator('#p-code').fill(`E2E-${suffix}`);
     await page.locator('#p-name').fill(`Produto E2E ${suffix}`);
-    await page.locator('#p-unit').selectOption({ index: 1 });
+    await expect(page.locator('#p-unit option').nth(1)).toBeAttached({ timeout: 10_000 });
+    const unitValue = await page.locator('#p-unit option').nth(1).getAttribute('value');
+    await page.locator('#p-unit').selectOption(unitValue || { index: 1 });
     await page.locator('#p-price').fill('25.5');
+    const createResp = page.waitForResponse(
+      (r) => r.url().includes('/catalog-items') && r.request().method() === 'POST',
+      { timeout: 15_000 },
+    );
     await page.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.getByText(`Produto E2E ${suffix}`)).toBeVisible({ timeout: 15_000 });
+    const resp = await createResp;
+    expect(resp.ok()).toBeTruthy();
+    await expect(page.getByText(`Produto E2E ${suffix}`).first()).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole('link', { name: 'Tabelas de preço' }).click();
     await expect(page.getByRole('heading', { name: 'Tabelas de preços' })).toBeVisible();

@@ -124,6 +124,29 @@ export const PERMISSIONS = {
   SHIPMENTS_READ: 'shipments.read',
   SHIPMENTS_CREATE: 'shipments.create',
   SHIPMENTS_CONFIRM: 'shipments.confirm',
+
+  // Production / Engineering / MRP (Execução 05)
+  PRODUCTION_DASHBOARD_READ: 'production.dashboard.read',
+  BOM_READ: 'bom.read',
+  BOM_MANAGE: 'bom.manage',
+  BOM_APPROVE: 'bom.approve',
+  ROUTING_READ: 'routing.read',
+  ROUTING_MANAGE: 'routing.manage',
+  WORK_CENTERS_READ: 'work_centers.read',
+  WORK_CENTERS_MANAGE: 'work_centers.manage',
+  PRODUCTION_ORDERS_READ: 'production_orders.read',
+  PRODUCTION_ORDERS_CREATE: 'production_orders.create',
+  PRODUCTION_ORDERS_PLAN: 'production_orders.plan',
+  PRODUCTION_ORDERS_RELEASE: 'production_orders.release',
+  PRODUCTION_ORDERS_EXECUTE: 'production_orders.execute',
+  PRODUCTION_ORDERS_COMPLETE: 'production_orders.complete',
+  PRODUCTION_ORDERS_CANCEL: 'production_orders.cancel',
+  PRODUCTION_REPORTING: 'production.reporting',
+  PRODUCTION_CONSUME: 'production.consume',
+  PRODUCTION_COSTS_READ: 'production.costs.read',
+  MRP_READ: 'mrp.read',
+  MRP_RUN: 'mrp.run',
+  MRP_APPROVE: 'mrp.approve',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -182,7 +205,13 @@ export const EVENT_TYPES = {
   FINANCE_RECEIPT_POSTED: 'finance.receipt_posted',
   FINANCE_TRANSFER_POSTED: 'finance.transfer_posted',
   FINANCE_REVERSAL_POSTED: 'finance.reversal_posted',
-
+  BOM_APPROVED: 'engineering.bom_approved',
+  PRODUCTION_ORDER_RELEASED: 'production.order_released',
+  PRODUCTION_ORDER_COMPLETED: 'production.order_completed',
+  PRODUCTION_ORDER_CANCELLED: 'production.order_cancelled',
+  PRODUCTION_MATERIAL_ISSUED: 'production.material_issued',
+  PRODUCTION_FG_RECEIVED: 'production.finished_goods_received',
+  MRP_RUN_COMPLETED: 'mrp.run_completed',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -195,6 +224,7 @@ export const QUEUE_NAMES = {
   COMMERCIAL: 'commercial',
   INVENTORY: 'inventory',
   FINANCE: 'finance',
+  PRODUCTION: 'production',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -303,6 +333,38 @@ export const INVENTORY_COUNT_TRANSITIONS: Record<InventoryCountStatusCode, Inven
 export const RESERVATION_STATUSES = ['ACTIVE', 'CONSUMED', 'RELEASED'] as const;
 export type ReservationStatusCode = (typeof RESERVATION_STATUSES)[number];
 
+export const BOM_STATUSES = ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'OBSOLETE', 'CANCELLED'] as const;
+export type BomStatusCode = (typeof BOM_STATUSES)[number];
+export const BOM_TRANSITIONS: Record<BomStatusCode, BomStatusCode[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['OBSOLETE'],
+  OBSOLETE: [],
+  CANCELLED: [],
+};
+
+export const PRODUCTION_ORDER_STATUSES = [
+  'DRAFT',
+  'PLANNED',
+  'RELEASED',
+  'IN_PROGRESS',
+  'PAUSED',
+  'COMPLETED',
+  'CANCELLED',
+] as const;
+export type ProductionOrderStatusCode = (typeof PRODUCTION_ORDER_STATUSES)[number];
+export const PRODUCTION_ORDER_TRANSITIONS: Record<ProductionOrderStatusCode, ProductionOrderStatusCode[]> = {
+  DRAFT: ['PLANNED', 'CANCELLED'],
+  PLANNED: ['RELEASED', 'DRAFT', 'CANCELLED'],
+  RELEASED: ['IN_PROGRESS', 'CANCELLED'],
+  IN_PROGRESS: ['PAUSED', 'COMPLETED', 'CANCELLED'],
+  PAUSED: ['IN_PROGRESS', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+export const MRP_SUGGESTION_STATUSES = ['OPEN', 'APPROVED', 'REJECTED', 'CONVERTED', 'EXPIRED'] as const;
+export type MrpSuggestionStatusCode = (typeof MRP_SUGGESTION_STATUSES)[number];
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

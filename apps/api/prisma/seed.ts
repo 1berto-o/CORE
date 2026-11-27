@@ -996,6 +996,70 @@ async function main() {
     }
   });
 
+  // --- Production / Engineering demo (EXECUÇÃO 05): minimal work center + approved BOM ---
+  const demoWorkCenter = await prisma.workCenter.upsert({
+    where: { organizationId_code: { organizationId: orgA.id, code: 'WC-ASM' } },
+    update: {},
+    create: {
+      organizationId: orgA.id,
+      companyId: companyA1.id,
+      code: 'WC-ASM',
+      name: 'Montagem e Kitting',
+      description: 'Centro de trabalho demo',
+      capacityPerHour: dec('20'),
+      costPerHour: dec('45'),
+      calendarJson: { hoursPerDay: 8, workDays: [1, 2, 3, 4, 5] },
+    },
+  });
+  const kitItem = await ensureItem({
+    type: 'PRODUCT', code: 'KIT-MS2', name: 'Kit 2 mouses ópticos', unitId: unitUN.id,
+    categoryId: catHardware.id, referencePrice: '169.9000', sku: 'SKU-KITMS2',
+  });
+  const demoBom = await prisma.bomHeader.findFirst({
+    where: { organizationId: orgA.id, companyId: companyA1.id, code: 'BOM-KIT-MS2', version: 1 },
+  });
+  if (!demoBom) {
+    await prisma.bomHeader.create({
+      data: {
+        organizationId: orgA.id,
+        companyId: companyA1.id,
+        catalogItemId: kitItem.id,
+        code: 'BOM-KIT-MS2',
+        name: 'Kit 2 mouses ópticos',
+        version: 1,
+        revision: 'A',
+        status: 'APPROVED',
+        approvedAt: new Date(),
+        approvedById: admin.id,
+        createdById: admin.id,
+        items: {
+          create: [{ lineNumber: 1, componentItemId: productMouse.id, quantity: dec('2'), unitCode: 'UN' }],
+        },
+        history: { create: [{ toStatus: 'APPROVED', reason: 'seed', actorUserId: admin.id }] },
+      },
+    });
+  }
+  const demoRouting = await prisma.routingHeader.findFirst({
+    where: { organizationId: orgA.id, companyId: companyA1.id, code: 'ROT-KIT-MS2', version: 1 },
+  });
+  if (!demoRouting) {
+    await prisma.routingHeader.create({
+      data: {
+        organizationId: orgA.id,
+        companyId: companyA1.id,
+        catalogItemId: kitItem.id,
+        code: 'ROT-KIT-MS2',
+        name: 'Roteiro kit 2 mouses',
+        operations: {
+          create: [{
+            sequence: 10, code: 'OP010', name: 'Montagem do kit', workCenterId: demoWorkCenter.id,
+            setupMinutes: dec('5'), runMinutesPerUnit: dec('2'),
+          }],
+        },
+      },
+    });
+  }
+
   console.log('Seed complete.');
   console.log('Demo credentials (development only):');
   console.log(`  admin@core.local / ${process.env.SEED_ADMIN_PASSWORD || 'CoreAdmin!2024'} (org admin ACME)`);

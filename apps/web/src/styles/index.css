@@ -4,42 +4,101 @@
 
 :root {
   color-scheme: dark;
+
+  /* Brand palette — CORE blue family */
+  --color-accent: #2f6fed;
+  --color-accent-soft: #1a3a7a;
+  --color-accent-strong: #4d8aff;
+
+  /* Surfaces */
+  --color-canvas: #0f1419;
+  --color-canvas-raised: #161d25;
+  --color-canvas-overlay: #1c2530;
+
+  /* Typography */
+  --color-ink: #e8eef4;
+  --color-ink-muted: #9aabbc;
+  --color-ink-faint: #6b7c8f;
+
+  /* Borders & semantic */
+  --color-line: #243041;
+  --color-danger: #e25555;
+  --color-success: #2f9e6b;
+  --color-warn: #c9952a;
+
+  /* Spacing scale (reference) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-panel: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-focus: 0 0 0 2px rgba(47, 111, 237, 0.45);
+
+  /* Layout */
+  --sidebar-width: 15.5rem;
+  --sidebar-width-collapsed: 4.25rem;
+  --header-height: 3.5rem;
 }
 
 body {
   min-height: 100vh;
   background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(47, 111, 237, 0.12), transparent 55%),
-    radial-gradient(900px 500px at 100% 0%, rgba(47, 158, 107, 0.08), transparent 45%),
-    #0f1419;
+    radial-gradient(1000px 480px at 8% -8%, rgba(47, 111, 237, 0.09), transparent 50%),
+    var(--color-canvas);
 }
 
 @layer components {
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition
-      focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-50 disabled:cursor-not-allowed;
+      focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-canvas
+      disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-accent text-white hover:bg-accent-strong;
+    @apply btn bg-accent text-white shadow-sm hover:bg-accent-strong;
   }
   .btn-secondary {
-    @apply btn border border-line bg-canvas-raised text-ink hover:bg-canvas-overlay;
+    @apply btn border border-line bg-canvas-raised text-ink hover:border-line hover:bg-canvas-overlay;
+  }
+  .btn-ghost {
+    @apply btn text-ink-muted hover:bg-canvas-overlay hover:text-ink;
   }
   .btn-danger {
-    @apply btn bg-danger/90 text-white hover:bg-danger;
+    @apply btn bg-danger text-white hover:opacity-90;
   }
   .input {
     @apply w-full rounded-md border border-line bg-canvas-raised px-3 py-2 text-sm text-ink
-      placeholder:text-ink-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent/50;
+      placeholder:text-ink-faint
+      focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent;
   }
   .label {
     @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-muted;
   }
   .card-panel {
-    @apply rounded-xl border border-line bg-canvas-raised/90 shadow-panel;
+    @apply rounded-xl border border-line bg-canvas-raised shadow-panel;
+  }
+  .kpi-card {
+    @apply card-panel p-5 transition hover:border-accent;
+  }
+  .kpi-card-value {
+    @apply mt-2 font-display text-3xl font-semibold tracking-tight text-ink tabular-nums;
+  }
+  .kpi-card-label {
+    @apply text-xs font-medium uppercase tracking-wide text-ink-faint;
   }
   .table-wrap {
-    @apply overflow-x-auto rounded-xl border border-line;
+    @apply overflow-x-auto rounded-xl border border-line bg-canvas-raised;
   }
   .data-table {
     @apply w-full text-left text-sm;
@@ -48,15 +107,30 @@ body {
     @apply border-b border-line bg-canvas-overlay px-4 py-3 text-xs font-semibold uppercase tracking-wide text-ink-muted;
   }
   .data-table td {
-    @apply border-b border-line/70 px-4 py-3 text-ink;
+    @apply border-b border-line px-4 py-3 text-ink;
+  }
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .data-table tbody tr:hover td {
+    @apply bg-canvas-overlay;
   }
   .badge {
     @apply inline-flex items-center rounded px-2 py-0.5 text-xs font-medium;
   }
   .badge-active {
-    @apply badge bg-success/15 text-success;
+    @apply badge bg-canvas-overlay text-success;
   }
   .badge-inactive {
-    @apply badge bg-danger/15 text-danger;
+    @apply badge bg-canvas-overlay text-danger;
+  }
+  .badge-warn {
+    @apply badge bg-canvas-overlay text-warn;
+  }
+  .badge-neutral {
+    @apply badge bg-canvas-overlay text-ink-muted;
+  }
+  .nav-section-label {
+    @apply px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint;
   }
 }

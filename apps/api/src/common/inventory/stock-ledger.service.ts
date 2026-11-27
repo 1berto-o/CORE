@@ -103,9 +103,9 @@ export class StockLedgerService {
     const dRes = d(params.delta.reserved ?? 0);
     const dBlk = d(params.delta.blocked ?? 0);
 
-    let nextOn = bal.onHand.plus(dOn);
-    let nextRes = bal.reserved.plus(dRes);
-    let nextBlk = bal.blocked.plus(dBlk);
+    const nextOn = bal.onHand.plus(dOn);
+    const nextRes = bal.reserved.plus(dRes);
+    const nextBlk = bal.blocked.plus(dBlk);
     let nextAvg = bal.avgUnitCost;
 
     if (nextOn.lessThan(0) || nextRes.lessThan(0) || nextBlk.lessThan(0)) {

@@ -19,7 +19,8 @@ export interface JwtAccessPayload {
   org: string;
   company?: string | null;
   branch?: string | null;
-  perms: PermissionCode[];
+  /** @deprecated omitted from new tokens — permissions resolve server-side via session */
+  perms?: PermissionCode[];
   typ: 'access';
 }
 

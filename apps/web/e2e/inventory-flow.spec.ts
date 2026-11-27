@@ -5,12 +5,12 @@ test.describe('CORE inventory flows', () => {
     test.setTimeout(180_000);
     await page.goto('/login');
     await page.getByLabel('E-mail').fill('admin@core.local');
-    await page.getByLabel('Senha').fill('CoreAdmin!2024');
+    await page.locator('#password').fill('CoreAdmin!2024');
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 20_000 });
 
-    await page.getByRole('link', { name: 'Estoque' }).click();
-    await expect(page.getByRole('heading', { name: 'Estoque' })).toBeVisible();
+    await page.getByRole('link', { name: 'Dashboard estoque' }).click();
+    await expect(page.getByRole('heading', { name: /estoque/i })).toBeVisible();
     await expect(page.getByText('Disponível')).toBeVisible();
 
     await page.getByRole('link', { name: 'Armazéns' }).click();

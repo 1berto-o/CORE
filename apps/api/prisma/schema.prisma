@@ -83,6 +83,12 @@ model Organization {
   financeTransfers FinanceTransfer[]
   bankStatementLines BankStatementLine[]
   processedEvents ProcessedEvent[]
+  boms            BomHeader[]
+  routings        RoutingHeader[]
+  workCenters     WorkCenter[]
+  productionResources ProductionResource[]
+  productionOrders ProductionOrder[]
+  mrpRuns         MrpRun[]
 
   @@index([status])
   @@index([deletedAt])
@@ -945,6 +951,9 @@ enum StockMovementType {
   RETURN
   RESERVE
   RELEASE
+  ISSUE
+  PRODUCTION
+  SCRAP
 }
 
 enum ReservationStatus {
@@ -1899,4 +1908,386 @@ model ProcessedEvent {
 
   @@index([eventType, aggregateId])
   @@map("processed_events")
+}
+
+// =============================================================================
+// PRODUCTION / ENGINEERING / MRP (EXECUÇÃO 05)
+// =============================================================================
+
+enum BomStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  OBSOLETE
+  CANCELLED
+}
+
+enum ProductionOrderStatus {
+  DRAFT
+  PLANNED
+  RELEASED
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum MrpSuggestionKind {
+  PRODUCE
+  PURCHASE
+}
+
+enum MrpSuggestionStatus {
+  OPEN
+  APPROVED
+  REJECTED
+  CONVERTED
+  EXPIRED
+}
+
+model WorkCenter {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  companyId      String?      @map("company_id") @db.Uuid
+  code           String       @db.VarChar(64)
+  name           String       @db.VarChar(160)
+  description    String?      @db.Text
+  capacityPerHour Decimal     @default(1) @map("capacity_per_hour") @db.Decimal(18, 4)
+  costPerHour    Decimal      @default(0) @map("cost_per_hour") @db.Decimal(18, 4)
+  calendarJson   Json         @default("{}") @map("calendar_json")
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  resources    ProductionResource[]
+  routingOps   RoutingOperation[]
+  downtimes    WorkCenterDowntime[]
+
+  @@unique([organizationId, code])
+  @@map("work_centers")
+}
+
+model WorkCenterDowntime {
+  id           String   @id @default(uuid()) @db.Uuid
+  workCenterId String   @map("work_center_id") @db.Uuid
+  startsAt     DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt       DateTime @map("ends_at") @db.Timestamptz(3)
+  reason       String?  @db.VarChar(255)
+  kind         String   @default("MAINTENANCE") @db.VarChar(40)
+
+  workCenter WorkCenter @relation(fields: [workCenterId], references: [id], onDelete: Cascade)
+  @@index([workCenterId, startsAt])
+  @@map("work_center_downtimes")
+}
+
+model ProductionResource {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  workCenterId   String?      @map("work_center_id") @db.Uuid
+  code           String       @db.VarChar(64)
+  name           String       @db.VarChar(160)
+  kind           String       @default("MACHINE") @db.VarChar(40)
+  costPerHour    Decimal      @default(0) @map("cost_per_hour") @db.Decimal(18, 4)
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  workCenter   WorkCenter?  @relation(fields: [workCenterId], references: [id])
+
+  @@unique([organizationId, code])
+  @@map("production_resources")
+}
+
+model BomHeader {
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @map("organization_id") @db.Uuid
+  companyId        String    @map("company_id") @db.Uuid
+  catalogItemId    String    @map("catalog_item_id") @db.Uuid
+  code             String    @db.VarChar(64)
+  name             String    @db.VarChar(160)
+  version          Int       @default(1)
+  revision         String    @default("A") @db.VarChar(16)
+  status           BomStatus @default(DRAFT)
+  validFrom        DateTime? @map("valid_from") @db.Date
+  validTo          DateTime? @map("valid_to") @db.Date
+  scrapPercent     Decimal   @default(0) @map("scrap_percent") @db.Decimal(8, 4)
+  notes            String?   @db.Text
+  approvedAt       DateTime? @map("approved_at") @db.Timestamptz(3)
+  approvedById     String?   @map("approved_by_id") @db.Uuid
+  createdById      String?   @map("created_by_id") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  items        BomItem[]
+  history      BomHistory[]
+  productionOrders ProductionOrder[]
+
+  @@unique([organizationId, companyId, code, version])
+  @@index([organizationId, catalogItemId, status])
+  @@map("bom_headers")
+}
+
+model BomItem {
+  id                String  @id @default(uuid()) @db.Uuid
+  bomHeaderId       String  @map("bom_header_id") @db.Uuid
+  lineNumber        Int     @map("line_number")
+  componentItemId   String  @map("component_item_id") @db.Uuid
+  quantity          Decimal @db.Decimal(18, 6)
+  unitCode          String  @map("unit_code") @db.VarChar(16)
+  scrapPercent      Decimal @default(0) @map("scrap_percent") @db.Decimal(8, 4)
+  isPhantom         Boolean @default(false) @map("is_phantom")
+  notes             String? @db.VarChar(255)
+
+  bomHeader BomHeader @relation(fields: [bomHeaderId], references: [id], onDelete: Cascade)
+  @@unique([bomHeaderId, lineNumber])
+  @@index([componentItemId])
+  @@map("bom_items")
+}
+
+model BomHistory {
+  id          String    @id @default(uuid()) @db.Uuid
+  bomHeaderId String    @map("bom_header_id") @db.Uuid
+  fromStatus  BomStatus? @map("from_status")
+  toStatus    BomStatus @map("to_status")
+  reason      String?   @db.VarChar(255)
+  actorUserId String?   @map("actor_user_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  bomHeader BomHeader @relation(fields: [bomHeaderId], references: [id], onDelete: Cascade)
+  @@index([bomHeaderId, createdAt])
+  @@map("bom_history")
+}
+
+model RoutingHeader {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  companyId      String       @map("company_id") @db.Uuid
+  catalogItemId  String       @map("catalog_item_id") @db.Uuid
+  code           String       @db.VarChar(64)
+  name           String       @db.VarChar(160)
+  version        Int          @default(1)
+  status         EntityStatus @default(ACTIVE)
+  notes          String?      @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  operations   RoutingOperation[]
+  productionOrders ProductionOrder[]
+
+  @@unique([organizationId, companyId, code, version])
+  @@index([organizationId, catalogItemId])
+  @@map("routing_headers")
+}
+
+model RoutingOperation {
+  id              String  @id @default(uuid()) @db.Uuid
+  routingHeaderId String  @map("routing_header_id") @db.Uuid
+  sequence        Int
+  code            String  @db.VarChar(64)
+  name            String  @db.VarChar(160)
+  workCenterId    String? @map("work_center_id") @db.Uuid
+  setupMinutes    Decimal @default(0) @map("setup_minutes") @db.Decimal(18, 4)
+  runMinutesPerUnit Decimal @default(0) @map("run_minutes_per_unit") @db.Decimal(18, 4)
+  waitMinutes     Decimal @default(0) @map("wait_minutes") @db.Decimal(18, 4)
+  instructions    String? @db.Text
+
+  routingHeader RoutingHeader @relation(fields: [routingHeaderId], references: [id], onDelete: Cascade)
+  workCenter    WorkCenter?   @relation(fields: [workCenterId], references: [id])
+  @@unique([routingHeaderId, sequence])
+  @@map("routing_operations")
+}
+
+model ProductionOrder {
+  id               String                @id @default(uuid()) @db.Uuid
+  organizationId   String                @map("organization_id") @db.Uuid
+  companyId        String                @map("company_id") @db.Uuid
+  branchId         String?               @map("branch_id") @db.Uuid
+  number           String                @db.VarChar(40)
+  catalogItemId    String                @map("catalog_item_id") @db.Uuid
+  warehouseId      String?               @map("warehouse_id") @db.Uuid
+  locationId       String?               @map("location_id") @db.Uuid
+  bomHeaderId      String?               @map("bom_header_id") @db.Uuid
+  routingHeaderId  String?               @map("routing_header_id") @db.Uuid
+  status           ProductionOrderStatus @default(DRAFT)
+  priority         String                @default("NORMAL") @db.VarChar(16)
+  qtyPlanned       Decimal               @map("qty_planned") @db.Decimal(18, 4)
+  qtyProduced      Decimal               @default(0) @map("qty_produced") @db.Decimal(18, 4)
+  qtyRejected      Decimal               @default(0) @map("qty_rejected") @db.Decimal(18, 4)
+  unitCode         String                @map("unit_code") @db.VarChar(16)
+  plannedStart     DateTime?             @map("planned_start") @db.Timestamptz(3)
+  plannedEnd       DateTime?             @map("planned_end") @db.Timestamptz(3)
+  actualStart      DateTime?             @map("actual_start") @db.Timestamptz(3)
+  actualEnd        DateTime?             @map("actual_end") @db.Timestamptz(3)
+  demandSourceType String?               @map("demand_source_type") @db.VarChar(40)
+  demandSourceId   String?               @map("demand_source_id") @db.Uuid
+  salesOrderId     String?               @map("sales_order_id") @db.Uuid
+  bomSnapshot      Json                  @default("{}") @map("bom_snapshot")
+  routingSnapshot  Json                  @default("{}") @map("routing_snapshot")
+  plannedCost      Decimal               @default(0) @map("planned_cost") @db.Decimal(18, 4)
+  actualCost       Decimal               @default(0) @map("actual_cost") @db.Decimal(18, 4)
+  notes            String?               @db.Text
+  idempotencyKey   String?               @unique @map("idempotency_key") @db.VarChar(180)
+  createdById      String?               @map("created_by_id") @db.Uuid
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  bomHeader    BomHeader?   @relation(fields: [bomHeaderId], references: [id])
+  routingHeader RoutingHeader? @relation(fields: [routingHeaderId], references: [id])
+  history      ProductionOrderHistory[]
+  reports      ProductionReport[]
+  materialIssues ProductionMaterialIssue[]
+  operations   ProductionOrderOperation[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@index([catalogItemId])
+  @@map("production_orders")
+}
+
+model ProductionOrderHistory {
+  id                String                 @id @default(uuid()) @db.Uuid
+  productionOrderId String                 @map("production_order_id") @db.Uuid
+  fromStatus        ProductionOrderStatus? @map("from_status")
+  toStatus          ProductionOrderStatus  @map("to_status")
+  reason            String?                @db.VarChar(255)
+  actorUserId       String?                @map("actor_user_id") @db.Uuid
+  createdAt         DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  productionOrder ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Cascade)
+  @@index([productionOrderId, createdAt])
+  @@map("production_order_history")
+}
+
+model ProductionOrderOperation {
+  id                String   @id @default(uuid()) @db.Uuid
+  productionOrderId String   @map("production_order_id") @db.Uuid
+  sequence          Int
+  code              String   @db.VarChar(64)
+  name              String   @db.VarChar(160)
+  workCenterId      String?  @map("work_center_id") @db.Uuid
+  status            String   @default("PENDING") @db.VarChar(24)
+  setupMinutes      Decimal  @default(0) @map("setup_minutes") @db.Decimal(18, 4)
+  runMinutesPerUnit Decimal  @default(0) @map("run_minutes_per_unit") @db.Decimal(18, 4)
+  qtyCompleted      Decimal  @default(0) @map("qty_completed") @db.Decimal(18, 4)
+
+  productionOrder ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Cascade)
+  reports         ProductionReport[]
+  @@unique([productionOrderId, sequence])
+  @@map("production_order_operations")
+}
+
+model ProductionReport {
+  id                String   @id @default(uuid()) @db.Uuid
+  productionOrderId String   @map("production_order_id") @db.Uuid
+  operationId       String?  @map("operation_id") @db.Uuid
+  reportedAt        DateTime @default(now()) @map("reported_at") @db.Timestamptz(3)
+  qtyGood           Decimal  @default(0) @map("qty_good") @db.Decimal(18, 4)
+  qtyRejected       Decimal  @default(0) @map("qty_rejected") @db.Decimal(18, 4)
+  setupMinutes      Decimal  @default(0) @map("setup_minutes") @db.Decimal(18, 4)
+  runMinutes        Decimal  @default(0) @map("run_minutes") @db.Decimal(18, 4)
+  operatorName      String?  @map("operator_name") @db.VarChar(120)
+  resourceCode      String?  @map("resource_code") @db.VarChar(64)
+  scrapReason       String?  @map("scrap_reason") @db.VarChar(255)
+  notes             String?  @db.Text
+  actorUserId       String?  @map("actor_user_id") @db.Uuid
+  reversedAt        DateTime? @map("reversed_at") @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  productionOrder ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Cascade)
+  operation       ProductionOrderOperation? @relation(fields: [operationId], references: [id])
+  @@index([productionOrderId, reportedAt])
+  @@map("production_reports")
+}
+
+model ProductionMaterialIssue {
+  id                String   @id @default(uuid()) @db.Uuid
+  productionOrderId String   @map("production_order_id") @db.Uuid
+  catalogItemId     String   @map("catalog_item_id") @db.Uuid
+  warehouseId       String   @map("warehouse_id") @db.Uuid
+  locationId        String   @map("location_id") @db.Uuid
+  quantity          Decimal  @db.Decimal(18, 4)
+  unitCost          Decimal  @default(0) @map("unit_cost") @db.Decimal(18, 6)
+  kind              String   @default("ISSUE") @db.VarChar(24) // ISSUE | RETURN | SCRAP
+  stockMovementId   String?  @map("stock_movement_id") @db.Uuid
+  notes             String?  @db.VarChar(255)
+  actorUserId       String?  @map("actor_user_id") @db.Uuid
+  idempotencyKey    String?  @unique @map("idempotency_key") @db.VarChar(180)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  productionOrder ProductionOrder @relation(fields: [productionOrderId], references: [id], onDelete: Cascade)
+  @@index([productionOrderId])
+  @@map("production_material_issues")
+}
+
+model MrpRun {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  branchId       String?  @map("branch_id") @db.Uuid
+  warehouseId    String?  @map("warehouse_id") @db.Uuid
+  number         String   @db.VarChar(40)
+  horizonStart   DateTime @map("horizon_start") @db.Date
+  horizonEnd     DateTime @map("horizon_end") @db.Date
+  status         String   @default("COMPLETED") @db.VarChar(24)
+  stale          Boolean  @default(false)
+  parameters     Json     @default("{}")
+  summary        Json     @default("{}")
+  createdById    String?  @map("created_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  suggestions  MrpSuggestion[]
+  requirements MrpRequirement[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, createdAt])
+  @@map("mrp_runs")
+}
+
+model MrpRequirement {
+  id            String   @id @default(uuid()) @db.Uuid
+  mrpRunId      String   @map("mrp_run_id") @db.Uuid
+  catalogItemId String   @map("catalog_item_id") @db.Uuid
+  itemCode      String   @map("item_code") @db.VarChar(64)
+  itemName      String   @map("item_name") @db.VarChar(255)
+  level         Int      @default(0)
+  qtyGross      Decimal  @map("qty_gross") @db.Decimal(18, 4)
+  qtyOnHand     Decimal  @default(0) @map("qty_on_hand") @db.Decimal(18, 4)
+  qtyReserved   Decimal  @default(0) @map("qty_reserved") @db.Decimal(18, 4)
+  qtyOnOrder    Decimal  @default(0) @map("qty_on_order") @db.Decimal(18, 4)
+  qtyInProduction Decimal @default(0) @map("qty_in_production") @db.Decimal(18, 4)
+  qtyNet        Decimal  @map("qty_net") @db.Decimal(18, 4)
+  qtySuggested  Decimal  @default(0) @map("qty_suggested") @db.Decimal(18, 4)
+  requiredDate  DateTime @map("required_date") @db.Date
+  demandSource  String?  @map("demand_source") @db.VarChar(255)
+
+  mrpRun MrpRun @relation(fields: [mrpRunId], references: [id], onDelete: Cascade)
+  @@index([mrpRunId, catalogItemId])
+  @@map("mrp_requirements")
+}
+
+model MrpSuggestion {
+  id            String             @id @default(uuid()) @db.Uuid
+  mrpRunId      String             @map("mrp_run_id") @db.Uuid
+  kind          MrpSuggestionKind
+  status        MrpSuggestionStatus @default(OPEN)
+  catalogItemId String             @map("catalog_item_id") @db.Uuid
+  itemCode      String             @map("item_code") @db.VarChar(64)
+  itemName      String             @map("item_name") @db.VarChar(255)
+  quantity      Decimal            @db.Decimal(18, 4)
+  requiredDate  DateTime           @map("required_date") @db.Date
+  leadTimeDays  Int                @default(0) @map("lead_time_days")
+  convertedDocType String?         @map("converted_doc_type") @db.VarChar(40)
+  convertedDocId   String?         @map("converted_doc_id") @db.Uuid
+  notes         String?            @db.Text
+  createdAt     DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  mrpRun MrpRun @relation(fields: [mrpRunId], references: [id], onDelete: Cascade)
+  @@index([mrpRunId, status])
+  @@map("mrp_suggestions")
 }

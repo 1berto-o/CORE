@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { EmptyState, LoadingBlock, PageHeader } from '../components/ui';
+import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../components/ui';
+import { queryErrorMessage } from '../lib/query-errors';
 
 type Summary = {
   counts: { companies: number; branches: number; users: number; auditEvents: number };
@@ -19,37 +20,69 @@ export function DashboardPage() {
     queryFn: () => api<Summary>('/dashboard/summary'),
   });
 
+  const counts = data?.counts;
+  const maxAudit = counts ? Math.max(counts.auditEvents, 1) : 1;
+
   return (
     <div>
       <PageHeader
+        eyebrow="Visão geral"
         title="Dashboard"
         description="Visão consolidada do contexto empresarial ativo."
       />
       {isLoading ? <LoadingBlock /> : null}
-      {error ? <EmptyState title="Não foi possível carregar o dashboard" hint={String(error)} /> : null}
-      {data ? (
+      {error ? (
         <>
-          <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[
-              ['Empresas', data.counts.companies],
-              ['Filiais', data.counts.branches],
-              ['Usuários', data.counts.users],
-              ['Eventos de auditoria', data.counts.auditEvents],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="card-panel p-4">
-                <div className="text-xs uppercase tracking-wide text-ink-faint">{label}</div>
-                <div className="mt-2 font-display text-3xl font-semibold">{value}</div>
-              </div>
-            ))}
+          <ErrorBanner message={queryErrorMessage(error)} />
+          <EmptyState title="Não foi possível carregar o dashboard" />
+        </>
+      ) : null}
+      {data && counts ? (
+        <>
+          <div className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard label="Empresas" value={counts.companies} emphasis />
+            <KpiCard label="Filiais" value={counts.branches} />
+            <KpiCard label="Usuários" value={counts.users} />
+            <KpiCard
+              label="Eventos de auditoria"
+              value={counts.auditEvents}
+              sub="Registros no período recente"
+            />
           </div>
-          <div className="card-panel p-4">
+
+          {counts.auditEvents > 0 ? (
+            <div className="card-panel mb-6 p-5">
+              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Volume de auditoria (contagem real)
+              </h2>
+              <div className="flex items-end gap-2">
+                {[
+                  ['Empresas', counts.companies],
+                  ['Filiais', counts.branches],
+                  ['Usuários', counts.users],
+                  ['Auditoria', counts.auditEvents],
+                ].map(([label, n]) => (
+                  <div key={String(label)} className="flex flex-1 flex-col items-center gap-2">
+                    <div
+                      className="w-full max-w-[4rem] rounded-t bg-accent/80"
+                      style={{ height: `${Math.max(8, (Number(n) / maxAudit) * 96)}px` }}
+                      title={`${label}: ${n}`}
+                    />
+                    <span className="text-[10px] text-ink-faint">{label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="card-panel p-5">
             <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-ink-muted">
               Atividade recente
             </h2>
             {data.recentAudit.length === 0 ? (
-              <EmptyState title="Sem eventos de auditoria ainda" />
+              <EmptyState title="Sem eventos de auditoria ainda" hint="As ações dos usuários aparecerão aqui." />
             ) : (
-              <div className="table-wrap">
+              <div className="table-wrap border-0 bg-transparent">
                 <table className="data-table">
                   <thead>
                     <tr>
@@ -65,7 +98,7 @@ export function DashboardPage() {
                         <td className="font-mono text-xs">{row.action}</td>
                         <td>{row.resourceType}</td>
                         <td>{row.actor?.name || '—'}</td>
-                        <td>{new Date(row.createdAt).toLocaleString('pt-BR')}</td>
+                        <td className="text-ink-muted">{new Date(row.createdAt).toLocaleString('pt-BR')}</td>
                       </tr>
                     ))}
                   </tbody>

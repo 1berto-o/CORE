@@ -15,11 +15,33 @@ export function ProductsPage() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string|null>(null);
   const { register, handleSubmit, reset } = useForm<Form>();
-  const { data, isLoading } = useQuery({ queryKey: ['products'], queryFn: () => api<{ data: Item[] }>('/products') });
-  const units = useQuery({ queryKey: ['units'], queryFn: () => api<Unit[]>('/units'), enabled: hasPermission('units.manage') || hasPermission('products.create') });
+  const { data, isLoading } = useQuery({
+    queryKey: ['products'],
+    queryFn: () => api<{ data: Item[] }>('/products?pageSize=100&sortBy=createdAt&sortOrder=desc'),
+  });
+  const units = useQuery({
+    queryKey: ['units'],
+    queryFn: async () => {
+      const res = await api<Unit[] | { data: Unit[] }>('/units');
+      return Array.isArray(res) ? res : res.data;
+    },
+    enabled: hasPermission('units.manage') || hasPermission('products.create'),
+  });
   const create = useMutation({
-    mutationFn: (body: Form) => api('/catalog-items', { method: 'POST', body: { ...body, type: 'PRODUCT', referencePrice: body.referencePrice ? Number(body.referencePrice) : undefined } }),
-    onSuccess: async () => { setOpen(false); reset(); await qc.invalidateQueries({ queryKey: ['products'] }); },
+    mutationFn: (body: Form) =>
+      api('/catalog-items', {
+        method: 'POST',
+        body: {
+          ...body,
+          type: 'PRODUCT',
+          referencePrice: body.referencePrice ? Number(body.referencePrice) : undefined,
+        },
+      }),
+    onSuccess: async () => {
+      setOpen(false);
+      reset();
+      await qc.invalidateQueries({ queryKey: ['products'] });
+    },
     onError: (e: Error) => setError(e.message),
   });
   return (

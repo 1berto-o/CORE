@@ -115,9 +115,11 @@ const hasDb = !!process.env.DATABASE_URL;
     const { cookies, csrf: token, body } = await login('admin@core.local');
     const companyId = body.context.companyId as string;
     const customers = await request(app.getHttpServer()).get('/api/v1/customers').set('Cookie', cookies);
-    const items = await request(app.getHttpServer()).get('/api/v1/catalog-items').set('Cookie', cookies);
+    const items = await request(app.getHttpServer()).get('/api/v1/catalog-items?pageSize=50').set('Cookie', cookies);
     const partnerId = customers.body.data[0].id;
-    const catalogItemId = items.body.data[0].id;
+    // Prefer seeded stocked product — avoid newly manufactured items without balance
+    const catalogItemId =
+      items.body.data.find((i: { code: string }) => i.code === 'MS-01')?.id || items.body.data[0].id;
 
     const key = `it-quote-${Date.now()}`;
     const created = await request(app.getHttpServer())

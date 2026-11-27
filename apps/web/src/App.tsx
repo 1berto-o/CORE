@@ -50,6 +50,14 @@ import { FinanceMovementsPage } from './pages/FinanceMovementsPage';
 import { FinanceReconciliationPage } from './pages/FinanceReconciliationPage';
 import { FinanceCategoriesPage } from './pages/FinanceCategoriesPage';
 import { FinanceReportsPage } from './pages/FinanceReportsPage';
+import { ProductionDashboardPage } from './pages/production/ProductionDashboardPage';
+import { BomsPage } from './pages/production/BomsPage';
+import { BomDetailPage } from './pages/production/BomDetailPage';
+import { RoutingsPage } from './pages/production/RoutingsPage';
+import { WorkCentersPage } from './pages/production/WorkCentersPage';
+import { ProductionOrdersPage } from './pages/production/ProductionOrdersPage';
+import { ProductionOrderDetailPage } from './pages/production/ProductionOrderDetailPage';
+import { MrpPage } from './pages/production/MrpPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -111,6 +119,14 @@ export function App() {
         <Route path="finance-reconciliation" element={<FinanceReconciliationPage />} />
         <Route path="finance-categories" element={<FinanceCategoriesPage />} />
         <Route path="finance-reports" element={<FinanceReportsPage />} />
+        <Route path="production" element={<ProductionDashboardPage />} />
+        <Route path="boms" element={<BomsPage />} />
+        <Route path="boms/:id" element={<BomDetailPage />} />
+        <Route path="routings" element={<RoutingsPage />} />
+        <Route path="work-centers" element={<WorkCentersPage />} />
+        <Route path="production-orders" element={<ProductionOrdersPage />} />
+        <Route path="production-orders/:id" element={<ProductionOrderDetailPage />} />
+        <Route path="mrp" element={<MrpPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

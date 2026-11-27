@@ -95,6 +95,12 @@ pnpm docker:logs
 pnpm docker:down
 ```
 
+## Produção e MRP (Execução 05)
+
+Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual de `imagens/`.
+
+Ver `docs/architecture/production.md` e ADRs 016–019.
+
 ## Financeiro operacional (Execução 04)
 
 Contas a pagar/receber, parcelas, liquidações N:N (pagamentos/recebimentos/adiantamentos/estornos), contas financeiras (caixa/banco/carteira), transferências, ledger, conciliação manual, centros de custo, categorias e dashboards/relatórios (aging, fluxo).

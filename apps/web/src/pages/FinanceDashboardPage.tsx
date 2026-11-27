@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { LoadingBlock, PageHeader } from '../components/ui';
+import { KpiCard, LoadingBlock, PageHeader } from '../components/ui';
 import { brl } from '../lib/money';
 
 type Dash = {
@@ -67,13 +67,10 @@ export function FinanceDashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Financeiro" description="Visão consolidada de caixa, títulos e liquidações." />
+      <PageHeader eyebrow="Financeiro" title="Dashboard financeiro" description="Visão consolidada de caixa, títulos e liquidações." />
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(([label, value]) => (
-          <div key={label} className="card-panel p-4">
-            <div className="text-xs uppercase tracking-wide text-ink-faint">{label}</div>
-            <div className="mt-2 font-display text-xl">{value}</div>
-          </div>
+        {cards.map(([label, value], idx) => (
+          <KpiCard key={label} label={label} value={value} emphasis={idx === 0} />
         ))}
       </div>
 

@@ -4,10 +4,10 @@ test.describe('CORE admin flows', () => {
   test('authenticate, dashboard, create company/branch/user, audit', async ({ page }) => {
     test.setTimeout(120_000);
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'CORE' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Entrar no CORE' })).toBeVisible();
 
     await page.getByLabel('E-mail').fill('admin@core.local');
-    await page.getByLabel('Senha').fill('CoreAdmin!2024');
+    await page.locator('#password').fill('CoreAdmin!2024');
     await page.getByRole('button', { name: 'Entrar' }).click();
 
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 20_000 });

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import { LoadingBlock, PageHeader } from '../components/ui';
+import { KpiCard, LoadingBlock, PageHeader } from '../components/ui';
 
 type Dash = {
   productsControlled: number; onHand: string; reserved: string; blocked: string; available: string;
@@ -26,13 +26,10 @@ export function InventoryDashboardPage() {
   ];
   return (
     <div>
-      <PageHeader title="Estoque" description="Indicadores operacionais em tempo real." />
+      <PageHeader eyebrow="Estoque" title="Dashboard de estoque" description="Indicadores operacionais em tempo real." />
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(([label, value]) => (
-          <div key={String(label)} className="card-panel p-4">
-            <div className="text-xs uppercase tracking-wide text-ink-faint">{label}</div>
-            <div className="mt-2 font-display text-2xl">{value}</div>
-          </div>
+        {cards.map(([label, value], idx) => (
+          <KpiCard key={String(label)} label={String(label)} value={value} emphasis={idx === 0} />
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">

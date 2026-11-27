@@ -15,7 +15,11 @@ export type DocType =
   | 'PAYABLE'
   | 'RECEIVABLE'
   | 'FINANCE_SETTLEMENT'
-  | 'FINANCE_TRANSFER';
+  | 'FINANCE_TRANSFER'
+  | 'BOM'
+  | 'ROUTING'
+  | 'PRODUCTION_ORDER'
+  | 'MRP_RUN';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -31,6 +35,10 @@ const PREFIX: Record<DocType, string> = {
   RECEIVABLE: 'CR',
   FINANCE_SETTLEMENT: 'LQ',
   FINANCE_TRANSFER: 'TF',
+  BOM: 'BOM',
+  ROUTING: 'ROT',
+  PRODUCTION_ORDER: 'OP',
+  MRP_RUN: 'MRP',
 };
 
 @Injectable()

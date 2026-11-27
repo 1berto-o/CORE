@@ -1,53 +1,111 @@
 import clsx from 'clsx';
+import { Loader2, X } from 'lucide-react';
 
 export function PageHeader({
   title,
   description,
   actions,
+  eyebrow,
 }: {
   title: string;
   description?: string;
   actions?: React.ReactNode;
+  eyebrow?: string;
 }) {
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-6 flex flex-col gap-3 border-b border-line/70 pb-5 sm:flex-row sm:items-end sm:justify-between">
       <div>
+        {eyebrow ? (
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-faint">{eyebrow}</p>
+        ) : null}
         <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">{title}</h1>
-        {description ? <p className="mt-1 text-sm text-ink-muted">{description}</p> : null}
+        {description ? <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-muted">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
     </div>
   );
 }
 
-export function EmptyState({ title, hint }: { title: string; hint?: string }) {
+export function KpiCard({
+  label,
+  value,
+  sub,
+  emphasis,
+}: {
+  label: string;
+  value: React.ReactNode;
+  sub?: string;
+  emphasis?: boolean;
+}) {
   return (
-    <div className="rounded-xl border border-dashed border-line px-6 py-12 text-center">
+    <div className={clsx('kpi-card', emphasis && 'border-accent/25 bg-accent/[0.06]')}>
+      <div className="kpi-card-label">{label}</div>
+      <div className={clsx('kpi-card-value', emphasis && 'text-accent-strong')}>{value}</div>
+      {sub ? <p className="mt-1 text-xs text-ink-muted">{sub}</p> : null}
+    </div>
+  );
+}
+
+export function EmptyState({
+  title,
+  hint,
+  icon,
+}: {
+  title: string;
+  hint?: string;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <div className="card-panel flex flex-col items-center px-6 py-14 text-center">
+      {icon ? <div className="mb-3 text-ink-faint">{icon}</div> : null}
       <p className="text-sm font-medium text-ink">{title}</p>
-      {hint ? <p className="mt-1 text-sm text-ink-muted">{hint}</p> : null}
+      {hint ? <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-muted">{hint}</p> : null}
     </div>
   );
 }
 
 export function StatusBadge({ status }: { status: string }) {
-  return (
-    <span className={clsx(status === 'ACTIVE' ? 'badge-active' : 'badge-inactive')}>
-      {status === 'ACTIVE' ? 'Ativo' : status === 'INACTIVE' ? 'Inativo' : status}
-    </span>
-  );
+  const normalized = status.toUpperCase();
+  const cls =
+    normalized === 'ACTIVE' || normalized === 'APPROVED'
+      ? 'badge-active'
+      : normalized === 'INACTIVE' || normalized === 'CANCELLED'
+        ? 'badge-inactive'
+        : normalized === 'DRAFT' || normalized === 'PENDING_APPROVAL'
+          ? 'badge-warn'
+          : 'badge-neutral';
+  const label =
+    status === 'ACTIVE'
+      ? 'Ativo'
+      : status === 'INACTIVE'
+        ? 'Inativo'
+        : status === 'DRAFT'
+          ? 'Rascunho'
+          : status === 'PENDING_APPROVAL'
+            ? 'Aguardando aprovação'
+            : status;
+  return <span className={cls}>{label}</span>;
 }
 
 export function ErrorBanner({ message }: { message?: string | null }) {
   if (!message) return null;
   return (
-    <div className="mb-4 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
+    <div
+      className="mb-4 rounded-lg border border-danger/35 bg-danger/10 px-4 py-3 text-sm text-danger"
+      role="alert"
+    >
       {message}
     </div>
   );
 }
 
 export function LoadingBlock({ label = 'Carregando...' }: { label?: string }) {
-  return <div className="py-10 text-center text-sm text-ink-muted">{label}</div>;
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-14 text-sm text-ink-muted">
+      <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden />
+      <span>{label}</span>
+    </div>
+  );
 }
 
 export function Modal({
@@ -63,16 +121,30 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-      <div className="card-panel w-full max-w-lg p-5">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <button className="btn-secondary px-2 py-1" onClick={onClose} type="button">
-            Fechar
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px]">
+      <ModalBackdrop onClose={onClose} />
+      <div className="card-panel relative z-10 w-full max-w-lg p-5 shadow-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 id="modal-title" className="text-lg font-semibold text-ink">
+            {title}
+          </h2>
+          <button className="btn-ghost px-2 py-1" onClick={onClose} type="button" aria-label="Fechar">
+            <X size={18} />
           </button>
         </div>
         {children}
       </div>
     </div>
+  );
+}
+
+function ModalBackdrop({ onClose }: { onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      className="absolute inset-0 z-0 cursor-default"
+      aria-label="Fechar modal"
+      onClick={onClose}
+    />
   );
 }
