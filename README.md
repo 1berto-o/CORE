@@ -1,0 +1,118 @@
+# CORE
+
+ERP horizontal, modular, multiempresa e extensível.
+
+Esta execução entrega a **fundação empresarial**: identidade, multi-tenancy, RBAC, organizações/empresas/filiais, auditoria, arquivos (MinIO), outbox/worker e console administrativo.
+
+## Stack
+
+| Componente | Versão |
+|---|---|
+| Node.js | 20.x |
+| pnpm | 9.15.0 |
+| NestJS | 11.2.x |
+| Prisma | 6.19.x |
+| PostgreSQL | 16 |
+| Redis | 7 |
+| BullMQ | 5.34.x |
+| MinIO | 2025-04 |
+| React | 19 |
+| Vite | 6 |
+| Tailwind CSS | 3.4 |
+| Jest / Supertest / Playwright | — |
+
+## Estrutura
+
+```
+apps/api        API NestJS (monólito modular)
+apps/web        Console administrativo React
+apps/worker     Worker BullMQ (outbox + jobs)
+packages/contracts  Contratos compartilhados
+infrastructure      Docker, nginx, scripts
+docs                Arquitetura, ADRs, operações
+```
+
+## Início rápido (desenvolvimento)
+
+```bash
+# 1. Ambiente
+cp .env.example .env
+export PATH="$HOME/.local/bin:$PATH"   # se pnpm estiver no prefixo local
+
+# 2. Infraestrutura
+pnpm infra:up
+# ou: ./infrastructure/scripts/dev-up.sh
+
+# 3. Dependências + banco
+pnpm install
+pnpm db:generate
+pnpm --filter @core/api exec prisma migrate dev --name init
+pnpm db:seed
+
+# 4. Aplicações
+pnpm dev
+```
+
+| Serviço | URL |
+|---|---|
+| Web | http://localhost:5173 |
+| API | http://localhost:3000/api/v1 |
+| OpenAPI | http://localhost:3000/api/docs |
+| Object storage (S3Mock) | http://localhost:9000 |
+| PostgreSQL | localhost:5432 |
+| Redis | localhost:6379 |
+
+### Credenciais de demonstração (somente desenvolvimento)
+
+| Usuário | Senha | Perfil |
+|---|---|---|
+| `admin@core.local` | `CoreAdmin!2024` | Admin da organização ACME |
+| `empresa@core.local` | `CoreAdmin!2024` | Admin de empresa |
+| `viewer@core.local` | `CoreAdmin!2024` | Somente leitura |
+| `admin@beta.local` | `CoreAdmin!2024` | Admin do tenant isolado Beta |
+
+## Testes
+
+```bash
+pnpm test:api          # unitários + integração (requer Postgres)
+pnpm test:e2e          # Playwright (requer API + Web)
+```
+
+## Documentação
+
+- [Arquitetura](docs/architecture/overview.md)
+- [Multi-tenancy](docs/architecture/multi-tenancy.md)
+- [Autenticação e autorização](docs/security/auth.md)
+- [Modelo de dados](docs/database/model.md)
+- [Operações](docs/operations/runbook.md)
+- [ADRs](docs/decisions/)
+
+## Docker Compose completo
+
+```bash
+pnpm docker:up     # sobe postgres, redis, minio, api, worker, web
+pnpm docker:logs
+pnpm docker:down
+```
+
+## Financeiro operacional (Execução 04)
+
+Contas a pagar/receber, parcelas, liquidações N:N (pagamentos/recebimentos/adiantamentos/estornos), contas financeiras (caixa/banco/carteira), transferências, ledger, conciliação manual, centros de custo, categorias e dashboards/relatórios (aging, fluxo).
+
+Reconhecimento: **AP no recebimento confirmado**; **AR na expedição confirmada** (política substituível por faturamento). Ver `docs/architecture/finance.md` e ADRs 011–015.
+
+## Estoque e compras (Execução 03)
+
+Armazéns, saldos, reservas, transferências, inventários, pedidos de compra, recebimentos, separação e expedição — integrados aos pedidos de venda via reservas e outbox.
+
+## Domínio comercial (Execução 02)
+
+Clientes/fornecedores (cadastro compartilhado), produtos/serviços, categorias, unidades, tabelas de preço, condições de pagamento, orçamentos e pedidos de venda — com RBAC, auditoria, outbox e snapshots.
+
+## Princípios
+
+- Monólito modular (não microsserviços)
+- Isolamento obrigatório por tenant no backend
+- RBAC granular (`módulo.ação`)
+- Segredos apenas via ambiente
+- Sem uso de inteligência artificial no produto

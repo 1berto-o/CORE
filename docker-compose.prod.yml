@@ -1,0 +1,24 @@
+# Production-oriented overrides: do not publish internal data stores.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  postgres:
+    ports: []
+  redis:
+    ports: []
+  minio:
+    ports: []
+  api:
+    environment:
+      NODE_ENV: production
+      COOKIE_SECURE: "true"
+      COOKIE_SAME_SITE: strict
+      LOG_FORMAT: json
+      SEED_ENABLED: "false"
+  worker:
+    environment:
+      NODE_ENV: production
+      LOG_FORMAT: json
+  web:
+    ports:
+      - "80:80"

@@ -1,0 +1,133 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { useState } from 'react';
+import { api } from '../lib/api';
+import { useAuth } from '../lib/auth';
+import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../components/ui';
+
+type Branch = {
+  id: string;
+  code: string;
+  name: string;
+  companyId: string;
+  city?: string;
+  status: string;
+};
+
+type Company = { id: string; legalName: string; tradeName?: string };
+
+type Form = { companyId: string; code: string; name: string; city?: string };
+
+export function BranchesPage() {
+  const { hasPermission } = useAuth();
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { register, handleSubmit, reset } = useForm<Form>();
+
+  const branches = useQuery({
+    queryKey: ['branches'],
+    queryFn: () => api<{ data: Branch[] }>('/branches'),
+  });
+  const companies = useQuery({
+    queryKey: ['companies'],
+    queryFn: () => api<{ data: Company[] }>('/companies'),
+  });
+
+  const create = useMutation({
+    mutationFn: (body: Form) => api('/branches', { method: 'POST', body }),
+    onSuccess: async () => {
+      setOpen(false);
+      reset();
+      await qc.invalidateQueries({ queryKey: ['branches'] });
+      await qc.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+    onError: (e: Error) => setError(e.message),
+  });
+
+  return (
+    <div>
+      <PageHeader
+        title="Filiais"
+        description="Unidades operacionais vinculadas às empresas."
+        actions={
+          hasPermission('branches.create') ? (
+            <button className="btn-primary" type="button" onClick={() => setOpen(true)}>
+              Nova filial
+            </button>
+          ) : null
+        }
+      />
+      {branches.isLoading ? <LoadingBlock /> : null}
+      {!branches.isLoading && !branches.data?.data?.length ? (
+        <EmptyState title="Nenhuma filial cadastrada" />
+      ) : null}
+      {branches.data?.data?.length ? (
+        <div className="table-wrap">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Nome</th>
+                <th>Empresa</th>
+                <th>Cidade</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {branches.data.data.map((b) => (
+                <tr key={b.id}>
+                  <td className="font-mono text-xs">{b.code}</td>
+                  <td className="font-medium">{b.name}</td>
+                  <td className="font-mono text-xs">{b.companyId.slice(0, 8)}…</td>
+                  <td>{b.city || '—'}</td>
+                  <td>
+                    <StatusBadge status={b.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+
+      <Modal open={open} title="Cadastrar filial" onClose={() => setOpen(false)}>
+        <ErrorBanner message={error} />
+        <form
+          className="space-y-3"
+          onSubmit={handleSubmit((values) => {
+            setError(null);
+            create.mutate(values);
+          })}
+        >
+          <div>
+            <label className="label" htmlFor="branch-companyId">Empresa</label>
+            <select id="branch-companyId" className="input" {...register('companyId', { required: true })}>
+              <option value="">Selecione</option>
+              {(companies.data?.data || []).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.tradeName || c.legalName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label" htmlFor="branch-code">Código</label>
+            <input id="branch-code" className="input" {...register('code', { required: true })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="branch-name">Nome</label>
+            <input id="branch-name" className="input" {...register('name', { required: true })} />
+          </div>
+          <div>
+            <label className="label" htmlFor="branch-city">Cidade</label>
+            <input id="branch-city" className="input" {...register('city')} />
+          </div>
+          <button className="btn-primary w-full" disabled={create.isPending} type="submit">
+            {create.isPending ? 'Salvando...' : 'Salvar'}
+          </button>
+        </form>
+      </Modal>
+    </div>
+  );
+}

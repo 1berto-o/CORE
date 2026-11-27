@@ -1,0 +1,120 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './lib/auth';
+import { AppLayout } from './layouts/AppLayout';
+import { LoginPage } from './pages/LoginPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { OrganizationsPage } from './pages/OrganizationsPage';
+import { CompaniesPage } from './pages/CompaniesPage';
+import { BranchesPage } from './pages/BranchesPage';
+import { UsersPage } from './pages/UsersPage';
+import { RolesPage } from './pages/RolesPage';
+import { AuditPage } from './pages/AuditPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { CustomersPage } from './pages/CustomersPage';
+import { SuppliersPage } from './pages/SuppliersPage';
+import { ProductsPage } from './pages/ProductsPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { CategoriesPage } from './pages/CategoriesPage';
+import { UnitsPage } from './pages/UnitsPage';
+import { PriceListsPage } from './pages/PriceListsPage';
+import { PaymentTermsPage } from './pages/PaymentTermsPage';
+import { QuotationsPage } from './pages/QuotationsPage';
+import { QuotationDetailPage } from './pages/QuotationDetailPage';
+import { SalesOrdersPage } from './pages/SalesOrdersPage';
+import { SalesOrderDetailPage } from './pages/SalesOrderDetailPage';
+import { InventoryDashboardPage } from './pages/InventoryDashboardPage';
+import { WarehousesPage } from './pages/WarehousesPage';
+import { StockBalancesPage } from './pages/StockBalancesPage';
+import { StockMovementsPage } from './pages/StockMovementsPage';
+import { StockReservationsPage } from './pages/StockReservationsPage';
+import { StockTransfersPage } from './pages/StockTransfersPage';
+import { StockTransferDetailPage } from './pages/StockTransferDetailPage';
+import { InventoryCountsPage } from './pages/InventoryCountsPage';
+import { InventoryCountDetailPage } from './pages/InventoryCountDetailPage';
+import { PurchaseRequestsPage } from './pages/PurchaseRequestsPage';
+import { PurchaseOrdersPage } from './pages/PurchaseOrdersPage';
+import { PurchaseOrderDetailPage } from './pages/PurchaseOrderDetailPage';
+import { GoodsReceiptsPage } from './pages/GoodsReceiptsPage';
+import { PickListsPage } from './pages/PickListsPage';
+import { PickListDetailPage } from './pages/PickListDetailPage';
+import { ShipmentsPage } from './pages/ShipmentsPage';
+import { FinanceDashboardPage } from './pages/FinanceDashboardPage';
+import { PayablesPage } from './pages/PayablesPage';
+import { PayableDetailPage } from './pages/PayableDetailPage';
+import { ReceivablesPage } from './pages/ReceivablesPage';
+import { ReceivableDetailPage } from './pages/ReceivableDetailPage';
+import { SettlementsPage } from './pages/SettlementsPage';
+import { FinanceAccountsPage } from './pages/FinanceAccountsPage';
+import { FinanceTransfersPage } from './pages/FinanceTransfersPage';
+import { FinanceMovementsPage } from './pages/FinanceMovementsPage';
+import { FinanceReconciliationPage } from './pages/FinanceReconciliationPage';
+import { FinanceCategoriesPage } from './pages/FinanceCategoriesPage';
+import { FinanceReportsPage } from './pages/FinanceReportsPage';
+
+function Protected({ children }: { children: React.ReactNode }) {
+  const { session, loading } = useAuth();
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center text-ink-muted">Carregando sessão...</div>;
+  }
+  if (!session) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+export function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={<Protected><AppLayout /></Protected>}>
+        <Route index element={<DashboardPage />} />
+        <Route path="organizations" element={<OrganizationsPage />} />
+        <Route path="companies" element={<CompaniesPage />} />
+        <Route path="branches" element={<BranchesPage />} />
+        <Route path="users" element={<UsersPage />} />
+        <Route path="roles" element={<RolesPage />} />
+        <Route path="customers" element={<CustomersPage />} />
+        <Route path="suppliers" element={<SuppliersPage />} />
+        <Route path="products" element={<ProductsPage />} />
+        <Route path="services" element={<ServicesPage />} />
+        <Route path="categories" element={<CategoriesPage />} />
+        <Route path="units" element={<UnitsPage />} />
+        <Route path="price-lists" element={<PriceListsPage />} />
+        <Route path="payment-terms" element={<PaymentTermsPage />} />
+        <Route path="quotations" element={<QuotationsPage />} />
+        <Route path="quotations/:id" element={<QuotationDetailPage />} />
+        <Route path="sales-orders" element={<SalesOrdersPage />} />
+        <Route path="sales-orders/:id" element={<SalesOrderDetailPage />} />
+        <Route path="inventory" element={<InventoryDashboardPage />} />
+        <Route path="warehouses" element={<WarehousesPage />} />
+        <Route path="stock-balances" element={<StockBalancesPage />} />
+        <Route path="stock-movements" element={<StockMovementsPage />} />
+        <Route path="stock-reservations" element={<StockReservationsPage />} />
+        <Route path="stock-transfers" element={<StockTransfersPage />} />
+        <Route path="stock-transfers/:id" element={<StockTransferDetailPage />} />
+        <Route path="inventory-counts" element={<InventoryCountsPage />} />
+        <Route path="inventory-counts/:id" element={<InventoryCountDetailPage />} />
+        <Route path="purchase-requests" element={<PurchaseRequestsPage />} />
+        <Route path="purchase-orders" element={<PurchaseOrdersPage />} />
+        <Route path="purchase-orders/:id" element={<PurchaseOrderDetailPage />} />
+        <Route path="goods-receipts" element={<GoodsReceiptsPage />} />
+        <Route path="pick-lists" element={<PickListsPage />} />
+        <Route path="pick-lists/:id" element={<PickListDetailPage />} />
+        <Route path="shipments" element={<ShipmentsPage />} />
+        <Route path="finance" element={<FinanceDashboardPage />} />
+        <Route path="payables" element={<PayablesPage />} />
+        <Route path="payables/:id" element={<PayableDetailPage />} />
+        <Route path="receivables" element={<ReceivablesPage />} />
+        <Route path="receivables/:id" element={<ReceivableDetailPage />} />
+        <Route path="finance-settlements" element={<SettlementsPage />} />
+        <Route path="finance-accounts" element={<FinanceAccountsPage />} />
+        <Route path="finance-transfers" element={<FinanceTransfersPage />} />
+        <Route path="finance-movements" element={<FinanceMovementsPage />} />
+        <Route path="finance-reconciliation" element={<FinanceReconciliationPage />} />
+        <Route path="finance-categories" element={<FinanceCategoriesPage />} />
+        <Route path="finance-reports" element={<FinanceReportsPage />} />
+        <Route path="audit" element={<AuditPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}

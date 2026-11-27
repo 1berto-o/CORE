@@ -1,0 +1,218 @@
+import { Queue, Worker, JobsOptions } from 'bullmq';
+import IORedis from 'ioredis';
+import { PrismaClient, OutboxStatus } from '@prisma/client';
+import { EVENT_TYPES, QUEUE_NAMES } from '@core/contracts';
+import pino from 'pino';
+import {
+  recognizePayableFromGoodsReceipt,
+  recognizeReceivableFromShipment,
+} from './finance-recognition';
+
+const logger = pino({
+  level: process.env.LOG_LEVEL || 'info',
+  transport:
+    process.env.LOG_FORMAT === 'pretty'
+      ? { target: 'pino-pretty', options: { colorize: true, singleLine: true } }
+      : undefined,
+});
+
+const prisma = new PrismaClient();
+const connection = new IORedis(process.env.REDIS_URL || 'redis://localhost:6379', {
+  maxRetriesPerRequest: null,
+});
+
+const defaultJobOpts: JobsOptions = {
+  attempts: 5,
+  backoff: { type: 'exponential', delay: 2000 },
+  removeOnComplete: 100,
+  removeOnFail: 200,
+};
+
+const outboxQueue = new Queue(QUEUE_NAMES.OUTBOX, { connection });
+const auditQueue = new Queue(QUEUE_NAMES.AUDIT, { connection });
+const maintenanceQueue = new Queue(QUEUE_NAMES.MAINTENANCE, { connection });
+const financeQueue = new Queue(QUEUE_NAMES.FINANCE, { connection });
+
+const FINANCE_SOURCE_EVENTS = new Set<string>([
+  EVENT_TYPES.PURCHASING_PO_RECEIVED,
+  EVENT_TYPES.FULFILLMENT_SHIPMENT_CONFIRMED,
+]);
+
+function queueFor(eventType: string) {
+  if (eventType === EVENT_TYPES.AUDIT_RECORDED) return auditQueue;
+  if (eventType === EVENT_TYPES.DATA_MAINTENANCE) return maintenanceQueue;
+  if (FINANCE_SOURCE_EVENTS.has(eventType)) return financeQueue;
+  return outboxQueue;
+}
+
+async function publishOutboxBatch() {
+  const events = await prisma.outboxEvent.findMany({
+    where: {
+      status: { in: [OutboxStatus.PENDING, OutboxStatus.FAILED] },
+      availableAt: { lte: new Date() },
+      attempts: { lt: 8 },
+    },
+    orderBy: { createdAt: 'asc' },
+    take: 50,
+  });
+
+  for (const event of events) {
+    const claimed = await prisma.outboxEvent.updateMany({
+      where: { id: event.id, status: { in: [OutboxStatus.PENDING, OutboxStatus.FAILED] } },
+      data: { status: OutboxStatus.PROCESSING, attempts: { increment: 1 } },
+    });
+    if (claimed.count === 0) continue;
+
+    try {
+      const queue = queueFor(event.eventType);
+      const jobId = event.idempotencyKey.replace(/:/g, '__');
+      await queue.add(
+        event.eventType,
+        {
+          outboxId: event.id,
+          eventType: event.eventType,
+          aggregateType: event.aggregateType,
+          aggregateId: event.aggregateId,
+          organizationId: event.organizationId,
+          payload: event.payload,
+          idempotencyKey: event.idempotencyKey,
+        },
+        { ...defaultJobOpts, jobId },
+      );
+
+      await prisma.outboxEvent.update({
+        where: { id: event.id },
+        data: { status: OutboxStatus.PUBLISHED, publishedAt: new Date(), lastError: null },
+      });
+      logger.info({ outboxId: event.id, eventType: event.eventType }, 'Outbox published');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const nextAttempts = event.attempts + 1;
+      await prisma.outboxEvent.update({
+        where: { id: event.id },
+        data: {
+          status: nextAttempts >= 8 ? OutboxStatus.DEAD : OutboxStatus.FAILED,
+          lastError: message,
+          availableAt: new Date(Date.now() + Math.min(60_000, 2 ** nextAttempts * 1000)),
+        },
+      });
+      logger.error({ outboxId: event.id, err: message }, 'Outbox publish failed');
+    }
+  }
+}
+
+async function handleFinanceJob(job: {
+  id?: string;
+  name: string;
+  data: {
+    aggregateId: string;
+    eventType: string;
+    payload?: { goodsReceiptId?: string; receiptId?: string; shipmentId?: string };
+  };
+}) {
+  const { eventType, aggregateId, payload } = job.data;
+  if (eventType === EVENT_TYPES.PURCHASING_PO_RECEIVED) {
+    // Event aggregate is the PO; receipt id is in payload.receiptId (idempotency keyed by receipt)
+    const goodsReceiptId = payload?.receiptId || payload?.goodsReceiptId;
+    if (!goodsReceiptId) {
+      throw new Error(`Missing receiptId for PO received event (aggregate=${aggregateId})`);
+    }
+    const result = await recognizePayableFromGoodsReceipt(prisma, goodsReceiptId);
+    logger.info({ jobId: job.id, eventType, goodsReceiptId, result }, 'Finance AP recognition');
+    return result;
+  }
+  if (eventType === EVENT_TYPES.FULFILLMENT_SHIPMENT_CONFIRMED) {
+    const shipmentId = payload?.shipmentId || aggregateId;
+    const result = await recognizeReceivableFromShipment(prisma, shipmentId);
+    logger.info({ jobId: job.id, eventType, shipmentId, result }, 'Finance AR recognition');
+    return result;
+  }
+  logger.info({ jobId: job.id, eventType }, 'Finance queue no-op');
+  return { ok: true };
+}
+
+function createWorkers() {
+  const auditWorker = new Worker(
+    QUEUE_NAMES.AUDIT,
+    async (job) => {
+      logger.info(
+        { jobId: job.id, idempotencyKey: job.data.idempotencyKey },
+        'Processed audit event',
+      );
+      return { ok: true };
+    },
+    { connection, concurrency: Number(process.env.WORKER_CONCURRENCY || 5) },
+  );
+
+  const maintenanceWorker = new Worker(
+    QUEUE_NAMES.MAINTENANCE,
+    async (job) => {
+      logger.info({ jobId: job.id }, 'Running maintenance job');
+      const result = await prisma.session.updateMany({
+        where: {
+          status: 'REVOKED',
+          revokedAt: { lt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+        },
+        data: { status: 'EXPIRED' },
+      });
+      return { expiredSessions: result.count };
+    },
+    { connection },
+  );
+
+  const financeWorker = new Worker(
+    QUEUE_NAMES.FINANCE,
+    async (job) => handleFinanceJob(job),
+    { connection, concurrency: Number(process.env.FINANCE_WORKER_CONCURRENCY || 3) },
+  );
+
+  const genericWorker = new Worker(
+    QUEUE_NAMES.OUTBOX,
+    async (job) => {
+      logger.info({ jobId: job.id, eventType: job.name }, 'Processed generic outbox event');
+      return { ok: true };
+    },
+    { connection },
+  );
+
+  for (const w of [auditWorker, maintenanceWorker, financeWorker, genericWorker]) {
+    w.on('failed', (job, err) => {
+      logger.error({ jobId: job?.id, err: err.message }, 'Job failed');
+    });
+  }
+
+  return { auditWorker, maintenanceWorker, financeWorker, genericWorker };
+}
+
+async function enqueueDemoMaintenance() {
+  await prisma.outboxEvent.upsert({
+    where: { idempotencyKey: 'maintenance:session-cleanup:bootstrap' },
+    update: {},
+    create: {
+      eventType: EVENT_TYPES.DATA_MAINTENANCE,
+      aggregateType: 'system',
+      aggregateId: 'session-cleanup',
+      payload: { task: 'expire_revoked_sessions' },
+      idempotencyKey: 'maintenance:session-cleanup:bootstrap',
+    },
+  });
+}
+
+async function main() {
+  logger.info('CORE worker starting');
+  createWorkers();
+  await enqueueDemoMaintenance();
+
+  setInterval(() => {
+    publishOutboxBatch().catch((err) => logger.error(err, 'Outbox poll error'));
+  }, 3000);
+
+  await publishOutboxBatch();
+  logger.info('CORE worker ready');
+}
+
+main().catch(async (err) => {
+  logger.error(err, 'Worker crashed');
+  await prisma.$disconnect();
+  process.exit(1);
+});

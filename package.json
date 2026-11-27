@@ -1,0 +1,35 @@
+{
+  "name": "core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CORE — ERP horizontal modular multiempresa",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm run --parallel --filter @core/api --filter @core/web --filter @core/worker dev",
+    "dev:api": "pnpm --filter @core/api dev",
+    "dev:web": "pnpm --filter @core/web dev",
+    "dev:worker": "pnpm --filter @core/worker dev",
+    "build": "pnpm -r --filter=./packages/* build && pnpm -r --filter=./apps/* build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r --filter=./apps/* test",
+    "test:api": "pnpm --filter @core/api test",
+    "test:e2e": "pnpm --filter @core/web test:e2e",
+    "db:generate": "pnpm --filter @core/api prisma:generate",
+    "db:migrate": "pnpm --filter @core/api prisma:migrate",
+    "db:migrate:deploy": "pnpm --filter @core/api prisma:migrate:deploy",
+    "db:seed": "pnpm --filter @core/api prisma:seed",
+    "db:studio": "pnpm --filter @core/api prisma:studio",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "infra:up": "docker compose up -d postgres redis minio minio-init",
+    "setup": "pnpm install && pnpm db:generate && pnpm db:migrate:deploy && pnpm db:seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

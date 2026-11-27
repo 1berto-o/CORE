@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "StockMovementType" ADD VALUE IF NOT EXISTS 'RESERVE';
+ALTER TYPE "StockMovementType" ADD VALUE IF NOT EXISTS 'RELEASE';

@@ -1,0 +1,365 @@
+/** Shared contracts between API, Worker and Web */
+
+export const PERMISSIONS = {
+  ORGANIZATIONS_READ: 'organizations.read',
+  ORGANIZATIONS_CREATE: 'organizations.create',
+  ORGANIZATIONS_UPDATE: 'organizations.update',
+  ORGANIZATIONS_DISABLE: 'organizations.disable',
+  COMPANIES_READ: 'companies.read',
+  COMPANIES_CREATE: 'companies.create',
+  COMPANIES_UPDATE: 'companies.update',
+  COMPANIES_DISABLE: 'companies.disable',
+  BRANCHES_READ: 'branches.read',
+  BRANCHES_CREATE: 'branches.create',
+  BRANCHES_UPDATE: 'branches.update',
+  BRANCHES_DISABLE: 'branches.disable',
+  USERS_READ: 'users.read',
+  USERS_CREATE: 'users.create',
+  USERS_UPDATE: 'users.update',
+  USERS_DISABLE: 'users.disable',
+  ROLES_MANAGE: 'roles.manage',
+  ROLES_READ: 'roles.read',
+  AUDIT_READ: 'audit.read',
+  SETTINGS_MANAGE: 'settings.manage',
+  SETTINGS_READ: 'settings.read',
+  FILES_READ: 'files.read',
+  FILES_UPLOAD: 'files.upload',
+  FILES_DELETE: 'files.delete',
+  DASHBOARD_READ: 'dashboard.read',
+
+  PARTNERS_READ: 'partners.read',
+  PARTNERS_CREATE: 'partners.create',
+  PARTNERS_UPDATE: 'partners.update',
+  PARTNERS_DISABLE: 'partners.disable',
+  CUSTOMERS_READ: 'customers.read',
+  CUSTOMERS_CREATE: 'customers.create',
+  CUSTOMERS_UPDATE: 'customers.update',
+  CUSTOMERS_DISABLE: 'customers.disable',
+  SUPPLIERS_READ: 'suppliers.read',
+  SUPPLIERS_CREATE: 'suppliers.create',
+  SUPPLIERS_UPDATE: 'suppliers.update',
+  SUPPLIERS_DISABLE: 'suppliers.disable',
+  PRODUCTS_READ: 'products.read',
+  PRODUCTS_CREATE: 'products.create',
+  PRODUCTS_UPDATE: 'products.update',
+  PRODUCTS_DISABLE: 'products.disable',
+  PRODUCTS_MANAGE_PRICES: 'products.manage_prices',
+  CATEGORIES_MANAGE: 'categories.manage',
+  UNITS_MANAGE: 'units.manage',
+  PRICE_LISTS_READ: 'price_lists.read',
+  PRICE_LISTS_MANAGE: 'price_lists.manage',
+  PAYMENT_TERMS_READ: 'payment_terms.read',
+  PAYMENT_TERMS_MANAGE: 'payment_terms.manage',
+  QUOTATIONS_READ: 'quotations.read',
+  QUOTATIONS_CREATE: 'quotations.create',
+  QUOTATIONS_UPDATE: 'quotations.update',
+  QUOTATIONS_APPROVE: 'quotations.approve',
+  QUOTATIONS_REJECT: 'quotations.reject',
+  QUOTATIONS_CONVERT: 'quotations.convert',
+  QUOTATIONS_CANCEL: 'quotations.cancel',
+  SALES_ORDERS_READ: 'sales_orders.read',
+  SALES_ORDERS_CREATE: 'sales_orders.create',
+  SALES_ORDERS_UPDATE: 'sales_orders.update',
+  SALES_ORDERS_APPROVE: 'sales_orders.approve',
+  SALES_ORDERS_CONFIRM: 'sales_orders.confirm',
+  SALES_ORDERS_CANCEL: 'sales_orders.cancel',
+  COMMERCIAL_DISCOUNT: 'commercial.discount',
+  FINANCE_DASHBOARD_READ: 'finance.dashboard.read',
+  FINANCE_ACCOUNTS_READ: 'finance_accounts.read',
+  FINANCE_ACCOUNTS_MANAGE: 'finance_accounts.manage',
+  FINANCE_CATEGORIES_MANAGE: 'finance_categories.manage',
+  COST_CENTERS_MANAGE: 'cost_centers.manage',
+  PAYABLE_READ: 'payables.read',
+  PAYABLE_CREATE: 'payables.create',
+  PAYABLE_UPDATE: 'payables.update',
+  PAYABLE_PAY: 'payables.pay',
+  PAYABLE_CANCEL: 'payables.cancel',
+  RECEIVABLE_READ: 'receivables.read',
+  RECEIVABLE_CREATE: 'receivables.create',
+  RECEIVABLE_UPDATE: 'receivables.update',
+  RECEIVABLE_RECEIVE: 'receivables.receive',
+  RECEIVABLE_CANCEL: 'receivables.cancel',
+  FINANCE_TRANSFERS_MANAGE: 'finance_transfers.manage',
+  FINANCE_LEDGER_READ: 'finance_ledger.read',
+  FINANCE_RECONCILE: 'finance.reconcile',
+  FINANCE_REPORTS_READ: 'finance.reports.read',
+  FINANCE_REVERSAL: 'finance.reversal',
+
+  WAREHOUSES_READ: 'warehouses.read',
+  WAREHOUSES_CREATE: 'warehouses.create',
+  WAREHOUSES_UPDATE: 'warehouses.update',
+  WAREHOUSES_DISABLE: 'warehouses.disable',
+  WAREHOUSE_LOCATIONS_MANAGE: 'warehouse_locations.manage',
+  INVENTORY_READ: 'inventory.read',
+  INVENTORY_ADJUST: 'inventory.adjust',
+  STOCK_MOVEMENTS_READ: 'stock_movements.read',
+  STOCK_RESERVATIONS_READ: 'stock_reservations.read',
+  STOCK_RESERVATIONS_MANAGE: 'stock_reservations.manage',
+  STOCK_TRANSFERS_READ: 'stock_transfers.read',
+  STOCK_TRANSFERS_CREATE: 'stock_transfers.create',
+  STOCK_TRANSFERS_APPROVE: 'stock_transfers.approve',
+  STOCK_TRANSFERS_DISPATCH: 'stock_transfers.dispatch',
+  STOCK_TRANSFERS_RECEIVE: 'stock_transfers.receive',
+  STOCK_TRANSFERS_CANCEL: 'stock_transfers.cancel',
+  INVENTORY_COUNTS_READ: 'inventory_counts.read',
+  INVENTORY_COUNTS_CREATE: 'inventory_counts.create',
+  INVENTORY_COUNTS_COUNT: 'inventory_counts.count',
+  INVENTORY_COUNTS_APPROVE: 'inventory_counts.approve',
+  PURCHASE_REQUESTS_READ: 'purchase_requests.read',
+  PURCHASE_REQUESTS_CREATE: 'purchase_requests.create',
+  PURCHASE_REQUESTS_UPDATE: 'purchase_requests.update',
+  PURCHASE_REQUESTS_APPROVE: 'purchase_requests.approve',
+  PURCHASE_ORDERS_READ: 'purchase_orders.read',
+  PURCHASE_ORDERS_CREATE: 'purchase_orders.create',
+  PURCHASE_ORDERS_UPDATE: 'purchase_orders.update',
+  PURCHASE_ORDERS_APPROVE: 'purchase_orders.approve',
+  PURCHASE_ORDERS_SEND: 'purchase_orders.send',
+  PURCHASE_ORDERS_CANCEL: 'purchase_orders.cancel',
+  GOODS_RECEIPTS_READ: 'goods_receipts.read',
+  GOODS_RECEIPTS_CREATE: 'goods_receipts.create',
+  GOODS_RECEIPTS_CONFIRM: 'goods_receipts.confirm',
+  PICKING_READ: 'picking.read',
+  PICKING_CREATE: 'picking.create',
+  PICKING_COMPLETE: 'picking.complete',
+  SHIPMENTS_READ: 'shipments.read',
+  SHIPMENTS_CREATE: 'shipments.create',
+  SHIPMENTS_CONFIRM: 'shipments.confirm',
+} as const;
+
+export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
+
+export const ALL_PERMISSIONS = Object.values(PERMISSIONS);
+
+export const SYSTEM_ROLES = {
+  PLATFORM_ADMIN: 'platform_admin',
+  ORG_ADMIN: 'org_admin',
+  COMPANY_ADMIN: 'company_admin',
+  BRANCH_MANAGER: 'branch_manager',
+  VIEWER: 'viewer',
+} as const;
+
+export type SystemRoleCode = (typeof SYSTEM_ROLES)[keyof typeof SYSTEM_ROLES];
+
+export const EVENT_TYPES = {
+  AUDIT_RECORDED: 'audit.recorded',
+  USER_CREATED: 'user.created',
+  USER_UPDATED: 'user.updated',
+  ORGANIZATION_CREATED: 'organization.created',
+  COMPANY_CREATED: 'company.created',
+  BRANCH_CREATED: 'branch.created',
+  DATA_MAINTENANCE: 'maintenance.data_cleanup',
+  FILE_UPLOADED: 'file.uploaded',
+  PARTNER_CREATED: 'partner.created',
+  PARTNER_UPDATED: 'partner.updated',
+  PRODUCT_CREATED: 'product.created',
+  PRICE_LIST_UPDATED: 'price_list.updated',
+  QUOTATION_CREATED: 'quotation.created',
+  QUOTATION_APPROVED: 'quotation.approved',
+  QUOTATION_REJECTED: 'quotation.rejected',
+  QUOTATION_CONVERTED: 'quotation.converted',
+  QUOTATION_CANCELLED: 'quotation.cancelled',
+  SALES_ORDER_CREATED: 'sales_order.created',
+  SALES_ORDER_APPROVED: 'sales_order.approved',
+  SALES_ORDER_CONFIRMED: 'sales_order.confirmed',
+  SALES_ORDER_CANCELLED: 'sales_order.cancelled',
+  INVENTORY_STOCK_RECEIVED: 'inventory.stock_received',
+  INVENTORY_STOCK_RESERVED: 'inventory.stock_reserved',
+  INVENTORY_STOCK_RELEASED: 'inventory.stock_released',
+  INVENTORY_STOCK_DISPATCHED: 'inventory.stock_dispatched',
+  INVENTORY_STOCK_ADJUSTED: 'inventory.stock_adjusted',
+  INVENTORY_TRANSFER_DISPATCHED: 'inventory.transfer_dispatched',
+  INVENTORY_TRANSFER_RECEIVED: 'inventory.transfer_received',
+  PURCHASING_PO_CREATED: 'purchasing.purchase_order_created',
+  PURCHASING_PO_APPROVED: 'purchasing.purchase_order_approved',
+  PURCHASING_PO_RECEIVED: 'purchasing.purchase_order_received',
+  FULFILLMENT_PICKING_COMPLETED: 'fulfillment.picking_completed',
+  FULFILLMENT_SHIPMENT_CONFIRMED: 'fulfillment.shipment_confirmed',
+  SALES_ORDER_FULFILLMENT: 'sales_order.in_fulfillment',
+  SALES_ORDER_COMPLETED: 'sales_order.completed',
+  FINANCE_PAYABLE_RECOGNIZED: 'finance.payable_recognized',
+  FINANCE_RECEIVABLE_RECOGNIZED: 'finance.receivable_recognized',
+  FINANCE_PAYMENT_POSTED: 'finance.payment_posted',
+  FINANCE_RECEIPT_POSTED: 'finance.receipt_posted',
+  FINANCE_TRANSFER_POSTED: 'finance.transfer_posted',
+  FINANCE_REVERSAL_POSTED: 'finance.reversal_posted',
+
+} as const;
+
+export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
+
+export const QUEUE_NAMES = {
+  OUTBOX: 'outbox',
+  AUDIT: 'audit',
+  MAINTENANCE: 'maintenance',
+  NOTIFICATIONS: 'notifications',
+  COMMERCIAL: 'commercial',
+  INVENTORY: 'inventory',
+  FINANCE: 'finance',
+} as const;
+
+export const QUOTATION_STATUSES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'REJECTED',
+  'SENT',
+  'ACCEPTED',
+  'EXPIRED',
+  'CONVERTED',
+  'CANCELLED',
+] as const;
+
+export type QuotationStatusCode = (typeof QUOTATION_STATUSES)[number];
+
+export const QUOTATION_TRANSITIONS: Record<QuotationStatusCode, QuotationStatusCode[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'REJECTED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['SENT', 'ACCEPTED', 'CONVERTED', 'EXPIRED', 'CANCELLED'],
+  REJECTED: ['DRAFT', 'CANCELLED'],
+  SENT: ['ACCEPTED', 'EXPIRED', 'CANCELLED', 'CONVERTED'],
+  ACCEPTED: ['CONVERTED', 'EXPIRED', 'CANCELLED'],
+  EXPIRED: ['DRAFT', 'CANCELLED'],
+  CONVERTED: [],
+  CANCELLED: [],
+};
+
+export const SALES_ORDER_STATUSES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'CONFIRMED',
+  'IN_FULFILLMENT',
+  'COMPLETED',
+  'CANCELLED',
+] as const;
+
+export type SalesOrderStatusCode = (typeof SALES_ORDER_STATUSES)[number];
+
+export const SALES_ORDER_TRANSITIONS: Record<SalesOrderStatusCode, SalesOrderStatusCode[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['CONFIRMED', 'CANCELLED'],
+  CONFIRMED: ['IN_FULFILLMENT', 'CANCELLED'],
+  IN_FULFILLMENT: ['COMPLETED', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+
+export const PURCHASE_ORDER_STATUSES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'SENT',
+  'PARTIALLY_RECEIVED',
+  'RECEIVED',
+  'CANCELLED',
+] as const;
+export type PurchaseOrderStatusCode = (typeof PURCHASE_ORDER_STATUSES)[number];
+export const PURCHASE_ORDER_TRANSITIONS: Record<PurchaseOrderStatusCode, PurchaseOrderStatusCode[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['SENT', 'CANCELLED'],
+  SENT: ['PARTIALLY_RECEIVED', 'RECEIVED', 'CANCELLED'],
+  PARTIALLY_RECEIVED: ['RECEIVED', 'CANCELLED'],
+  RECEIVED: [],
+  CANCELLED: [],
+};
+
+export const STOCK_TRANSFER_STATUSES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'IN_TRANSIT',
+  'RECEIVED',
+  'CANCELLED',
+] as const;
+export type StockTransferStatusCode = (typeof STOCK_TRANSFER_STATUSES)[number];
+export const STOCK_TRANSFER_TRANSITIONS: Record<StockTransferStatusCode, StockTransferStatusCode[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['IN_TRANSIT', 'CANCELLED'],
+  IN_TRANSIT: ['RECEIVED', 'CANCELLED'],
+  RECEIVED: [],
+  CANCELLED: [],
+};
+
+export const INVENTORY_COUNT_STATUSES = [
+  'DRAFT',
+  'COUNTING',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'CANCELLED',
+] as const;
+export type InventoryCountStatusCode = (typeof INVENTORY_COUNT_STATUSES)[number];
+export const INVENTORY_COUNT_TRANSITIONS: Record<InventoryCountStatusCode, InventoryCountStatusCode[]> = {
+  DRAFT: ['COUNTING', 'CANCELLED'],
+  COUNTING: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'COUNTING', 'CANCELLED'],
+  APPROVED: [],
+  CANCELLED: [],
+};
+
+export const RESERVATION_STATUSES = ['ACTIVE', 'CONSUMED', 'RELEASED'] as const;
+export type ReservationStatusCode = (typeof RESERVATION_STATUSES)[number];
+
+
+export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
+export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];
+export const RECEIVABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED', 'DISPUTED'] as const;
+export type ReceivableStatusCode = (typeof RECEIVABLE_STATUSES)[number];
+
+export interface PaginationMeta {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginationMeta;
+}
+
+export interface ApiErrorBody {
+  statusCode: number;
+  error: string;
+  message: string | string[];
+  requestId?: string;
+  timestamp: string;
+}
+
+export interface AuthUserView {
+  id: string;
+  email: string;
+  name: string;
+  status: string;
+  permissions: PermissionCode[];
+}
+
+export interface TenantContextView {
+  organizationId: string;
+  organizationName: string;
+  companyId?: string | null;
+  companyName?: string | null;
+  branchId?: string | null;
+  branchName?: string | null;
+}
+
+export interface SessionView {
+  user: AuthUserView;
+  context: TenantContextView;
+  organizations: Array<{ id: string; name: string; slug: string }>;
+}
+
+/** Future stock/finance integration contracts */
+export interface CommercialDomainEvent {
+  type: EventType;
+  organizationId: string;
+  companyId?: string | null;
+  branchId?: string | null;
+  aggregateType: string;
+  aggregateId: string;
+  occurredAt: string;
+  payload: Record<string, unknown>;
+}

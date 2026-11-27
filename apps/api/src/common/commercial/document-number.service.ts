@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
+
+export type DocType =
+  | 'QUOTATION'
+  | 'SALES_ORDER'
+  | 'PURCHASE_ORDER'
+  | 'PURCHASE_REQUEST'
+  | 'GOODS_RECEIPT'
+  | 'STOCK_TRANSFER'
+  | 'INVENTORY_COUNT'
+  | 'PICK_LIST'
+  | 'SHIPMENT'
+  | 'PAYABLE'
+  | 'RECEIVABLE'
+  | 'FINANCE_SETTLEMENT'
+  | 'FINANCE_TRANSFER';
+
+const PREFIX: Record<DocType, string> = {
+  QUOTATION: 'ORC',
+  SALES_ORDER: 'PV',
+  PURCHASE_ORDER: 'PC',
+  PURCHASE_REQUEST: 'SC',
+  GOODS_RECEIPT: 'RM',
+  STOCK_TRANSFER: 'TR',
+  INVENTORY_COUNT: 'INV',
+  PICK_LIST: 'SEP',
+  SHIPMENT: 'EXP',
+  PAYABLE: 'CP',
+  RECEIVABLE: 'CR',
+  FINANCE_SETTLEMENT: 'LQ',
+  FINANCE_TRANSFER: 'TF',
+};
+
+@Injectable()
+export class DocumentNumberService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async next(
+    organizationId: string,
+    companyId: string,
+    docType: DocType,
+    tx?: Prisma.TransactionClient,
+  ): Promise<string> {
+    const client = tx ?? this.prisma;
+    const prefix = PREFIX[docType];
+    await client.documentSequence.upsert({
+      where: {
+        organizationId_companyId_docType: { organizationId, companyId, docType },
+      },
+      create: { organizationId, companyId, docType, prefix, nextNumber: 1 },
+      update: {},
+    });
+    const rows = await client.$queryRaw<Array<{ next_number: number; prefix: string }>>`
+      UPDATE document_sequences
+      SET next_number = next_number + 1, updated_at = NOW()
+      WHERE organization_id = ${organizationId}::uuid
+        AND company_id = ${companyId}::uuid
+        AND doc_type = ${docType}
+      RETURNING next_number - 1 AS next_number, prefix
+    `;
+    const row = rows[0];
+    return `${row.prefix}-${String(row.next_number).padStart(6, '0')}`;
+  }
+}
