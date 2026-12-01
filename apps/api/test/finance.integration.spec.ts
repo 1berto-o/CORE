@@ -55,7 +55,7 @@ const hasDb = !!process.env.DATABASE_URL;
     const companyId = body.context.companyId as string;
 
     const products = await request(app.getHttpServer())
-      .get('/api/v1/products?pageSize=100')
+      .get('/api/v1/products?search=NB-14&pageSize=20')
       .set('Cookie', cookie)
       .expect(200);
     const notebook = products.body.data.find((p: { code: string }) => p.code === 'NB-14');
@@ -248,7 +248,7 @@ const hasDb = !!process.env.DATABASE_URL;
     const companyId = body.context.companyId as string;
 
     const products = await request(app.getHttpServer())
-      .get('/api/v1/products?pageSize=100')
+      .get('/api/v1/products?search=MS-01&pageSize=20')
       .set('Cookie', cookie)
       .expect(200);
     const mouse = products.body.data.find((p: { code: string }) => p.code === 'MS-01');

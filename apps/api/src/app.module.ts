@@ -41,6 +41,7 @@ import { LogisticsModule } from './modules/logistics/logistics.module';
 import { CrmModule } from './modules/crm/crm.module';
 import { ProjectsModule } from './modules/projects/projects.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
+import { HrModule } from './modules/hr/hr.module';
 
 @Module({
   imports: [
@@ -98,6 +99,7 @@ import { ContractsModule } from './modules/contracts/contracts.module';
     CrmModule,
     ProjectsModule,
     ContractsModule,
+    HrModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

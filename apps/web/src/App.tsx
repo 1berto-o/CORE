@@ -98,6 +98,22 @@ import { ContractDetailPage } from './pages/contracts/ContractDetailPage';
 import { ContractObligationsPage } from './pages/contracts/ContractObligationsPage';
 import { ContractsReportsPage } from './pages/contracts/ContractsReportsPage';
 
+import { HrDashboardPage } from './pages/hr/HrDashboardPage';
+import { EmployeesPage } from './pages/hr/EmployeesPage';
+import { EmployeeDetailPage } from './pages/hr/EmployeeDetailPage';
+import { DepartmentsPage } from './pages/hr/DepartmentsPage';
+import { JobRolesPage } from './pages/hr/JobRolesPage';
+import { PositionsPage } from './pages/hr/PositionsPage';
+import { WorkSchedulesPage } from './pages/hr/WorkSchedulesPage';
+import { LeaveRequestsPage } from './pages/hr/LeaveRequestsPage';
+import { CompetenciesPage } from './pages/hr/CompetenciesPage';
+import { DevelopmentPlansPage } from './pages/hr/DevelopmentPlansPage';
+import { RecruitmentPage } from './pages/hr/RecruitmentPage';
+import { CandidatesPage } from './pages/hr/CandidatesPage';
+import { CandidateDetailPage } from './pages/hr/CandidateDetailPage';
+import { AllocationsPage } from './pages/hr/AllocationsPage';
+import { HrReportsPage } from './pages/hr/HrReportsPage';
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
   if (loading) {
@@ -205,6 +221,21 @@ export function App() {
         <Route path="contracts/obligations" element={<ContractObligationsPage />} />
         <Route path="contracts/reports" element={<ContractsReportsPage />} />
         <Route path="contracts/:id" element={<ContractDetailPage />} />
+        <Route path="hr" element={<HrDashboardPage />} />
+        <Route path="hr/employees" element={<EmployeesPage />} />
+        <Route path="hr/employees/:id" element={<EmployeeDetailPage />} />
+        <Route path="hr/departments" element={<DepartmentsPage />} />
+        <Route path="hr/job-roles" element={<JobRolesPage />} />
+        <Route path="hr/positions" element={<PositionsPage />} />
+        <Route path="hr/schedules" element={<WorkSchedulesPage />} />
+        <Route path="hr/leave" element={<LeaveRequestsPage />} />
+        <Route path="hr/competencies" element={<CompetenciesPage />} />
+        <Route path="hr/development" element={<DevelopmentPlansPage />} />
+        <Route path="hr/recruitment" element={<RecruitmentPage />} />
+        <Route path="hr/candidates" element={<CandidatesPage />} />
+        <Route path="hr/candidates/:id" element={<CandidateDetailPage />} />
+        <Route path="hr/allocations" element={<AllocationsPage />} />
+        <Route path="hr/reports" element={<HrReportsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

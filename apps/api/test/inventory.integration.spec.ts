@@ -47,13 +47,14 @@ const hasDb = !!process.env.DATABASE_URL;
     const companyId = body.context.companyId;
     const branchId = body.context.branchId;
 
-    const products = await request(app.getHttpServer())
-      .get('/api/v1/products?pageSize=100')
-      .set('Cookie', cookie)
-      .expect(200);
-    const notebook = products.body.data.find((p: { code: string }) => p.code === 'NB-14');
-    const mouse = products.body.data.find((p: { code: string }) => p.code === 'MS-01');
+    const [nbRes, msRes] = await Promise.all([
+      request(app.getHttpServer()).get('/api/v1/products?search=NB-14&pageSize=20').set('Cookie', cookie).expect(200),
+      request(app.getHttpServer()).get('/api/v1/products?search=MS-01&pageSize=20').set('Cookie', cookie).expect(200),
+    ]);
+    const notebook = nbRes.body.data.find((p: { code: string }) => p.code === 'NB-14');
+    const mouse = msRes.body.data.find((p: { code: string }) => p.code === 'MS-01');
     expect(notebook).toBeTruthy();
+    expect(mouse).toBeTruthy();
 
     const suppliers = await request(app.getHttpServer())
       .get('/api/v1/suppliers')

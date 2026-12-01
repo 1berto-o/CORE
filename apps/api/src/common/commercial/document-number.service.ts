@@ -32,7 +32,11 @@ export type DocType =
   | 'PROJECT'
   | 'PROJECT_TASK'
   | 'CONTRACT'
-  | 'CONTRACT_AMENDMENT';
+  | 'CONTRACT_AMENDMENT'
+  | 'HR_EMPLOYEE'
+  | 'HR_LEAVE'
+  | 'HR_REQUISITION'
+  | 'HR_CANDIDATE';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -65,6 +69,10 @@ const PREFIX: Record<DocType, string> = {
   PROJECT_TASK: 'TSK',
   CONTRACT: 'CTR',
   CONTRACT_AMENDMENT: 'ADT',
+  HR_EMPLOYEE: 'COL',
+  HR_LEAVE: 'AUS',
+  HR_REQUISITION: 'VAG',
+  HR_CANDIDATE: 'CND',
 };
 
 @Injectable()

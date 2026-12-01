@@ -245,6 +245,35 @@ export const PERMISSIONS = {
   CONTRACTS_AMENDMENTS_APPROVE: 'contracts.amendments.approve',
   CONTRACTS_APPROVALS_MANAGE: 'contracts.approvals.manage',
   CONTRACTS_REPORTS_READ: 'contracts.reports.read',
+
+  // HR (Execução 09)
+  HR_DASHBOARD_READ: 'hr.dashboard.read',
+  HR_EMPLOYEES_READ: 'hr.employees.read',
+  HR_EMPLOYEES_CREATE: 'hr.employees.create',
+  HR_EMPLOYEES_UPDATE: 'hr.employees.update',
+  HR_EMPLOYEES_DOCUMENTS_READ: 'hr.employees.documents.read',
+  HR_EMPLOYEES_DOCUMENTS_MANAGE: 'hr.employees.documents.manage',
+  HR_EMPLOYEES_COMPENSATION_READ: 'hr.employees.compensation.read',
+  HR_RELATIONSHIPS_MANAGE: 'hr.relationships.manage',
+  HR_DEPARTMENTS_READ: 'hr.departments.read',
+  HR_DEPARTMENTS_MANAGE: 'hr.departments.manage',
+  HR_POSITIONS_READ: 'hr.positions.read',
+  HR_POSITIONS_MANAGE: 'hr.positions.manage',
+  HR_SCHEDULES_READ: 'hr.schedules.read',
+  HR_SCHEDULES_MANAGE: 'hr.schedules.manage',
+  HR_ABSENCES_READ: 'hr.absences.read',
+  HR_ABSENCES_REQUEST: 'hr.absences.request',
+  HR_ABSENCES_APPROVE: 'hr.absences.approve',
+  HR_VACATIONS_MANAGE: 'hr.vacations.manage',
+  HR_COMPETENCIES_READ: 'hr.competencies.read',
+  HR_COMPETENCIES_MANAGE: 'hr.competencies.manage',
+  HR_DEVELOPMENT_MANAGE: 'hr.development.manage',
+  HR_RECRUITMENT_READ: 'hr.recruitment.read',
+  HR_RECRUITMENT_MANAGE: 'hr.recruitment.manage',
+  HR_RECRUITMENT_APPROVE: 'hr.recruitment.approve',
+  HR_ALLOCATIONS_READ: 'hr.allocations.read',
+  HR_ALLOCATIONS_MANAGE: 'hr.allocations.manage',
+  HR_REPORTS_READ: 'hr.reports.read',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -341,6 +370,18 @@ export const EVENT_TYPES = {
   CONTRACTS_OBLIGATION_OVERDUE: 'contracts.obligation_overdue',
   CONTRACTS_AMENDMENT_APPROVED: 'contracts.amendment_approved',
   CONTRACTS_CONTRACT_RENEWED: 'contracts.contract_renewed',
+  HR_EMPLOYEE_CREATED: 'hr.employee_created',
+  HR_EMPLOYEE_UPDATED: 'hr.employee_updated',
+  HR_EMPLOYEE_ADMITTED: 'hr.employee_admitted',
+  HR_EMPLOYEE_TERMINATED: 'hr.employee_terminated',
+  HR_EMPLOYEE_MOVED: 'hr.employee_moved',
+  HR_LEAVE_REQUESTED: 'hr.leave_requested',
+  HR_LEAVE_APPROVED: 'hr.leave_approved',
+  HR_VACATION_REQUESTED: 'hr.vacation_requested',
+  HR_VACATION_APPROVED: 'hr.vacation_approved',
+  HR_RECRUITMENT_OPENED: 'hr.recruitment_opened',
+  HR_RECRUITMENT_COMPLETED: 'hr.recruitment_completed',
+  HR_ALLOCATION_CREATED: 'hr.allocation_created',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -358,6 +399,7 @@ export const QUEUE_NAMES = {
   CRM: 'crm',
   PROJECTS: 'projects',
   CONTRACTS: 'contracts',
+  HR: 'hr',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -671,6 +713,80 @@ export const CONTRACT_OBLIGATION_STATUSES = [
   'BREACHED',
 ] as const;
 export type ContractObligationStatusCode = (typeof CONTRACT_OBLIGATION_STATUSES)[number];
+
+export const HR_EMPLOYMENT_STATUSES = [
+  'DRAFT',
+  'ACTIVE',
+  'ON_LEAVE',
+  'SUSPENDED',
+  'TERMINATED',
+] as const;
+export type HrEmploymentStatusCode = (typeof HR_EMPLOYMENT_STATUSES)[number];
+export const HR_EMPLOYMENT_TRANSITIONS: Record<HrEmploymentStatusCode, HrEmploymentStatusCode[]> = {
+  DRAFT: ['ACTIVE', 'TERMINATED'],
+  ACTIVE: ['ON_LEAVE', 'SUSPENDED', 'TERMINATED'],
+  ON_LEAVE: ['ACTIVE', 'TERMINATED'],
+  SUSPENDED: ['ACTIVE', 'TERMINATED'],
+  TERMINATED: [],
+};
+
+export const HR_LEAVE_STATUSES = [
+  'DRAFT',
+  'SUBMITTED',
+  'APPROVED',
+  'REJECTED',
+  'CANCELLED',
+  'COMPLETED',
+] as const;
+export type HrLeaveStatusCode = (typeof HR_LEAVE_STATUSES)[number];
+export const HR_LEAVE_TRANSITIONS: Record<HrLeaveStatusCode, HrLeaveStatusCode[]> = {
+  DRAFT: ['SUBMITTED', 'CANCELLED'],
+  SUBMITTED: ['APPROVED', 'REJECTED', 'CANCELLED'],
+  APPROVED: ['COMPLETED', 'CANCELLED'],
+  REJECTED: [],
+  CANCELLED: [],
+  COMPLETED: [],
+};
+
+export const HR_REQUISITION_STATUSES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'REJECTED',
+  'OPEN',
+  'FILLED',
+  'CANCELLED',
+] as const;
+export type HrRequisitionStatusCode = (typeof HR_REQUISITION_STATUSES)[number];
+export const HR_REQUISITION_TRANSITIONS: Record<HrRequisitionStatusCode, HrRequisitionStatusCode[]> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'REJECTED', 'CANCELLED'],
+  APPROVED: ['OPEN', 'CANCELLED'],
+  REJECTED: [],
+  OPEN: ['FILLED', 'CANCELLED'],
+  FILLED: [],
+  CANCELLED: [],
+};
+
+export const HR_CANDIDATE_STATUSES = [
+  'NEW',
+  'SCREENING',
+  'INTERVIEW',
+  'OFFER',
+  'HIRED',
+  'REJECTED',
+  'WITHDRAWN',
+] as const;
+export type HrCandidateStatusCode = (typeof HR_CANDIDATE_STATUSES)[number];
+export const HR_CANDIDATE_TRANSITIONS: Record<HrCandidateStatusCode, HrCandidateStatusCode[]> = {
+  NEW: ['SCREENING', 'REJECTED', 'WITHDRAWN'],
+  SCREENING: ['INTERVIEW', 'REJECTED', 'WITHDRAWN'],
+  INTERVIEW: ['OFFER', 'REJECTED', 'WITHDRAWN'],
+  OFFER: ['HIRED', 'REJECTED', 'WITHDRAWN'],
+  HIRED: [],
+  REJECTED: [],
+  WITHDRAWN: [],
+};
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

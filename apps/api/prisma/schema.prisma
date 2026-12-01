@@ -116,6 +116,14 @@ model Organization {
   projectTimesheets        ProjectTimesheet[]
   contracts                Contract[]
   contractObligations      ContractObligation[]
+  hrDepartments            HrDepartment[]
+  hrJobRoles               HrJobRole[]
+  hrEmployees              HrEmployee[]
+  hrWorkSchedules          HrWorkSchedule[]
+  hrLeaveRequests          HrLeaveRequest[]
+  hrCompetencies           HrCompetency[]
+  hrJobRequisitions        HrJobRequisition[]
+  hrCandidates             HrCandidate[]
 
   @@index([status])
   @@index([deletedAt])
@@ -4080,4 +4088,502 @@ model ProjectContractLink {
   @@unique([projectId, contractId])
   @@index([organizationId])
   @@map("project_contract_links")
+}
+
+// ─── HR (Execução 09) ─────────────────────────────────────────────────────────
+
+enum HrEmploymentStatus {
+  DRAFT
+  ACTIVE
+  ON_LEAVE
+  SUSPENDED
+  TERMINATED
+}
+
+enum HrEmploymentType {
+  CLT
+  CONTRACTOR
+  INTERN
+  TEMPORARY
+  OTHER
+}
+
+enum HrMovementType {
+  ADMISSION
+  ROLE_CHANGE
+  DEPARTMENT_TRANSFER
+  MANAGER_CHANGE
+  BRANCH_CHANGE
+  COMPENSATION_CHANGE
+  SCHEDULE_CHANGE
+  LEAVE_START
+  LEAVE_RETURN
+  TERMINATION
+  OTHER
+}
+
+enum HrLeaveType {
+  VACATION
+  SICK
+  PERSONAL
+  MATERNITY
+  PATERNITY
+  UNPAID
+  OTHER
+}
+
+enum HrLeaveStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum HrRequisitionStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  OPEN
+  FILLED
+  CANCELLED
+}
+
+enum HrCandidateStatus {
+  NEW
+  SCREENING
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+  WITHDRAWN
+}
+
+enum HrPositionStatus {
+  OPEN
+  FILLED
+  FROZEN
+  CLOSED
+}
+
+model HrDepartment {
+  id                String       @id @default(uuid()) @db.Uuid
+  organizationId    String       @map("organization_id") @db.Uuid
+  companyId         String?      @map("company_id") @db.Uuid
+  branchId          String?      @map("branch_id") @db.Uuid
+  parentId          String?      @map("parent_id") @db.Uuid
+  code              String       @db.VarChar(40)
+  name              String       @db.VarChar(200)
+  description       String?      @db.Text
+  managerEmployeeId String?      @map("manager_employee_id") @db.Uuid
+  costCenterId      String?      @map("cost_center_id") @db.Uuid
+  status            EntityStatus @default(ACTIVE)
+  createdAt         DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt         DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  organization Organization   @relation(fields: [organizationId], references: [id])
+  parent       HrDepartment?  @relation("HrDeptHierarchy", fields: [parentId], references: [id])
+  children     HrDepartment[] @relation("HrDeptHierarchy")
+  jobRoles     HrJobRole[]
+  positions    HrPosition[]
+  employees    HrEmployee[]   @relation("EmployeeDepartment")
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+  @@map("hr_departments")
+}
+
+model HrJobRole {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  departmentId   String?      @map("department_id") @db.Uuid
+  code           String       @db.VarChar(40)
+  name           String       @db.VarChar(200)
+  description    String?      @db.Text
+  level          Int          @default(1)
+  salaryMin      Decimal?     @map("salary_min") @db.Decimal(18, 4)
+  salaryMax      Decimal?     @map("salary_max") @db.Decimal(18, 4)
+  currency       String       @default("BRL") @db.VarChar(3)
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt      DateTime?    @map("deleted_at") @db.Timestamptz(3)
+
+  organization Organization          @relation(fields: [organizationId], references: [id])
+  department   HrDepartment?         @relation(fields: [departmentId], references: [id])
+  competencies HrJobRoleCompetency[]
+  positions    HrPosition[]
+  employees    HrEmployee[]          @relation("EmployeeJobRole")
+  requisitions HrJobRequisition[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, status])
+  @@map("hr_job_roles")
+}
+
+model HrPosition {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  companyId      String           @map("company_id") @db.Uuid
+  branchId       String?          @map("branch_id") @db.Uuid
+  departmentId   String?          @map("department_id") @db.Uuid
+  jobRoleId      String           @map("job_role_id") @db.Uuid
+  code           String           @db.VarChar(40)
+  title          String           @db.VarChar(200)
+  status         HrPositionStatus @default(OPEN)
+  headcount      Int              @default(1)
+  occupiedCount  Int              @default(0) @map("occupied_count")
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  department HrDepartment?  @relation(fields: [departmentId], references: [id])
+  jobRole    HrJobRole      @relation(fields: [jobRoleId], references: [id])
+  employees  HrEmployee[]   @relation("EmployeePosition")
+  openings   HrJobOpening[]
+
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, status])
+  @@map("hr_positions")
+}
+
+model HrWorkSchedule {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  code           String       @db.VarChar(40)
+  name           String       @db.VarChar(200)
+  description    String?      @db.Text
+  weeklyHours    Decimal      @default(40) @map("weekly_hours") @db.Decimal(8, 2)
+  workDays       Json         @default("[]") @map("work_days")
+  startTime      String?      @map("start_time") @db.VarChar(8)
+  endTime        String?      @map("end_time") @db.VarChar(8)
+  breakMinutes   Int          @default(60) @map("break_minutes")
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  employees    HrEmployee[]
+
+  @@unique([organizationId, code])
+  @@map("hr_work_schedules")
+}
+
+model HrEmployee {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @map("organization_id") @db.Uuid
+  companyId        String             @map("company_id") @db.Uuid
+  branchId         String?            @map("branch_id") @db.Uuid
+  number           String             @db.VarChar(40)
+  fullName         String             @map("full_name") @db.VarChar(255)
+  preferredName    String?            @map("preferred_name") @db.VarChar(120)
+  email            String?            @db.VarChar(255)
+  phone            String?            @db.VarChar(40)
+  mobile           String?            @db.VarChar(40)
+  birthDate        DateTime?          @map("birth_date") @db.Date
+  documentCpf      String?            @map("document_cpf") @db.VarChar(32)
+  addressJson      Json?              @map("address_json")
+  userId           String?            @map("user_id") @db.Uuid
+  departmentId     String?            @map("department_id") @db.Uuid
+  jobRoleId        String?            @map("job_role_id") @db.Uuid
+  positionId       String?            @map("position_id") @db.Uuid
+  managerId        String?            @map("manager_id") @db.Uuid
+  costCenterId     String?            @map("cost_center_id") @db.Uuid
+  workScheduleId   String?            @map("work_schedule_id") @db.Uuid
+  employmentType   HrEmploymentType   @default(CLT) @map("employment_type")
+  employmentStatus HrEmploymentStatus @default(DRAFT) @map("employment_status")
+  hiredAt          DateTime?          @map("hired_at") @db.Date
+  terminatedAt     DateTime?          @map("terminated_at") @db.Date
+  /// Restricted: only returned on compensation-permission endpoints
+  baseSalary       Decimal?           @map("base_salary") @db.Decimal(18, 4)
+  currency         String             @default("BRL") @db.VarChar(3)
+  notes            String?            @db.Text
+  createdById      String?            @map("created_by_id") @db.Uuid
+  createdAt        DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  deletedAt        DateTime?          @map("deleted_at") @db.Timestamptz(3)
+
+  organization       Organization                  @relation(fields: [organizationId], references: [id])
+  department         HrDepartment?                 @relation("EmployeeDepartment", fields: [departmentId], references: [id])
+  jobRole            HrJobRole?                    @relation("EmployeeJobRole", fields: [jobRoleId], references: [id])
+  position           HrPosition?                   @relation("EmployeePosition", fields: [positionId], references: [id])
+  manager            HrEmployee?                   @relation("EmployeeManager", fields: [managerId], references: [id])
+  reports            HrEmployee[]                  @relation("EmployeeManager")
+  workSchedule       HrWorkSchedule?               @relation(fields: [workScheduleId], references: [id])
+  documents          HrEmployeeDocument[]
+  movements          HrEmployeeMovement[]
+  leaveRequests      HrLeaveRequest[]
+  competencies       HrEmployeeCompetency[]
+  assessments        HrCompetencyAssessment[]
+  developmentPlans   HrDevelopmentPlan[]
+  projectAllocations HrEmployeeProjectAllocation[]
+  sourcedCandidates  HrCandidate[]                 @relation("CandidateConvertedFrom")
+
+  @@unique([organizationId, companyId, number])
+  @@unique([organizationId, documentCpf])
+  @@index([organizationId, employmentStatus])
+  @@index([departmentId])
+  @@index([managerId])
+  @@map("hr_employees")
+}
+
+model HrEmployeeDocument {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  employeeId     String   @map("employee_id") @db.Uuid
+  storedFileId   String   @map("stored_file_id") @db.Uuid
+  docType        String   @map("doc_type") @db.VarChar(80)
+  title          String   @db.VarChar(255)
+  notes          String?  @db.Text
+  uploadedById   String?  @map("uploaded_by_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, docType])
+  @@map("hr_employee_documents")
+}
+
+model HrEmployeeMovement {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  employeeId     String         @map("employee_id") @db.Uuid
+  movementType   HrMovementType @map("movement_type")
+  effectiveDate  DateTime       @map("effective_date") @db.Date
+  reason         String?        @db.Text
+  beforeJson     Json           @default("{}") @map("before_json")
+  afterJson      Json           @default("{}") @map("after_json")
+  performedById  String?        @map("performed_by_id") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, effectiveDate])
+  @@map("hr_employee_movements")
+}
+
+model HrLeaveRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  companyId      String        @map("company_id") @db.Uuid
+  number         String        @db.VarChar(40)
+  employeeId     String        @map("employee_id") @db.Uuid
+  leaveType      HrLeaveType   @map("leave_type")
+  status         HrLeaveStatus @default(DRAFT)
+  startDate      DateTime      @map("start_date") @db.Date
+  endDate        DateTime      @map("end_date") @db.Date
+  reason         String?       @db.Text
+  approverId     String?       @map("approver_id") @db.Uuid
+  decidedAt      DateTime?     @map("decided_at") @db.Timestamptz(3)
+  decisionNotes  String?       @map("decision_notes") @db.Text
+  createdById    String?       @map("created_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  employee     HrEmployee   @relation(fields: [employeeId], references: [id])
+
+  @@unique([organizationId, companyId, number])
+  @@index([employeeId, status])
+  @@index([startDate, endDate])
+  @@map("hr_leave_requests")
+}
+
+model HrCompetency {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  code           String       @db.VarChar(40)
+  name           String       @db.VarChar(200)
+  category       String?      @db.VarChar(120)
+  description    String?      @db.Text
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization             @relation(fields: [organizationId], references: [id])
+  jobRoles     HrJobRoleCompetency[]
+  employees    HrEmployeeCompetency[]
+  assessments  HrCompetencyAssessment[]
+
+  @@unique([organizationId, code])
+  @@map("hr_competencies")
+}
+
+model HrJobRoleCompetency {
+  id            String @id @default(uuid()) @db.Uuid
+  jobRoleId     String @map("job_role_id") @db.Uuid
+  competencyId  String @map("competency_id") @db.Uuid
+  requiredLevel Int    @default(1) @map("required_level")
+
+  jobRole    HrJobRole    @relation(fields: [jobRoleId], references: [id], onDelete: Cascade)
+  competency HrCompetency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@unique([jobRoleId, competencyId])
+  @@map("hr_job_role_competencies")
+}
+
+model HrEmployeeCompetency {
+  id           String    @id @default(uuid()) @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  competencyId String    @map("competency_id") @db.Uuid
+  level        Int       @default(1)
+  notes        String?   @db.Text
+  assessedAt   DateTime? @map("assessed_at") @db.Timestamptz(3)
+
+  employee   HrEmployee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  competency HrCompetency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@unique([employeeId, competencyId])
+  @@map("hr_employee_competencies")
+}
+
+model HrCompetencyAssessment {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  employeeId     String   @map("employee_id") @db.Uuid
+  competencyId   String   @map("competency_id") @db.Uuid
+  level          Int
+  notes          String?  @db.Text
+  assessedById   String?  @map("assessed_by_id") @db.Uuid
+  assessedAt     DateTime @default(now()) @map("assessed_at") @db.Timestamptz(3)
+
+  employee   HrEmployee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  competency HrCompetency @relation(fields: [competencyId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, assessedAt])
+  @@map("hr_competency_assessments")
+}
+
+model HrDevelopmentPlan {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  employeeId     String       @map("employee_id") @db.Uuid
+  title          String       @db.VarChar(255)
+  goals          String?      @db.Text
+  status         EntityStatus @default(ACTIVE)
+  dueDate        DateTime?    @map("due_date") @db.Date
+  createdById    String?      @map("created_by_id") @db.Uuid
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, status])
+  @@map("hr_development_plans")
+}
+
+model HrJobRequisition {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  companyId      String              @map("company_id") @db.Uuid
+  branchId       String?             @map("branch_id") @db.Uuid
+  number         String              @db.VarChar(40)
+  title          String              @db.VarChar(255)
+  jobRoleId      String?             @map("job_role_id") @db.Uuid
+  departmentId   String?             @map("department_id") @db.Uuid
+  headcount      Int                 @default(1)
+  justification  String?             @db.Text
+  status         HrRequisitionStatus @default(DRAFT)
+  approvedById   String?             @map("approved_by_id") @db.Uuid
+  approvedAt     DateTime?           @map("approved_at") @db.Timestamptz(3)
+  createdById    String?             @map("created_by_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization   @relation(fields: [organizationId], references: [id])
+  jobRole      HrJobRole?     @relation(fields: [jobRoleId], references: [id])
+  openings     HrJobOpening[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@map("hr_job_requisitions")
+}
+
+model HrJobOpening {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  requisitionId  String    @map("requisition_id") @db.Uuid
+  positionId     String?   @map("position_id") @db.Uuid
+  title          String    @db.VarChar(255)
+  description    String?   @db.Text
+  isOpen         Boolean   @default(true) @map("is_open")
+  openedAt       DateTime  @default(now()) @map("opened_at") @db.Timestamptz(3)
+  closedAt       DateTime? @map("closed_at") @db.Timestamptz(3)
+
+  requisition HrJobRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  position    HrPosition?      @relation(fields: [positionId], references: [id])
+  candidates  HrCandidate[]
+
+  @@index([organizationId, isOpen])
+  @@map("hr_job_openings")
+}
+
+model HrCandidate {
+  id                  String            @id @default(uuid()) @db.Uuid
+  organizationId      String            @map("organization_id") @db.Uuid
+  companyId           String            @map("company_id") @db.Uuid
+  number              String            @db.VarChar(40)
+  openingId           String?           @map("opening_id") @db.Uuid
+  fullName            String            @map("full_name") @db.VarChar(255)
+  email               String?           @db.VarChar(255)
+  phone               String?           @db.VarChar(40)
+  documentCpf         String?           @map("document_cpf") @db.VarChar(32)
+  status              HrCandidateStatus @default(NEW)
+  notes               String?           @db.Text
+  convertedEmployeeId String?           @map("converted_employee_id") @db.Uuid
+  createdById         String?           @map("created_by_id") @db.Uuid
+  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization      Organization  @relation(fields: [organizationId], references: [id])
+  opening           HrJobOpening? @relation(fields: [openingId], references: [id])
+  convertedEmployee HrEmployee?   @relation("CandidateConvertedFrom", fields: [convertedEmployeeId], references: [id])
+  interviews        HrInterview[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@map("hr_candidates")
+}
+
+model HrInterview {
+  id                String   @id @default(uuid()) @db.Uuid
+  organizationId    String   @map("organization_id") @db.Uuid
+  candidateId       String   @map("candidate_id") @db.Uuid
+  scheduledAt       DateTime @map("scheduled_at") @db.Timestamptz(3)
+  interviewerUserId String?  @map("interviewer_user_id") @db.Uuid
+  score             Int?
+  feedback          String?  @db.Text
+  outcome           String?  @db.VarChar(40)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  candidate HrCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, scheduledAt])
+  @@map("hr_interviews")
+}
+
+model HrEmployeeProjectAllocation {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
+  employeeId     String    @map("employee_id") @db.Uuid
+  projectId      String    @map("project_id") @db.Uuid
+  roleName       String?   @map("role_name") @db.VarChar(120)
+  allocationPct  Decimal   @default(100) @map("allocation_pct") @db.Decimal(8, 4)
+  plannedHours   Decimal?  @map("planned_hours") @db.Decimal(12, 2)
+  startDate      DateTime? @map("start_date") @db.Date
+  endDate        DateTime? @map("end_date") @db.Date
+  notes          String?   @db.Text
+  createdById    String?   @map("created_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  employee HrEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, startDate, endDate])
+  @@index([projectId])
+  @@index([organizationId])
+  @@map("hr_employee_project_allocations")
 }

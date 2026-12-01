@@ -99,6 +99,10 @@ pnpm docker:down
 
 Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual de `imagens/`.
 
+## Recursos Humanos (Execução 09)
+
+Gestão de colaboradores (separados de usuários de acesso), departamentos, cargos/posições, jornadas, movimentações, ausências/férias, competências, recrutamento com conversão de candidatos e alocações em projetos. Sem folha/eSocial nesta execução. Docs: `docs/architecture/hr.md`, ADR 027. Telas em `/hr/*`.
+
 ## Projetos e Contratos (Execução 08)
 
 Gestão de projetos (portfólio, WBS, tarefas/dependências, cronograma, recursos, timesheets, orçamento, riscos/mudanças) e gestão de contratos (partes via BusinessPartner, obrigações, documentos MinIO, aditivos, renovação, previsão financeira sem postar ledger). Módulos Nest independentes ligados por `ProjectContractLink`. Docs: `docs/architecture/projects.md`, `docs/architecture/contracts.md`, ADR 026. Telas em `/projects/*` e `/contracts/*`.

@@ -45,6 +45,16 @@ import {
   Clock,
   FileSignature,
   ClipboardCheck,
+  UserRound,
+  Network,
+  BadgeCheck,
+  CalendarDays,
+  CalendarOff,
+  GraduationCap,
+  TrendingUp,
+  UserPlus,
+  UserSearch,
+  Users2,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -199,6 +209,24 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/contracts/list', label: 'Contratos', icon: FileText, perm: 'contracts.contracts.read' },
       { to: '/contracts/obligations', label: 'Obrigações', icon: ClipboardCheck, perm: 'contracts.obligations.read' },
       { to: '/contracts/reports', label: 'Relatórios contratos', icon: BarChart3, perm: 'contracts.reports.read' },
+    ],
+  },
+  {
+    title: 'Recursos Humanos',
+    items: [
+      { to: '/hr', label: 'Dashboard RH', icon: UsersRound, perm: 'hr.dashboard.read', end: true },
+      { to: '/hr/employees', label: 'Colaboradores', icon: UserRound, perm: 'hr.employees.read' },
+      { to: '/hr/departments', label: 'Departamentos', icon: Network, perm: 'hr.departments.read' },
+      { to: '/hr/job-roles', label: 'Cargos', icon: BadgeCheck, perm: 'hr.positions.read' },
+      { to: '/hr/positions', label: 'Posições', icon: Users2, perm: 'hr.positions.read' },
+      { to: '/hr/schedules', label: 'Jornadas', icon: CalendarDays, perm: 'hr.schedules.read' },
+      { to: '/hr/leave', label: 'Afastamentos e férias', icon: CalendarOff, perm: 'hr.absences.read' },
+      { to: '/hr/competencies', label: 'Competências', icon: ListChecks, perm: 'hr.competencies.read' },
+      { to: '/hr/development', label: 'Desenvolvimento', icon: GraduationCap, perm: 'hr.competencies.read' },
+      { to: '/hr/recruitment', label: 'Recrutamento', icon: UserPlus, perm: 'hr.recruitment.read' },
+      { to: '/hr/candidates', label: 'Candidatos', icon: UserSearch, perm: 'hr.recruitment.read' },
+      { to: '/hr/allocations', label: 'Alocações', icon: TrendingUp, perm: 'hr.allocations.read' },
+      { to: '/hr/reports', label: 'Relatórios RH', icon: BarChart3, perm: 'hr.reports.read' },
     ],
   },
 ];
