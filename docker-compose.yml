@@ -104,6 +104,7 @@ services:
       REDIS_HOST: redis
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
+      API_INTERNAL_URL: http://api:3000
     depends_on:
       postgres:
         condition: service_healthy

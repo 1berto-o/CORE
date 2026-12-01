@@ -36,7 +36,9 @@ export type DocType =
   | 'HR_EMPLOYEE'
   | 'HR_LEAVE'
   | 'HR_REQUISITION'
-  | 'HR_CANDIDATE';
+  | 'HR_CANDIDATE'
+  | 'WORKFLOW_INSTANCE'
+  | 'WORKFLOW_TASK';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -73,6 +75,8 @@ const PREFIX: Record<DocType, string> = {
   HR_LEAVE: 'AUS',
   HR_REQUISITION: 'VAG',
   HR_CANDIDATE: 'CND',
+  WORKFLOW_INSTANCE: 'WF',
+  WORKFLOW_TASK: 'WT',
 };
 
 @Injectable()

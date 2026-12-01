@@ -1108,6 +1108,174 @@ async function main() {
     }
   }
 
+  // Seed sample BPM workflows (Execução 10) for orgA and orgB
+  async function ensureSeedWorkflow(
+    orgId: string,
+    companyId: string,
+    ownerUserId: string,
+    defCode: string,
+    defName: string,
+    category: string,
+    businessModule: string,
+    approveActionKey: string,
+  ) {
+    const existing = await prisma.workflowDefinition.findUnique({
+      where: { organizationId_code: { organizationId: orgId, code: defCode } },
+    });
+    if (existing) return existing;
+
+    const nodes = [
+      { nodeKey: 'start', nodeType: 'START' as const, label: 'Início', posX: 60, posY: 160, configJson: {} },
+      {
+        nodeKey: 'aprov_gestor',
+        nodeType: 'APPROVAL' as const,
+        label: 'Aprovação do Gestor',
+        posX: 250,
+        posY: 160,
+        configJson: { assigneeRoleCode: 'org_admin', slaMinutes: 1440, priority: 'HIGH' },
+      },
+      {
+        nodeKey: 'decisao',
+        nodeType: 'EXCLUSIVE_GATEWAY' as const,
+        label: 'Aprovado?',
+        posX: 460,
+        posY: 160,
+        configJson: {},
+      },
+      {
+        nodeKey: 'exec_modulo',
+        nodeType: 'SERVICE_TASK' as const,
+        label: 'Aplicar no Módulo',
+        posX: 680,
+        posY: 80,
+        configJson: { actionKey: approveActionKey },
+      },
+      {
+        nodeKey: 'notif_ok',
+        nodeType: 'NOTIFICATION' as const,
+        label: 'Notificar Aprovação',
+        posX: 890,
+        posY: 80,
+        configJson: { recipientType: 'INITIATOR', title: `${defName} aprovado`, message: 'Processo aprovado e aplicado no módulo de destino.' },
+      },
+      {
+        nodeKey: 'notif_rejeicao',
+        nodeType: 'NOTIFICATION' as const,
+        label: 'Notificar Rejeição',
+        posX: 680,
+        posY: 260,
+        configJson: { recipientType: 'INITIATOR', title: `${defName} rejeitado`, message: 'Solicitação rejeitada na etapa de aprovação.' },
+      },
+      { nodeKey: 'end', nodeType: 'END' as const, label: 'Fim', posX: 1080, posY: 160, configJson: {} },
+    ];
+    const transitions = [
+      { edgeKey: 'e1', fromNodeKey: 'start', toNodeKey: 'aprov_gestor', label: 'Enviar', isDefault: false, priority: 0 },
+      { edgeKey: 'e2', fromNodeKey: 'aprov_gestor', toNodeKey: 'decisao', label: 'Decidir', isDefault: false, priority: 0 },
+      { edgeKey: 'e3', fromNodeKey: 'decisao', toNodeKey: 'exec_modulo', label: 'Sim', conditionExpr: 'approved == true', isDefault: false, priority: 1 },
+      { edgeKey: 'e4', fromNodeKey: 'decisao', toNodeKey: 'notif_rejeicao', label: 'Não', isDefault: true, priority: 2 },
+      { edgeKey: 'e5', fromNodeKey: 'exec_modulo', toNodeKey: 'notif_ok', label: 'Notificar', isDefault: false, priority: 0 },
+      { edgeKey: 'e6', fromNodeKey: 'notif_ok', toNodeKey: 'end', label: 'Concluir', isDefault: false, priority: 0 },
+      { edgeKey: 'e7', fromNodeKey: 'notif_rejeicao', toNodeKey: 'end', label: 'Encerrar', isDefault: false, priority: 0 },
+    ];
+
+    const def = await prisma.workflowDefinition.create({
+      data: {
+        organizationId: orgId,
+        companyId,
+        code: defCode,
+        name: defName,
+        description: `Fluxo corporativo padrão para ${defName}`,
+        category,
+        businessModule,
+        ownerUserId,
+        latestVersion: 1,
+        createdById: ownerUserId,
+      },
+    });
+    const ver = await prisma.workflowVersion.create({
+      data: {
+        organizationId: orgId,
+        definitionId: def.id,
+        version: 1,
+        status: 'PUBLISHED',
+        preventSelfApproval: true,
+        defaultSlaMinutes: 1440,
+        escalationRoleCode: 'org_admin',
+        publishedAt: new Date(),
+        publishedById: ownerUserId,
+        createdById: ownerUserId,
+        graphJson: { nodes, transitions },
+      },
+    });
+    const idMap = new Map<string, string>();
+    for (const n of nodes) {
+      const createdNode = await prisma.workflowNode.create({
+        data: { versionId: ver.id, ...n },
+      });
+      idMap.set(n.nodeKey, createdNode.id);
+    }
+    for (const t of transitions) {
+      await prisma.workflowTransition.create({
+        data: {
+          versionId: ver.id,
+          edgeKey: t.edgeKey,
+          fromNodeId: idMap.get(t.fromNodeKey)!,
+          toNodeId: idMap.get(t.toNodeKey)!,
+          label: t.label,
+          conditionExpr: t.conditionExpr ?? undefined,
+          isDefault: t.isDefault,
+          priority: t.priority,
+        },
+      });
+    }
+    await prisma.workflowDefinition.update({
+      where: { id: def.id },
+      data: { publishedVersionId: ver.id },
+    });
+    return def;
+  }
+
+  await ensureSeedWorkflow(
+    orgA.id,
+    companyA1.id,
+    admin.id,
+    'PROC-APROV-COMPRA',
+    'Aprovação de Pedido de Compra',
+    'COMPRAS',
+    'PURCHASING',
+    'purchasing.approve_order',
+  );
+  await ensureSeedWorkflow(
+    orgA.id,
+    companyA1.id,
+    admin.id,
+    'PROC-APROV-AUSENCIA',
+    'Aprovação de Férias e Ausências',
+    'RH',
+    'HR',
+    'hr.approve_leave',
+  );
+  await ensureSeedWorkflow(
+    orgA.id,
+    companyA1.id,
+    admin.id,
+    'PROC-REVISAO-CONTRATO',
+    'Revisão e Aprovação Contratual',
+    'CONTRATOS',
+    'CONTRACTS',
+    'contracts.approve_contract',
+  );
+  await ensureSeedWorkflow(
+    orgB.id,
+    companyB1.id,
+    betaAdmin.id,
+    'PROC-APROV-COMPRA',
+    'Aprovação de Pedido de Compra',
+    'COMPRAS',
+    'PURCHASING',
+    'purchasing.approve_order',
+  );
+
   console.log('Seed complete.');
   console.log('Demo credentials (development only):');
   console.log(`  admin@core.local / ${process.env.SEED_ADMIN_PASSWORD || 'CoreAdmin!2024'} (org admin ACME)`);

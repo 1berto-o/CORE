@@ -113,6 +113,14 @@ import { CandidatesPage } from './pages/hr/CandidatesPage';
 import { CandidateDetailPage } from './pages/hr/CandidateDetailPage';
 import { AllocationsPage } from './pages/hr/AllocationsPage';
 import { HrReportsPage } from './pages/hr/HrReportsPage';
+import { WorkflowDashboardPage } from './pages/workflow/WorkflowDashboardPage';
+import { WorkflowCatalogPage } from './pages/workflow/WorkflowCatalogPage';
+import { WorkflowDefinitionEditorPage } from './pages/workflow/WorkflowDefinitionEditorPage';
+import { WorkflowInstancesPage } from './pages/workflow/WorkflowInstancesPage';
+import { WorkflowInstanceDetailPage } from './pages/workflow/WorkflowInstanceDetailPage';
+import { WorkflowTasksPage } from './pages/workflow/WorkflowTasksPage';
+import { WorkflowNotificationsPage } from './pages/workflow/WorkflowNotificationsPage';
+import { WorkflowReportsPage } from './pages/workflow/WorkflowReportsPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -236,6 +244,14 @@ export function App() {
         <Route path="hr/candidates/:id" element={<CandidateDetailPage />} />
         <Route path="hr/allocations" element={<AllocationsPage />} />
         <Route path="hr/reports" element={<HrReportsPage />} />
+        <Route path="workflow" element={<WorkflowDashboardPage />} />
+        <Route path="workflow/catalog" element={<WorkflowCatalogPage />} />
+        <Route path="workflow/definitions/:id" element={<WorkflowDefinitionEditorPage />} />
+        <Route path="workflow/instances" element={<WorkflowInstancesPage />} />
+        <Route path="workflow/instances/:id" element={<WorkflowInstanceDetailPage />} />
+        <Route path="workflow/tasks" element={<WorkflowTasksPage />} />
+        <Route path="workflow/notifications" element={<WorkflowNotificationsPage />} />
+        <Route path="workflow/reports" element={<WorkflowReportsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

@@ -274,6 +274,25 @@ export const PERMISSIONS = {
   HR_ALLOCATIONS_READ: 'hr.allocations.read',
   HR_ALLOCATIONS_MANAGE: 'hr.allocations.manage',
   HR_REPORTS_READ: 'hr.reports.read',
+
+  // BPM & Workflows (Execução 10)
+  WORKFLOW_DASHBOARD_READ: 'workflow.dashboard.read',
+  WORKFLOW_DEFINITIONS_READ: 'workflow.definitions.read',
+  WORKFLOW_DEFINITIONS_CREATE: 'workflow.definitions.create',
+  WORKFLOW_DEFINITIONS_UPDATE: 'workflow.definitions.update',
+  WORKFLOW_DEFINITIONS_PUBLISH: 'workflow.definitions.publish',
+  WORKFLOW_INSTANCES_READ: 'workflow.instances.read',
+  WORKFLOW_INSTANCES_START: 'workflow.instances.start',
+  WORKFLOW_INSTANCES_CANCEL: 'workflow.instances.cancel',
+  WORKFLOW_INSTANCES_SUSPEND: 'workflow.instances.suspend',
+  WORKFLOW_TASKS_READ: 'workflow.tasks.read',
+  WORKFLOW_TASKS_CLAIM: 'workflow.tasks.claim',
+  WORKFLOW_TASKS_COMPLETE: 'workflow.tasks.complete',
+  WORKFLOW_TASKS_DELEGATE: 'workflow.tasks.delegate',
+  WORKFLOW_APPROVALS_DECIDE: 'workflow.approvals.decide',
+  WORKFLOW_NOTIFICATIONS_READ: 'workflow.notifications.read',
+  WORKFLOW_REPORTS_READ: 'workflow.reports.read',
+  WORKFLOW_ADMIN: 'workflow.admin',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -382,6 +401,17 @@ export const EVENT_TYPES = {
   HR_RECRUITMENT_OPENED: 'hr.recruitment_opened',
   HR_RECRUITMENT_COMPLETED: 'hr.recruitment_completed',
   HR_ALLOCATION_CREATED: 'hr.allocation_created',
+  WORKFLOW_DEFINITION_PUBLISHED: 'workflow.definition_published',
+  WORKFLOW_INSTANCE_STARTED: 'workflow.instance_started',
+  WORKFLOW_INSTANCE_COMPLETED: 'workflow.instance_completed',
+  WORKFLOW_INSTANCE_CANCELLED: 'workflow.instance_cancelled',
+  WORKFLOW_INSTANCE_FAILED: 'workflow.instance_failed',
+  WORKFLOW_TASK_ASSIGNED: 'workflow.task_assigned',
+  WORKFLOW_TASK_COMPLETED: 'workflow.task_completed',
+  WORKFLOW_TASK_ESCALATED: 'workflow.task_escalated',
+  WORKFLOW_APPROVAL_DECIDED: 'workflow.approval_decided',
+  WORKFLOW_TIMER_SCHEDULED: 'workflow.timer_scheduled',
+  WORKFLOW_TIMER_FIRED: 'workflow.timer_fired',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -400,6 +430,7 @@ export const QUEUE_NAMES = {
   PROJECTS: 'projects',
   CONTRACTS: 'contracts',
   HR: 'hr',
+  WORKFLOW: 'workflow',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -787,6 +818,39 @@ export const HR_CANDIDATE_TRANSITIONS: Record<HrCandidateStatusCode, HrCandidate
   REJECTED: [],
   WITHDRAWN: [],
 };
+
+export const WORKFLOW_NODE_TYPES = [
+  'START',
+  'END',
+  'USER_TASK',
+  'APPROVAL',
+  'EXCLUSIVE_GATEWAY',
+  'PARALLEL_GATEWAY',
+  'TIMER',
+  'SERVICE_TASK',
+  'NOTIFICATION',
+] as const;
+export type WorkflowNodeTypeCode = (typeof WORKFLOW_NODE_TYPES)[number];
+
+export const WORKFLOW_INSTANCE_STATUSES = [
+  'RUNNING',
+  'WAITING',
+  'COMPLETED',
+  'CANCELLED',
+  'FAILED',
+  'SUSPENDED',
+] as const;
+export type WorkflowInstanceStatusCode = (typeof WORKFLOW_INSTANCE_STATUSES)[number];
+
+export const WORKFLOW_TASK_STATUSES = [
+  'PENDING',
+  'CLAIMED',
+  'COMPLETED',
+  'REJECTED',
+  'CANCELLED',
+  'EXPIRED',
+] as const;
+export type WorkflowTaskStatusCode = (typeof WORKFLOW_TASK_STATUSES)[number];
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

@@ -8,6 +8,7 @@ import {
   recognizePayableFromGoodsReceipt,
   recognizeReceivableFromShipment,
 } from './finance-recognition';
+import { createWorkflowWorker, recoverPendingTimersAndEscalations } from './workflow-worker';
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
@@ -33,6 +34,7 @@ const outboxQueue = new Queue(QUEUE_NAMES.OUTBOX, { connection });
 const auditQueue = new Queue(QUEUE_NAMES.AUDIT, { connection });
 const maintenanceQueue = new Queue(QUEUE_NAMES.MAINTENANCE, { connection });
 const financeQueue = new Queue(QUEUE_NAMES.FINANCE, { connection });
+const workflowQueue = new Queue(QUEUE_NAMES.WORKFLOW, { connection });
 
 const FINANCE_SOURCE_EVENTS = new Set<string>([
   EVENT_TYPES.PURCHASING_PO_RECEIVED,
@@ -44,6 +46,7 @@ function queueFor(eventType: string) {
   if (eventType === EVENT_TYPES.AUDIT_RECORDED) return auditQueue;
   if (eventType === EVENT_TYPES.DATA_MAINTENANCE) return maintenanceQueue;
   if (FINANCE_SOURCE_EVENTS.has(eventType)) return financeQueue;
+  if (eventType.startsWith('workflow.')) return workflowQueue;
   return outboxQueue;
 }
 
@@ -183,13 +186,21 @@ function createWorkers() {
     { connection },
   );
 
-  for (const w of [auditWorker, maintenanceWorker, financeWorker, genericWorker]) {
+  const workflowWorker = createWorkflowWorker({
+    prisma,
+    connection,
+    workflowQueue,
+    defaultJobOpts,
+    logger,
+  });
+
+  for (const w of [auditWorker, maintenanceWorker, financeWorker, genericWorker, workflowWorker]) {
     w.on('failed', (job, err) => {
       logger.error({ jobId: job?.id, err: err.message }, 'Job failed');
     });
   }
 
-  return { auditWorker, maintenanceWorker, financeWorker, genericWorker };
+  return { auditWorker, maintenanceWorker, financeWorker, genericWorker, workflowWorker };
 }
 
 async function enqueueDemoMaintenance() {
@@ -215,7 +226,24 @@ async function main() {
     publishOutboxBatch().catch((err) => logger.error(err, 'Outbox poll error'));
   }, 3000);
 
+  setInterval(() => {
+    recoverPendingTimersAndEscalations({
+      prisma,
+      connection,
+      workflowQueue,
+      defaultJobOpts,
+      logger,
+    }).catch((err) => logger.error(err, 'Workflow recovery sweep error'));
+  }, 5000);
+
   await publishOutboxBatch();
+  await recoverPendingTimersAndEscalations({
+    prisma,
+    connection,
+    workflowQueue,
+    defaultJobOpts,
+    logger,
+  });
   logger.info('CORE worker ready');
 }
 

@@ -324,7 +324,7 @@ const hasDb = !!process.env.DATABASE_URL;
     expect(a2.skipped).toBe(true);
 
     const recvList = await request(app.getHttpServer())
-      .get('/api/v1/receivables?pageSize=50')
+      .get('/api/v1/receivables?pageSize=100&status=OPEN')
       .set('Cookie', cookie)
       .expect(200);
     const recv = recvList.body.data.find((r: { shipmentId?: string }) => r.shipmentId === shipment.body.id);

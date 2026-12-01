@@ -55,6 +55,10 @@ import {
   UserPlus,
   UserSearch,
   Users2,
+  Workflow,
+  Bell,
+  Activity,
+  CheckSquare,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -227,6 +231,17 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/hr/candidates', label: 'Candidatos', icon: UserSearch, perm: 'hr.recruitment.read' },
       { to: '/hr/allocations', label: 'Alocações', icon: TrendingUp, perm: 'hr.allocations.read' },
       { to: '/hr/reports', label: 'Relatórios RH', icon: BarChart3, perm: 'hr.reports.read' },
+    ],
+  },
+  {
+    title: 'BPM & Workflows',
+    items: [
+      { to: '/workflow', label: 'Dashboard BPM', icon: Workflow, perm: 'workflow.dashboard.read', end: true },
+      { to: '/workflow/catalog', label: 'Catálogo & Editor', icon: GitBranch, perm: 'workflow.definitions.read' },
+      { to: '/workflow/instances', label: 'Instâncias', icon: Activity, perm: 'workflow.instances.read' },
+      { to: '/workflow/tasks', label: 'Tarefas & Aprovações', icon: CheckSquare, perm: 'workflow.tasks.read' },
+      { to: '/workflow/notifications', label: 'Notificações', icon: Bell, perm: 'workflow.notifications.read' },
+      { to: '/workflow/reports', label: 'Monitoramento & SLA', icon: BarChart3, perm: 'workflow.reports.read' },
     ],
   },
 ];

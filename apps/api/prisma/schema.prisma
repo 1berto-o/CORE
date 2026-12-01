@@ -124,6 +124,10 @@ model Organization {
   hrCompetencies           HrCompetency[]
   hrJobRequisitions        HrJobRequisition[]
   hrCandidates             HrCandidate[]
+  workflowDefinitions      WorkflowDefinition[]
+  workflowInstances        WorkflowInstance[]
+  workflowTasks            WorkflowTask[]
+  workflowNotifications    WorkflowNotification[]
 
   @@index([status])
   @@index([deletedAt])
@@ -4586,4 +4590,358 @@ model HrEmployeeProjectAllocation {
   @@index([projectId])
   @@index([organizationId])
   @@map("hr_employee_project_allocations")
+}
+
+// ─── BPM & Workflows (Execução 10) ───────────────────────────────────────────
+
+enum WorkflowVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum WorkflowNodeType {
+  START
+  END
+  USER_TASK
+  APPROVAL
+  EXCLUSIVE_GATEWAY
+  PARALLEL_GATEWAY
+  TIMER
+  SERVICE_TASK
+  NOTIFICATION
+}
+
+enum WorkflowInstanceStatus {
+  RUNNING
+  WAITING
+  COMPLETED
+  CANCELLED
+  FAILED
+  SUSPENDED
+}
+
+enum WorkflowTokenStatus {
+  ACTIVE
+  WAITING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+enum WorkflowTaskStatus {
+  PENDING
+  CLAIMED
+  COMPLETED
+  REJECTED
+  CANCELLED
+  EXPIRED
+}
+
+enum WorkflowApprovalDecision {
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+}
+
+enum WorkflowTimerStatus {
+  PENDING
+  FIRED
+  CANCELLED
+  FAILED
+}
+
+model WorkflowDefinition {
+  id                 String   @id @default(uuid()) @db.Uuid
+  organizationId     String   @map("organization_id") @db.Uuid
+  companyId          String?  @map("company_id") @db.Uuid
+  code               String   @db.VarChar(60)
+  name               String   @db.VarChar(200)
+  description        String?  @db.Text
+  category           String?  @db.VarChar(80)
+  businessModule     String?  @map("business_module") @db.VarChar(60)
+  ownerUserId        String?  @map("owner_user_id") @db.Uuid
+  latestVersion      Int      @default(1) @map("latest_version")
+  publishedVersionId String?  @map("published_version_id") @db.Uuid
+  isActive           Boolean  @default(true) @map("is_active")
+  createdById        String?  @map("created_by_id") @db.Uuid
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization       @relation(fields: [organizationId], references: [id])
+  versions     WorkflowVersion[]
+  instances    WorkflowInstance[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, isActive])
+  @@map("workflow_definitions")
+}
+
+model WorkflowVersion {
+  id                  String                @id @default(uuid()) @db.Uuid
+  organizationId      String                @map("organization_id") @db.Uuid
+  definitionId        String                @map("definition_id") @db.Uuid
+  version             Int
+  status              WorkflowVersionStatus @default(DRAFT)
+  graphJson           Json                  @default("{}") @map("graph_json")
+  preventSelfApproval Boolean               @default(true) @map("prevent_self_approval")
+  defaultSlaMinutes   Int?                  @map("default_sla_minutes")
+  escalationRoleCode  String?               @map("escalation_role_code") @db.VarChar(80)
+  publishedAt         DateTime?             @map("published_at") @db.Timestamptz(3)
+  publishedById       String?               @map("published_by_id") @db.Uuid
+  createdById         String?               @map("created_by_id") @db.Uuid
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  definition  WorkflowDefinition   @relation(fields: [definitionId], references: [id], onDelete: Cascade)
+  nodes       WorkflowNode[]
+  transitions WorkflowTransition[]
+  instances   WorkflowInstance[]
+
+  @@unique([definitionId, version])
+  @@index([organizationId, status])
+  @@map("workflow_versions")
+}
+
+model WorkflowNode {
+  id         String           @id @default(uuid()) @db.Uuid
+  versionId  String           @map("version_id") @db.Uuid
+  nodeKey    String           @map("node_key") @db.VarChar(80)
+  nodeType   WorkflowNodeType @map("node_type")
+  label      String           @db.VarChar(200)
+  posX       Int              @default(100) @map("pos_x")
+  posY       Int              @default(100) @map("pos_y")
+  configJson Json             @default("{}") @map("config_json")
+
+  version  WorkflowVersion      @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  outgoing WorkflowTransition[] @relation("TransitionFrom")
+  incoming WorkflowTransition[] @relation("TransitionTo")
+
+  @@unique([versionId, nodeKey])
+  @@map("workflow_nodes")
+}
+
+model WorkflowTransition {
+  id            String  @id @default(uuid()) @db.Uuid
+  versionId     String  @map("version_id") @db.Uuid
+  edgeKey       String  @map("edge_key") @db.VarChar(80)
+  fromNodeId    String  @map("from_node_id") @db.Uuid
+  toNodeId      String  @map("to_node_id") @db.Uuid
+  label         String? @db.VarChar(160)
+  conditionExpr Json?   @map("condition_expr")
+  isDefault     Boolean @default(false) @map("is_default")
+  priority      Int     @default(0)
+
+  version  WorkflowVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  fromNode WorkflowNode    @relation("TransitionFrom", fields: [fromNodeId], references: [id], onDelete: Cascade)
+  toNode   WorkflowNode    @relation("TransitionTo", fields: [toNodeId], references: [id], onDelete: Cascade)
+
+  @@unique([versionId, edgeKey])
+  @@index([versionId, fromNodeId])
+  @@map("workflow_transitions")
+}
+
+model WorkflowInstance {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  organizationId     String                 @map("organization_id") @db.Uuid
+  companyId          String                 @map("company_id") @db.Uuid
+  branchId           String?                @map("branch_id") @db.Uuid
+  number             String                 @db.VarChar(40)
+  definitionId       String                 @map("definition_id") @db.Uuid
+  versionId          String                 @map("version_id") @db.Uuid
+  businessModule     String?                @map("business_module") @db.VarChar(60)
+  businessEntityType String?                @map("business_entity_type") @db.VarChar(80)
+  businessEntityId   String?                @map("business_entity_id") @db.Uuid
+  status             WorkflowInstanceStatus @default(RUNNING)
+  initiatorUserId    String?                @map("initiator_user_id") @db.Uuid
+  currentNodeKeys    String[]               @default([]) @map("current_node_keys")
+  contextJson        Json                   @default("{}") @map("context_json")
+  startedAt          DateTime               @default(now()) @map("started_at") @db.Timestamptz(3)
+  completedAt        DateTime?              @map("completed_at") @db.Timestamptz(3)
+  versionLock        Int                    @default(0) @map("version_lock")
+  idempotencyKey     String?                @unique @map("idempotency_key") @db.VarChar(160)
+  createdAt          DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization             @relation(fields: [organizationId], references: [id])
+  definition   WorkflowDefinition       @relation(fields: [definitionId], references: [id])
+  version      WorkflowVersion          @relation(fields: [versionId], references: [id])
+  tokens       WorkflowToken[]
+  tasks        WorkflowTask[]
+  approvals    WorkflowApproval[]
+  timers       WorkflowTimer[]
+  logs         WorkflowExecutionLog[]
+  errors       WorkflowExecutionError[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@index([businessModule, businessEntityId])
+  @@map("workflow_instances")
+}
+
+model WorkflowToken {
+  id              String              @id @default(uuid()) @db.Uuid
+  organizationId  String              @map("organization_id") @db.Uuid
+  instanceId      String              @map("instance_id") @db.Uuid
+  nodeKey         String              @map("node_key") @db.VarChar(80)
+  status          WorkflowTokenStatus @default(ACTIVE)
+  branchGroupKey  String?             @map("branch_group_key") @db.VarChar(80)
+  arrivedFromEdge String?             @map("arrived_from_edge") @db.VarChar(80)
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  completedAt     DateTime?           @map("completed_at") @db.Timestamptz(3)
+
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, status])
+  @@index([instanceId, nodeKey, status])
+  @@map("workflow_tokens")
+}
+
+model WorkflowTask {
+  id                String             @id @default(uuid()) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  companyId         String             @map("company_id") @db.Uuid
+  number            String             @db.VarChar(40)
+  instanceId        String             @map("instance_id") @db.Uuid
+  tokenId           String?            @map("token_id") @db.Uuid
+  nodeKey           String             @map("node_key") @db.VarChar(80)
+  taskType          WorkflowNodeType   @map("task_type")
+  title             String             @db.VarChar(255)
+  description       String?            @db.Text
+  assigneeUserId    String?            @map("assignee_user_id") @db.Uuid
+  assigneeRoleCode  String?            @map("assignee_role_code") @db.VarChar(80)
+  claimedByUserId   String?            @map("claimed_by_user_id") @db.Uuid
+  claimedAt         DateTime?          @map("claimed_at") @db.Timestamptz(3)
+  priority          String             @default("MEDIUM") @db.VarChar(20)
+  status            WorkflowTaskStatus @default(PENDING)
+  dueAt             DateTime?          @map("due_at") @db.Timestamptz(3)
+  slaMinutes        Int?               @map("sla_minutes")
+  escalationAt      DateTime?          @map("escalation_at") @db.Timestamptz(3)
+  escalatedAt       DateTime?          @map("escalated_at") @db.Timestamptz(3)
+  escalatedToUserId String?            @map("escalated_to_user_id") @db.Uuid
+  completedByUserId String?            @map("completed_by_user_id") @db.Uuid
+  completedAt       DateTime?          @map("completed_at") @db.Timestamptz(3)
+  outcome           String?            @db.VarChar(60)
+  version           Int                @default(0)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization          @relation(fields: [organizationId], references: [id])
+  instance     WorkflowInstance      @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  approval     WorkflowApproval?
+  comments     WorkflowTaskComment[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status, assigneeUserId])
+  @@index([organizationId, status, assigneeRoleCode])
+  @@index([dueAt])
+  @@map("workflow_tasks")
+}
+
+model WorkflowApproval {
+  id              String                   @id @default(uuid()) @db.Uuid
+  organizationId  String                   @map("organization_id") @db.Uuid
+  instanceId      String                   @map("instance_id") @db.Uuid
+  taskId          String                   @unique @map("task_id") @db.Uuid
+  decidedByUserId String                   @map("decided_by_user_id") @db.Uuid
+  decision        WorkflowApprovalDecision
+  justification   String?                  @db.Text
+  taskVersion     Int                      @map("task_version")
+  payloadJson     Json                     @default("{}") @map("payload_json")
+  decidedAt       DateTime                 @default(now()) @map("decided_at") @db.Timestamptz(3)
+
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  task     WorkflowTask     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, decidedAt])
+  @@map("workflow_approvals")
+}
+
+model WorkflowTaskComment {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  taskId         String   @map("task_id") @db.Uuid
+  authorUserId   String   @map("author_user_id") @db.Uuid
+  body           String   @db.Text
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  task WorkflowTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([taskId, createdAt])
+  @@map("workflow_task_comments")
+}
+
+model WorkflowTimer {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  instanceId     String              @map("instance_id") @db.Uuid
+  tokenId        String              @map("token_id") @db.Uuid
+  nodeKey        String              @map("node_key") @db.VarChar(80)
+  status         WorkflowTimerStatus @default(PENDING)
+  fireAt         DateTime            @map("fire_at") @db.Timestamptz(3)
+  firedAt        DateTime?           @map("fired_at") @db.Timestamptz(3)
+  attempts       Int                 @default(0)
+  lastError      String?             @map("last_error") @db.Text
+  idempotencyKey String              @unique @map("idempotency_key") @db.VarChar(180)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([status, fireAt])
+  @@map("workflow_timers")
+}
+
+model WorkflowExecutionLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  instanceId     String   @map("instance_id") @db.Uuid
+  nodeKey        String?  @map("node_key") @db.VarChar(80)
+  taskId         String?  @map("task_id") @db.Uuid
+  eventType      String   @map("event_type") @db.VarChar(80)
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  message        String   @db.VarChar(500)
+  dataJson       Json     @default("{}") @map("data_json")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, createdAt])
+  @@map("workflow_execution_logs")
+}
+
+model WorkflowExecutionError {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  instanceId     String    @map("instance_id") @db.Uuid
+  nodeKey        String?   @map("node_key") @db.VarChar(80)
+  taskId         String?   @map("task_id") @db.Uuid
+  errorCode      String    @map("error_code") @db.VarChar(80)
+  message        String    @db.Text
+  detailsJson    Json      @default("{}") @map("details_json")
+  resolvedAt     DateTime? @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+
+  @@index([instanceId, createdAt])
+  @@map("workflow_execution_errors")
+}
+
+model WorkflowNotification {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  instanceId     String?   @map("instance_id") @db.Uuid
+  taskId         String?   @map("task_id") @db.Uuid
+  kind           String    @db.VarChar(60)
+  title          String    @db.VarChar(255)
+  message        String    @db.Text
+  isRead         Boolean   @default(false) @map("is_read")
+  readAt         DateTime? @map("read_at") @db.Timestamptz(3)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, userId, isRead, createdAt])
+  @@map("workflow_notifications")
 }
