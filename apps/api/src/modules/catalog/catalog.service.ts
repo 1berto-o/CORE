@@ -132,7 +132,7 @@ export class CatalogService {
     const { page, pageSize } = normalizePagination(query);
     const where: Prisma.CatalogItemWhereInput = {
       organizationId: ctx.organizationId, deletedAt: null,
-      ...(query.type ? { type: query.type as any } : {}),
+      ...(query.type ? { type: query.type as 'PRODUCT' | 'SERVICE' } : {}),
       ...(query.search ? { OR: [
         { name: { contains: query.search, mode: 'insensitive' } },
         { code: { contains: query.search, mode: 'insensitive' } },

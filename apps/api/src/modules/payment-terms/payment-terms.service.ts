@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { buildPagination, PaginationQueryDto, safeOrderBy } from '../../common/dto/pagination.dto';
 import { allocateInstallments, d } from '../../common/commercial/money';
 import { PrismaService } from '../../prisma/prisma.service';

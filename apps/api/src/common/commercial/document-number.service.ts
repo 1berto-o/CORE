@@ -19,7 +19,13 @@ export type DocType =
   | 'BOM'
   | 'ROUTING'
   | 'PRODUCTION_ORDER'
-  | 'MRP_RUN';
+  | 'MRP_RUN'
+  | 'FREIGHT_QUOTE'
+  | 'LOGISTICS_LOAD'
+  | 'LOGISTICS_TRIP'
+  | 'LOGISTICS_OCCURRENCE'
+  | 'PROOF_OF_DELIVERY'
+  | 'REVERSE_LOGISTICS';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -39,6 +45,12 @@ const PREFIX: Record<DocType, string> = {
   ROUTING: 'ROT',
   PRODUCTION_ORDER: 'OP',
   MRP_RUN: 'MRP',
+  FREIGHT_QUOTE: 'CF',
+  LOGISTICS_LOAD: 'CG',
+  LOGISTICS_TRIP: 'VI',
+  LOGISTICS_OCCURRENCE: 'OC',
+  PROOF_OF_DELIVERY: 'CE',
+  REVERSE_LOGISTICS: 'LR',
 };
 
 @Injectable()

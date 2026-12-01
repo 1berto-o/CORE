@@ -107,7 +107,7 @@ test.describe('CORE commercial flow', () => {
     const confirmBtn = page.getByRole('button', { name: 'Confirmar' });
     if (await confirmBtn.count()) {
       await confirmBtn.click();
-      await expect(page.getByText(/CONFIRMED|CONFIRMADO/i)).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByText(/Status:\s*CONFIRMED|CONFIRMADO/i)).toBeVisible({ timeout: 10_000 });
     }
 
     await page.getByRole('link', { name: 'Auditoria' }).click();

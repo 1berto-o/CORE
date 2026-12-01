@@ -89,6 +89,18 @@ model Organization {
   productionResources ProductionResource[]
   productionOrders ProductionOrder[]
   mrpRuns         MrpRun[]
+  carriers        Carrier[]
+  vehicles        Vehicle[]
+  drivers         Driver[]
+  freightTables   FreightTable[]
+  freightQuotes   FreightQuote[]
+  logisticsLoads  LogisticsLoad[]
+  logisticsRoutes LogisticsRoute[]
+  logisticsTrips  LogisticsTrip[]
+  logisticsEvents LogisticsEvent[]
+  logisticsOccurrences LogisticsOccurrence[]
+  proofsOfDelivery ProofOfDelivery[]
+  reverseLogisticsRequests ReverseLogisticsRequest[]
 
   @@index([status])
   @@index([deletedAt])
@@ -546,6 +558,7 @@ model BusinessPartner {
   purchaseRequests PurchaseRequest[]
   payables Payable[]
   receivables Receivable[]
+  carriers Carrier[]
 
   @@unique([organizationId, document])
   @@index([organizationId, isCustomer, status])
@@ -1502,6 +1515,8 @@ model Shipment {
   warehouse    Warehouse @relation(fields: [warehouseId], references: [id])
   pickList     PickList? @relation(fields: [pickListId], references: [id])
   items        ShipmentItem[]
+  loadShipments LoadShipment[]
+  proofsOfDelivery ProofOfDelivery[]
 
   @@unique([organizationId, companyId, number])
   @@index([salesOrderId, status])
@@ -2290,4 +2305,632 @@ model MrpSuggestion {
   mrpRun MrpRun @relation(fields: [mrpRunId], references: [id], onDelete: Cascade)
   @@index([mrpRunId, status])
   @@map("mrp_suggestions")
+}
+
+// =============================================================================
+// LOGISTICS / TRANSPORT DOMAIN (EXECUÇÃO 06)
+// Carriers, fleet, freight, loads, trips, tracking, POD, reverse logistics.
+// Freight AP recognition via logistics.freight_cost_ready + ProcessedEvent.
+// =============================================================================
+
+enum CarrierOwnership {
+  OWN
+  THIRD_PARTY
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  IN_USE
+  MAINTENANCE
+  UNAVAILABLE
+  RETIRED
+}
+
+enum DriverStatus {
+  AVAILABLE
+  ON_TRIP
+  UNAVAILABLE
+  INACTIVE
+}
+
+enum FreightTableStatus {
+  DRAFT
+  ACTIVE
+  OBSOLETE
+}
+
+enum FreightQuoteStatus {
+  DRAFT
+  COMPARISON
+  SELECTED
+  EXPIRED
+  CANCELLED
+}
+
+enum LoadStatus {
+  DRAFT
+  PLANNED
+  RELEASED
+  IN_TRANSIT
+  PARTIALLY_DELIVERED
+  DELIVERED
+  CANCELLED
+}
+
+enum TripStatus {
+  DRAFT
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum LogisticsEventType {
+  LOAD_CREATED
+  LOAD_PLANNED
+  LOAD_RELEASED
+  COLLECTION
+  DEPARTED
+  ARRIVED_HUB
+  DELIVERY_IN_PROGRESS
+  DELIVERED
+  PARTIAL_DELIVERY
+  DELIVERY_FAILED
+  DELAY
+  DAMAGE
+  LOSS
+  RETURN
+  CANCELLED
+  CUSTOM
+}
+
+enum OccurrenceStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CANCELLED
+}
+
+enum PodStatus {
+  DRAFT
+  CONFIRMED
+  PARTIAL
+  REFUSED
+}
+
+enum ReverseLogisticsStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  COLLECTING
+  RECEIVED
+  INSPECTING
+  CLOSED
+  REJECTED
+  CANCELLED
+}
+
+enum ReverseDisposition {
+  REINTEGRATE
+  QUARANTINE
+  SCRAP
+  PENDING
+}
+
+model Carrier {
+  id               String           @id @default(uuid()) @db.Uuid
+  organizationId   String           @map("organization_id") @db.Uuid
+  companyId        String           @map("company_id") @db.Uuid
+  partnerId        String           @map("partner_id") @db.Uuid
+  code             String           @db.VarChar(40)
+  name             String           @db.VarChar(255)
+  ownership        CarrierOwnership @default(THIRD_PARTY)
+  contactName      String?          @map("contact_name") @db.VarChar(120)
+  contactPhone     String?          @map("contact_phone") @db.VarChar(40)
+  contactEmail     String?          @map("contact_email") @db.VarChar(255)
+  leadTimeDays     Int              @default(0) @map("lead_time_days")
+  rating           Decimal?         @db.Decimal(5, 2)
+  notes            String?          @db.Text
+  status           EntityStatus     @default(ACTIVE)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  partner      BusinessPartner @relation(fields: [partnerId], references: [id])
+  services     CarrierService[]
+  regions      CarrierRegion[]
+  freightTables FreightTable[]
+  freightQuotes FreightQuote[]
+  loads        LogisticsLoad[]
+  trips        LogisticsTrip[]
+
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, status])
+  @@map("carriers")
+}
+
+model CarrierService {
+  id          String       @id @default(uuid()) @db.Uuid
+  carrierId   String       @map("carrier_id") @db.Uuid
+  code        String       @db.VarChar(40)
+  name        String       @db.VarChar(120)
+  description String?      @db.Text
+  status      EntityStatus @default(ACTIVE)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  carrier Carrier @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  @@unique([carrierId, code])
+  @@map("carrier_services")
+}
+
+model CarrierRegion {
+  id          String   @id @default(uuid()) @db.Uuid
+  carrierId   String   @map("carrier_id") @db.Uuid
+  code        String   @db.VarChar(40)
+  name        String   @db.VarChar(120)
+  stateCodes  String[] @map("state_codes")
+  postalFrom  String?  @map("postal_from") @db.VarChar(16)
+  postalTo    String?  @map("postal_to") @db.VarChar(16)
+  notes       String?  @db.Text
+
+  carrier Carrier @relation(fields: [carrierId], references: [id], onDelete: Cascade)
+  @@unique([carrierId, code])
+  @@map("carrier_regions")
+}
+
+model Vehicle {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  companyId      String        @map("company_id") @db.Uuid
+  code           String        @db.VarChar(40)
+  plate          String        @db.VarChar(20)
+  category       String        @db.VarChar(60)
+  brand          String?       @db.VarChar(80)
+  model          String?       @db.VarChar(80)
+  year           Int?
+  maxWeightKg    Decimal       @default(0) @map("max_weight_kg") @db.Decimal(18, 4)
+  maxVolumeM3    Decimal       @default(0) @map("max_volume_m3") @db.Decimal(18, 4)
+  status         VehicleStatus @default(AVAILABLE)
+  notes          String?       @db.Text
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  unavailabilities VehicleUnavailability[]
+  loads LogisticsLoad[]
+  trips LogisticsTrip[]
+
+  @@unique([organizationId, companyId, plate])
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, status])
+  @@map("vehicles")
+}
+
+model VehicleUnavailability {
+  id          String   @id @default(uuid()) @db.Uuid
+  vehicleId   String   @map("vehicle_id") @db.Uuid
+  reason      String   @db.VarChar(120)
+  startsAt    DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt      DateTime @map("ends_at") @db.Timestamptz(3)
+  notes       String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  @@index([vehicleId, startsAt, endsAt])
+  @@map("vehicle_unavailabilities")
+}
+
+model Driver {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  companyId      String       @map("company_id") @db.Uuid
+  code           String       @db.VarChar(40)
+  name           String       @db.VarChar(255)
+  document       String?      @db.VarChar(32)
+  licenseNumber  String?      @map("license_number") @db.VarChar(40)
+  licenseCategory String?     @map("license_category") @db.VarChar(10)
+  licenseExpiresAt DateTime?  @map("license_expires_at") @db.Date
+  phone          String?      @db.VarChar(40)
+  status         DriverStatus @default(AVAILABLE)
+  notes          String?      @db.Text
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  unavailabilities DriverUnavailability[]
+  loads LogisticsLoad[]
+  trips LogisticsTrip[]
+
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, status])
+  @@map("drivers")
+}
+
+model DriverUnavailability {
+  id        String   @id @default(uuid()) @db.Uuid
+  driverId  String   @map("driver_id") @db.Uuid
+  reason    String   @db.VarChar(120)
+  startsAt  DateTime @map("starts_at") @db.Timestamptz(3)
+  endsAt    DateTime @map("ends_at") @db.Timestamptz(3)
+  notes     String?  @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  @@index([driverId, startsAt, endsAt])
+  @@map("driver_unavailabilities")
+}
+
+model FreightTable {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  carrierId      String             @map("carrier_id") @db.Uuid
+  code           String             @db.VarChar(40)
+  name           String             @db.VarChar(255)
+  serviceCode    String?            @map("service_code") @db.VarChar(40)
+  currency       String             @default("BRL") @db.VarChar(3)
+  validFrom      DateTime           @map("valid_from") @db.Date
+  validTo        DateTime?          @map("valid_to") @db.Date
+  status         FreightTableStatus @default(DRAFT)
+  notes          String?            @db.Text
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  carrier      Carrier @relation(fields: [carrierId], references: [id])
+  lines        FreightTableLine[]
+
+  @@unique([organizationId, companyId, code])
+  @@index([carrierId, status])
+  @@map("freight_tables")
+}
+
+model FreightTableLine {
+  id             String  @id @default(uuid()) @db.Uuid
+  freightTableId String  @map("freight_table_id") @db.Uuid
+  originRegion   String  @map("origin_region") @db.VarChar(80)
+  destRegion     String  @map("dest_region") @db.VarChar(80)
+  weightFromKg   Decimal @default(0) @map("weight_from_kg") @db.Decimal(18, 4)
+  weightToKg     Decimal @map("weight_to_kg") @db.Decimal(18, 4)
+  volumeFromM3   Decimal @default(0) @map("volume_from_m3") @db.Decimal(18, 4)
+  volumeToM3     Decimal @default(999999) @map("volume_to_m3") @db.Decimal(18, 4)
+  fixedAmount    Decimal @default(0) @map("fixed_amount") @db.Decimal(18, 4)
+  perKgAmount    Decimal @default(0) @map("per_kg_amount") @db.Decimal(18, 4)
+  perM3Amount    Decimal @default(0) @map("per_m3_amount") @db.Decimal(18, 4)
+  adValoremPct   Decimal @default(0) @map("ad_valorem_pct") @db.Decimal(9, 4)
+  minAmount      Decimal @default(0) @map("min_amount") @db.Decimal(18, 4)
+  leadTimeDays   Int     @default(0) @map("lead_time_days")
+
+  freightTable FreightTable @relation(fields: [freightTableId], references: [id], onDelete: Cascade)
+  @@index([freightTableId, originRegion, destRegion])
+  @@map("freight_table_lines")
+}
+
+model FreightQuote {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  number         String             @db.VarChar(40)
+  carrierId      String?            @map("carrier_id") @db.Uuid
+  originRegion   String             @map("origin_region") @db.VarChar(80)
+  destRegion     String             @map("dest_region") @db.VarChar(80)
+  weightKg       Decimal            @map("weight_kg") @db.Decimal(18, 4)
+  volumeM3       Decimal            @default(0) @map("volume_m3") @db.Decimal(18, 4)
+  goodsValue     Decimal            @default(0) @map("goods_value") @db.Decimal(18, 4)
+  status         FreightQuoteStatus @default(DRAFT)
+  selectedOptionId String?          @map("selected_option_id") @db.Uuid
+  notes          String?            @db.Text
+  createdById    String?            @map("created_by_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  carrier      Carrier? @relation(fields: [carrierId], references: [id])
+  options      FreightQuoteOption[]
+
+  @@unique([organizationId, companyId, number])
+  @@map("freight_quotes")
+}
+
+model FreightQuoteOption {
+  id             String  @id @default(uuid()) @db.Uuid
+  freightQuoteId String  @map("freight_quote_id") @db.Uuid
+  carrierId      String  @map("carrier_id") @db.Uuid
+  carrierName    String  @map("carrier_name") @db.VarChar(255)
+  freightTableId String? @map("freight_table_id") @db.Uuid
+  serviceCode    String? @map("service_code") @db.VarChar(40)
+  amount         Decimal @db.Decimal(18, 4)
+  leadTimeDays   Int     @default(0) @map("lead_time_days")
+  breakdown      Json    @default("{}")
+  rank           Int     @default(0)
+
+  freightQuote FreightQuote @relation(fields: [freightQuoteId], references: [id], onDelete: Cascade)
+  @@index([freightQuoteId])
+  @@map("freight_quote_options")
+}
+
+model LogisticsRoute {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  code           String   @db.VarChar(40)
+  name           String   @db.VarChar(255)
+  originLabel    String   @map("origin_label") @db.VarChar(255)
+  destLabel      String   @map("dest_label") @db.VarChar(255)
+  estimatedKm    Decimal? @map("estimated_km") @db.Decimal(18, 4)
+  notes          String?  @db.Text
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  stops        LogisticsRouteStop[]
+  trips        LogisticsTrip[]
+
+  @@unique([organizationId, companyId, code])
+  @@map("logistics_routes")
+}
+
+model LogisticsRouteStop {
+  id       String  @id @default(uuid()) @db.Uuid
+  routeId  String  @map("route_id") @db.Uuid
+  sequence Int
+  label    String  @db.VarChar(255)
+  city     String? @db.VarChar(120)
+  state    String? @db.VarChar(2)
+  notes    String? @db.Text
+
+  route LogisticsRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  @@unique([routeId, sequence])
+  @@map("logistics_route_stops")
+}
+
+model LogisticsLoad {
+  id               String     @id @default(uuid()) @db.Uuid
+  organizationId   String     @map("organization_id") @db.Uuid
+  companyId        String     @map("company_id") @db.Uuid
+  branchId         String?    @map("branch_id") @db.Uuid
+  number           String     @db.VarChar(40)
+  status           LoadStatus @default(DRAFT)
+  carrierId        String?    @map("carrier_id") @db.Uuid
+  vehicleId        String?    @map("vehicle_id") @db.Uuid
+  driverId         String?    @map("driver_id") @db.Uuid
+  originLabel      String?    @map("origin_label") @db.VarChar(255)
+  destLabel        String?    @map("dest_label") @db.VarChar(255)
+  plannedWeightKg  Decimal    @default(0) @map("planned_weight_kg") @db.Decimal(18, 4)
+  plannedVolumeM3  Decimal    @default(0) @map("planned_volume_m3") @db.Decimal(18, 4)
+  freightQuoted    Decimal    @default(0) @map("freight_quoted") @db.Decimal(18, 4)
+  freightContracted Decimal   @default(0) @map("freight_contracted") @db.Decimal(18, 4)
+  freightActual    Decimal    @default(0) @map("freight_actual") @db.Decimal(18, 4)
+  freightSurcharge Decimal    @default(0) @map("freight_surcharge") @db.Decimal(18, 4)
+  plannedDepartAt  DateTime?  @map("planned_depart_at") @db.Timestamptz(3)
+  actualDepartAt   DateTime?  @map("actual_depart_at") @db.Timestamptz(3)
+  plannedArriveAt  DateTime?  @map("planned_arrive_at") @db.Timestamptz(3)
+  actualArriveAt   DateTime?  @map("actual_arrive_at") @db.Timestamptz(3)
+  releasedAt       DateTime?  @map("released_at") @db.Timestamptz(3)
+  completedAt      DateTime?  @map("completed_at") @db.Timestamptz(3)
+  notes            String?    @db.Text
+  idempotencyKey   String?    @unique @map("idempotency_key") @db.VarChar(180)
+  createdById      String?    @map("created_by_id") @db.Uuid
+  createdAt        DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  carrier      Carrier? @relation(fields: [carrierId], references: [id])
+  vehicle      Vehicle? @relation(fields: [vehicleId], references: [id])
+  driver       Driver? @relation(fields: [driverId], references: [id])
+  shipments    LoadShipment[]
+  stops        LoadStop[]
+  trips        LogisticsTrip[]
+  events       LogisticsEvent[]
+  occurrences  LogisticsOccurrence[]
+  pods         ProofOfDelivery[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@index([carrierId])
+  @@map("logistics_loads")
+}
+
+model LoadShipment {
+  id         String   @id @default(uuid()) @db.Uuid
+  loadId     String   @map("load_id") @db.Uuid
+  shipmentId String   @map("shipment_id") @db.Uuid
+  sequence   Int      @default(0)
+  weightKg   Decimal  @default(0) @map("weight_kg") @db.Decimal(18, 4)
+  volumeM3   Decimal  @default(0) @map("volume_m3") @db.Decimal(18, 4)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  load     LogisticsLoad @relation(fields: [loadId], references: [id], onDelete: Cascade)
+  shipment Shipment @relation(fields: [shipmentId], references: [id])
+
+  @@unique([shipmentId])
+  @@unique([loadId, shipmentId])
+  @@index([loadId])
+  @@map("load_shipments")
+}
+
+model LoadStop {
+  id        String  @id @default(uuid()) @db.Uuid
+  loadId    String  @map("load_id") @db.Uuid
+  sequence  Int
+  label     String  @db.VarChar(255)
+  city      String? @db.VarChar(120)
+  state     String? @db.VarChar(2)
+  notes     String? @db.Text
+
+  load LogisticsLoad @relation(fields: [loadId], references: [id], onDelete: Cascade)
+  @@unique([loadId, sequence])
+  @@map("load_stops")
+}
+
+model LogisticsTrip {
+  id             String     @id @default(uuid()) @db.Uuid
+  organizationId String     @map("organization_id") @db.Uuid
+  companyId      String     @map("company_id") @db.Uuid
+  number         String     @db.VarChar(40)
+  status         TripStatus @default(DRAFT)
+  loadId         String?    @map("load_id") @db.Uuid
+  routeId        String?    @map("route_id") @db.Uuid
+  carrierId      String?    @map("carrier_id") @db.Uuid
+  vehicleId      String?    @map("vehicle_id") @db.Uuid
+  driverId       String?    @map("driver_id") @db.Uuid
+  plannedDepartAt DateTime? @map("planned_depart_at") @db.Timestamptz(3)
+  actualDepartAt  DateTime? @map("actual_depart_at") @db.Timestamptz(3)
+  plannedArriveAt DateTime? @map("planned_arrive_at") @db.Timestamptz(3)
+  actualArriveAt  DateTime? @map("actual_arrive_at") @db.Timestamptz(3)
+  distanceKm      Decimal?  @map("distance_km") @db.Decimal(18, 4)
+  notes           String?   @db.Text
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  load         LogisticsLoad? @relation(fields: [loadId], references: [id])
+  route        LogisticsRoute? @relation(fields: [routeId], references: [id])
+  carrier      Carrier? @relation(fields: [carrierId], references: [id])
+  vehicle      Vehicle? @relation(fields: [vehicleId], references: [id])
+  driver       Driver? @relation(fields: [driverId], references: [id])
+  events       LogisticsEvent[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@map("logistics_trips")
+}
+
+model LogisticsEvent {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  loadId         String?            @map("load_id") @db.Uuid
+  tripId         String?            @map("trip_id") @db.Uuid
+  shipmentId     String?            @map("shipment_id") @db.Uuid
+  eventType      LogisticsEventType @map("event_type")
+  occurredAt     DateTime           @map("occurred_at") @db.Timestamptz(3)
+  locationLabel  String?            @map("location_label") @db.VarChar(255)
+  description    String?            @db.Text
+  metadata       Json               @default("{}")
+  recordedById   String?            @map("recorded_by_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  load         LogisticsLoad? @relation(fields: [loadId], references: [id])
+  trip         LogisticsTrip? @relation(fields: [tripId], references: [id])
+
+  @@index([organizationId, occurredAt])
+  @@index([loadId, occurredAt])
+  @@map("logistics_events")
+}
+
+model LogisticsOccurrence {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  companyId      String           @map("company_id") @db.Uuid
+  loadId         String?          @map("load_id") @db.Uuid
+  number         String           @db.VarChar(40)
+  status         OccurrenceStatus @default(OPEN)
+  category       String           @db.VarChar(80)
+  title          String           @db.VarChar(255)
+  description    String?          @db.Text
+  responsibleId  String?          @map("responsible_id") @db.Uuid
+  resolution     String?          @db.Text
+  resolvedAt     DateTime?        @map("resolved_at") @db.Timestamptz(3)
+  createdById    String?          @map("created_by_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  load         LogisticsLoad? @relation(fields: [loadId], references: [id])
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@map("logistics_occurrences")
+}
+
+model ProofOfDelivery {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @map("organization_id") @db.Uuid
+  companyId      String    @map("company_id") @db.Uuid
+  loadId         String?   @map("load_id") @db.Uuid
+  shipmentId     String    @map("shipment_id") @db.Uuid
+  number         String    @db.VarChar(40)
+  status         PodStatus @default(DRAFT)
+  receiverName   String?   @map("receiver_name") @db.VarChar(255)
+  receiverDoc    String?   @map("receiver_doc") @db.VarChar(40)
+  deliveredAt    DateTime? @map("delivered_at") @db.Timestamptz(3)
+  notes          String?   @db.Text
+  refusalReason  String?   @map("refusal_reason") @db.Text
+  evidenceFileId String?   @map("evidence_file_id") @db.Uuid
+  confirmedById  String?   @map("confirmed_by_id") @db.Uuid
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  load         LogisticsLoad? @relation(fields: [loadId], references: [id])
+  shipment     Shipment @relation(fields: [shipmentId], references: [id])
+  items        ProofOfDeliveryItem[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([shipmentId])
+  @@map("proofs_of_delivery")
+}
+
+model ProofOfDeliveryItem {
+  id                 String  @id @default(uuid()) @db.Uuid
+  proofOfDeliveryId  String  @map("proof_of_delivery_id") @db.Uuid
+  catalogItemId      String  @map("catalog_item_id") @db.Uuid
+  itemCode           String  @map("item_code") @db.VarChar(64)
+  itemName           String  @map("item_name") @db.VarChar(255)
+  qtyShipped         Decimal @map("qty_shipped") @db.Decimal(18, 4)
+  qtyDelivered       Decimal @default(0) @map("qty_delivered") @db.Decimal(18, 4)
+  qtyRefused         Decimal @default(0) @map("qty_refused") @db.Decimal(18, 4)
+  refuseReason       String? @map("refuse_reason") @db.VarChar(255)
+
+  proofOfDelivery ProofOfDelivery @relation(fields: [proofOfDeliveryId], references: [id], onDelete: Cascade)
+  @@index([proofOfDeliveryId])
+  @@map("proof_of_delivery_items")
+}
+
+model ReverseLogisticsRequest {
+  id               String                  @id @default(uuid()) @db.Uuid
+  organizationId   String                  @map("organization_id") @db.Uuid
+  companyId        String                  @map("company_id") @db.Uuid
+  branchId         String?                 @map("branch_id") @db.Uuid
+  number           String                  @db.VarChar(40)
+  status           ReverseLogisticsStatus  @default(DRAFT)
+  shipmentId       String?                 @map("shipment_id") @db.Uuid
+  salesOrderId     String?                 @map("sales_order_id") @db.Uuid
+  warehouseId      String?                 @map("warehouse_id") @db.Uuid
+  reason           String                  @db.VarChar(255)
+  notes            String?                 @db.Text
+  approvedAt       DateTime?               @map("approved_at") @db.Timestamptz(3)
+  approvedById     String?                 @map("approved_by_id") @db.Uuid
+  receivedAt       DateTime?               @map("received_at") @db.Timestamptz(3)
+  closedAt         DateTime?               @map("closed_at") @db.Timestamptz(3)
+  idempotencyKey   String?                 @unique @map("idempotency_key") @db.VarChar(180)
+  createdById      String?                 @map("created_by_id") @db.Uuid
+  createdAt        DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  items        ReverseLogisticsItem[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@map("reverse_logistics_requests")
+}
+
+model ReverseLogisticsItem {
+  id            String             @id @default(uuid()) @db.Uuid
+  requestId     String             @map("request_id") @db.Uuid
+  catalogItemId String             @map("catalog_item_id") @db.Uuid
+  itemCode      String             @map("item_code") @db.VarChar(64)
+  itemName      String             @map("item_name") @db.VarChar(255)
+  quantity      Decimal            @db.Decimal(18, 4)
+  qtyReceived   Decimal            @default(0) @map("qty_received") @db.Decimal(18, 4)
+  disposition   ReverseDisposition @default(PENDING)
+  inspectionNotes String?          @map("inspection_notes") @db.Text
+
+  request ReverseLogisticsRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  @@index([requestId])
+  @@map("reverse_logistics_items")
 }

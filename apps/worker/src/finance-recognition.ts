@@ -329,3 +329,85 @@ export async function recognizeReceivableFromShipment(prisma: PrismaClient, ship
     return { skipped: false, receivableIds: createdIds, amount: recognized.toString() };
   });
 }
+
+export async function recognizePayableFromFreightLoad(prisma: PrismaClient, loadId: string) {
+  return prisma.$transaction(async (tx) => {
+    const processKey = `finance.payable_recognized:LOGISTICS_LOAD:${loadId}`;
+    const claimed = await markProcessed(
+      tx,
+      processKey,
+      EVENT_TYPES.FINANCE_PAYABLE_RECOGNIZED,
+      'logistics_load',
+      loadId,
+      null,
+      {},
+    );
+    if (!claimed) return { skipped: true };
+
+    const load = await tx.logisticsLoad.findFirst({
+      where: { id: loadId, status: 'DELIVERED' },
+      include: { carrier: true },
+    });
+    if (!load) return { skipped: true, reason: 'load_not_found' };
+    if (!load.carrierId || !load.carrier) return { skipped: true, reason: 'carrier_missing' };
+
+    await tx.processedEvent.update({
+      where: { idempotencyKey: processKey },
+      data: { organizationId: load.organizationId },
+    });
+
+    const amount = roundMoney(d(load.freightActual).gt(0) ? d(load.freightActual) : d(load.freightContracted));
+    if (amount.lessThanOrEqualTo(0)) return { skipped: true, reason: 'zero_amount' };
+
+    const recognitionKey = `AP:LOAD:${loadId}:inst:1`;
+    const existing = await tx.payable.findUnique({ where: { recognitionKey } });
+    if (existing) {
+      await tx.processedEvent.update({
+        where: { idempotencyKey: processKey },
+        data: { result: { payableIds: [existing.id], amount: String(existing.originalAmount), skipped: true } },
+      });
+      return { skipped: true, payableIds: [existing.id] };
+    }
+
+    const issue = load.completedAt || new Date();
+    const number = await nextNumber(tx, load.organizationId, load.companyId, 'PAYABLE');
+    const payable = await tx.payable.create({
+      data: {
+        organizationId: load.organizationId,
+        companyId: load.companyId,
+        branchId: load.branchId,
+        partnerId: load.carrier.partnerId,
+        number,
+        installment: 1,
+        installmentCount: 1,
+        status: 'OPEN',
+        issueDate: issue,
+        competenceDate: issue,
+        dueDate: issue,
+        originalAmount: amount,
+        openAmount: amount,
+        sourceDocType: 'LOGISTICS_LOAD',
+        sourceDocId: load.id,
+        recognitionKey,
+        notes: `Frete carga ${load.number}`,
+        history: { create: { toStatus: 'OPEN', reason: 'recognized from logistics freight' } },
+      },
+    });
+
+    await enqueueOutbox(tx, {
+      organizationId: load.organizationId,
+      eventType: EVENT_TYPES.FINANCE_PAYABLE_RECOGNIZED,
+      aggregateType: 'logistics_load',
+      aggregateId: load.id,
+      payload: { payableIds: [payable.id], amount: amount.toString() },
+      idempotencyKey: `outbox:${processKey}`,
+    });
+
+    await tx.processedEvent.update({
+      where: { idempotencyKey: processKey },
+      data: { result: { payableIds: [payable.id], amount: amount.toString() } },
+    });
+
+    return { skipped: false, payableIds: [payable.id], amount: amount.toString() };
+  });
+}

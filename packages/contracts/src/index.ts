@@ -147,6 +147,40 @@ export const PERMISSIONS = {
   MRP_READ: 'mrp.read',
   MRP_RUN: 'mrp.run',
   MRP_APPROVE: 'mrp.approve',
+
+  // Logistics / Transport (Execução 06)
+  LOGISTICS_DASHBOARD_READ: 'logistics.dashboard.read',
+  CARRIERS_READ: 'carriers.read',
+  CARRIERS_MANAGE: 'carriers.manage',
+  FLEET_READ: 'fleet.read',
+  FLEET_MANAGE: 'fleet.manage',
+  DRIVERS_READ: 'drivers.read',
+  DRIVERS_MANAGE: 'drivers.manage',
+  FREIGHT_TABLES_READ: 'freight_tables.read',
+  FREIGHT_TABLES_MANAGE: 'freight_tables.manage',
+  FREIGHT_QUOTES_READ: 'freight_quotes.read',
+  FREIGHT_QUOTES_MANAGE: 'freight_quotes.manage',
+  LOADS_READ: 'loads.read',
+  LOADS_CREATE: 'loads.create',
+  LOADS_PLAN: 'loads.plan',
+  LOADS_RELEASE: 'loads.release',
+  LOADS_EXECUTE: 'loads.execute',
+  LOADS_COMPLETE: 'loads.complete',
+  LOADS_CANCEL: 'loads.cancel',
+  TRIPS_READ: 'trips.read',
+  TRIPS_MANAGE: 'trips.manage',
+  ROUTES_READ: 'routes.read',
+  ROUTES_MANAGE: 'routes.manage',
+  DELIVERIES_READ: 'deliveries.read',
+  DELIVERIES_CONFIRM: 'deliveries.confirm',
+  LOGISTICS_EVENTS_READ: 'logistics.events.read',
+  LOGISTICS_EVENTS_RECORD: 'logistics.events.record',
+  OCCURRENCES_READ: 'occurrences.read',
+  OCCURRENCES_MANAGE: 'occurrences.manage',
+  REVERSE_LOGISTICS_READ: 'reverse_logistics.read',
+  REVERSE_LOGISTICS_MANAGE: 'reverse_logistics.manage',
+  REVERSE_LOGISTICS_APPROVE: 'reverse_logistics.approve',
+  LOGISTICS_COSTS_READ: 'logistics.costs.read',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -212,6 +246,15 @@ export const EVENT_TYPES = {
   PRODUCTION_MATERIAL_ISSUED: 'production.material_issued',
   PRODUCTION_FG_RECEIVED: 'production.finished_goods_received',
   MRP_RUN_COMPLETED: 'mrp.run_completed',
+  LOGISTICS_LOAD_RELEASED: 'logistics.load_released',
+  LOGISTICS_LOAD_COMPLETED: 'logistics.load_completed',
+  LOGISTICS_TRIP_STARTED: 'logistics.trip_started',
+  LOGISTICS_TRIP_COMPLETED: 'logistics.trip_completed',
+  LOGISTICS_DELIVERY_CONFIRMED: 'logistics.delivery_confirmed',
+  LOGISTICS_OCCURRENCE_RECORDED: 'logistics.occurrence_recorded',
+  LOGISTICS_REVERSE_APPROVED: 'logistics.reverse_approved',
+  LOGISTICS_REVERSE_RECEIVED: 'logistics.reverse_received',
+  LOGISTICS_FREIGHT_COST_READY: 'logistics.freight_cost_ready',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -225,6 +268,7 @@ export const QUEUE_NAMES = {
   INVENTORY: 'inventory',
   FINANCE: 'finance',
   PRODUCTION: 'production',
+  LOGISTICS: 'logistics',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -365,6 +409,69 @@ export const PRODUCTION_ORDER_TRANSITIONS: Record<ProductionOrderStatusCode, Pro
 
 export const MRP_SUGGESTION_STATUSES = ['OPEN', 'APPROVED', 'REJECTED', 'CONVERTED', 'EXPIRED'] as const;
 export type MrpSuggestionStatusCode = (typeof MRP_SUGGESTION_STATUSES)[number];
+
+export const LOAD_STATUSES = [
+  'DRAFT',
+  'PLANNED',
+  'RELEASED',
+  'IN_TRANSIT',
+  'PARTIALLY_DELIVERED',
+  'DELIVERED',
+  'CANCELLED',
+] as const;
+export type LoadStatusCode = (typeof LOAD_STATUSES)[number];
+export const LOAD_TRANSITIONS: Record<LoadStatusCode, LoadStatusCode[]> = {
+  DRAFT: ['PLANNED', 'CANCELLED'],
+  PLANNED: ['RELEASED', 'DRAFT', 'CANCELLED'],
+  RELEASED: ['IN_TRANSIT', 'CANCELLED'],
+  IN_TRANSIT: ['PARTIALLY_DELIVERED', 'DELIVERED', 'CANCELLED'],
+  PARTIALLY_DELIVERED: ['DELIVERED', 'CANCELLED'],
+  DELIVERED: [],
+  CANCELLED: [],
+};
+
+export const TRIP_STATUSES = [
+  'DRAFT',
+  'PLANNED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'CANCELLED',
+] as const;
+export type TripStatusCode = (typeof TRIP_STATUSES)[number];
+export const TRIP_TRANSITIONS: Record<TripStatusCode, TripStatusCode[]> = {
+  DRAFT: ['PLANNED', 'CANCELLED'],
+  PLANNED: ['IN_PROGRESS', 'CANCELLED'],
+  IN_PROGRESS: ['COMPLETED', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+export const REVERSE_LOGISTICS_STATUSES = [
+  'DRAFT',
+  'PENDING_APPROVAL',
+  'APPROVED',
+  'COLLECTING',
+  'RECEIVED',
+  'INSPECTING',
+  'CLOSED',
+  'REJECTED',
+  'CANCELLED',
+] as const;
+export type ReverseLogisticsStatusCode = (typeof REVERSE_LOGISTICS_STATUSES)[number];
+export const REVERSE_LOGISTICS_TRANSITIONS: Record<
+  ReverseLogisticsStatusCode,
+  ReverseLogisticsStatusCode[]
+> = {
+  DRAFT: ['PENDING_APPROVAL', 'CANCELLED'],
+  PENDING_APPROVAL: ['APPROVED', 'REJECTED', 'CANCELLED'],
+  APPROVED: ['COLLECTING', 'CANCELLED'],
+  COLLECTING: ['RECEIVED', 'CANCELLED'],
+  RECEIVED: ['INSPECTING', 'CANCELLED'],
+  INSPECTING: ['CLOSED'],
+  CLOSED: [],
+  REJECTED: [],
+  CANCELLED: [],
+};
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

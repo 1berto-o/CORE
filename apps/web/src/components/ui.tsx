@@ -113,17 +113,25 @@ export function Modal({
   title,
   children,
   onClose,
+  size = 'md',
 }: {
   open: boolean;
   title: string;
   children: React.ReactNode;
   onClose: () => void;
+  size?: 'md' | 'lg' | 'xl';
 }) {
   if (!open) return null;
+  const width = size === 'xl' ? 'max-w-3xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px]">
       <ModalBackdrop onClose={onClose} />
-      <div className="card-panel relative z-10 w-full max-w-lg p-5 shadow-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div
+        className={clsx('card-panel relative z-10 w-full p-5 shadow-panel max-h-[90vh] overflow-y-auto', width)}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="modal-title" className="text-lg font-semibold text-ink">
             {title}

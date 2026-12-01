@@ -48,7 +48,7 @@ const hasDb = !!process.env.DATABASE_URL;
     const branchId = body.context.branchId;
 
     const products = await request(app.getHttpServer())
-      .get('/api/v1/products?pageSize=50')
+      .get('/api/v1/products?pageSize=100')
       .set('Cookie', cookie)
       .expect(200);
     const notebook = products.body.data.find((p: { code: string }) => p.code === 'NB-14');

@@ -51,7 +51,7 @@ export class InventoryService {
         this.prisma.purchaseOrder.count({ where: { organizationId: org, status: { in: ['APPROVED', 'SENT', 'PARTIALLY_RECEIVED'] } } }),
         this.prisma.goodsReceipt.count({ where: { organizationId: org, status: 'DRAFT' } }),
         this.prisma.shipment.count({ where: { organizationId: org, status: 'DRAFT' } }),
-        this.prisma.$queryRaw<Array<{ id: string; code: string; name: string; on_hand: any; min_stock_qty: any }>>`
+        this.prisma.$queryRaw<Array<{ id: string; code: string; name: string; on_hand: string | number; min_stock_qty: string | number }>>`
           SELECT c.id, c.code, c.name, COALESCE(SUM(b.on_hand),0) as on_hand, c.min_stock_qty
           FROM catalog_items c
           LEFT JOIN stock_balances b ON b.catalog_item_id = c.id

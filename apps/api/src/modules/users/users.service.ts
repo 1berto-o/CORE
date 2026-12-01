@@ -31,14 +31,14 @@ export class UsersService {
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('Email already registered');
 
-    const passwordHash = await this.authService.hashPassword(dto.password);
+    const hashedPassword = await this.authService.hashPassword(dto.password);
 
     return this.prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
         data: {
           email,
           name: dto.name,
-          passwordHash,
+          passwordHash: hashedPassword,
         },
       });
 
@@ -94,7 +94,8 @@ export class UsersService {
         tx,
       });
 
-      const { passwordHash: _, ...safe } = user;
+      const safe = { ...user } as Omit<typeof user, 'passwordHash'> & { passwordHash?: string };
+      delete safe.passwordHash;
       return safe;
     });
   }

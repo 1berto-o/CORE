@@ -2,7 +2,7 @@ import {
   BadRequestException, ConflictException, Injectable, NotFoundException,
 } from '@nestjs/common';
 import { EVENT_TYPES, PURCHASE_ORDER_TRANSITIONS, PurchaseOrderStatusCode } from '@core/contracts';
-import { Prisma, PurchaseOrderStatus } from '@prisma/client';
+import { PurchaseOrderStatus } from '@prisma/client';
 import { DocumentNumberService } from '../../common/commercial/document-number.service';
 import { applyHeaderDiscount, d, lineTotal } from '../../common/commercial/money';
 import { StockLedgerService } from '../../common/inventory/stock-ledger.service';

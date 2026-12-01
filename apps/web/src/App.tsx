@@ -58,6 +58,20 @@ import { WorkCentersPage } from './pages/production/WorkCentersPage';
 import { ProductionOrdersPage } from './pages/production/ProductionOrdersPage';
 import { ProductionOrderDetailPage } from './pages/production/ProductionOrderDetailPage';
 import { MrpPage } from './pages/production/MrpPage';
+import { LogisticsDashboardPage } from './pages/logistics/LogisticsDashboardPage';
+import { CarriersPage } from './pages/logistics/CarriersPage';
+import { CarrierDetailPage } from './pages/logistics/CarrierDetailPage';
+import { FleetPage } from './pages/logistics/FleetPage';
+import { FreightQuotesPage, FreightTablesPage } from './pages/logistics/FreightPages';
+import { LoadDetailPage, LoadsPage } from './pages/logistics/LoadsPage';
+import { RoutesPage, TripsPage } from './pages/logistics/TripsRoutesPages';
+import {
+  OccurrencesPage,
+  PodsPage,
+  ReverseLogisticsDetailPage,
+  ReverseLogisticsPage,
+  TrackingPage,
+} from './pages/logistics/DeliveryPages';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -127,6 +141,21 @@ export function App() {
         <Route path="production-orders" element={<ProductionOrdersPage />} />
         <Route path="production-orders/:id" element={<ProductionOrderDetailPage />} />
         <Route path="mrp" element={<MrpPage />} />
+        <Route path="logistics" element={<LogisticsDashboardPage />} />
+        <Route path="carriers" element={<CarriersPage />} />
+        <Route path="carriers/:id" element={<CarrierDetailPage />} />
+        <Route path="fleet" element={<FleetPage />} />
+        <Route path="freight-tables" element={<FreightTablesPage />} />
+        <Route path="freight-quotes" element={<FreightQuotesPage />} />
+        <Route path="loads" element={<LoadsPage />} />
+        <Route path="loads/:id" element={<LoadDetailPage />} />
+        <Route path="trips" element={<TripsPage />} />
+        <Route path="logistics-routes" element={<RoutesPage />} />
+        <Route path="tracking" element={<TrackingPage />} />
+        <Route path="occurrences" element={<OccurrencesPage />} />
+        <Route path="proofs-of-delivery" element={<PodsPage />} />
+        <Route path="reverse-logistics" element={<ReverseLogisticsPage />} />
+        <Route path="reverse-logistics/:id" element={<ReverseLogisticsDetailPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

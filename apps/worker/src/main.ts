@@ -4,6 +4,7 @@ import { PrismaClient, OutboxStatus } from '@prisma/client';
 import { EVENT_TYPES, QUEUE_NAMES } from '@core/contracts';
 import pino from 'pino';
 import {
+  recognizePayableFromFreightLoad,
   recognizePayableFromGoodsReceipt,
   recognizeReceivableFromShipment,
 } from './finance-recognition';
@@ -36,6 +37,7 @@ const financeQueue = new Queue(QUEUE_NAMES.FINANCE, { connection });
 const FINANCE_SOURCE_EVENTS = new Set<string>([
   EVENT_TYPES.PURCHASING_PO_RECEIVED,
   EVENT_TYPES.FULFILLMENT_SHIPMENT_CONFIRMED,
+  EVENT_TYPES.LOGISTICS_FREIGHT_COST_READY,
 ]);
 
 function queueFor(eventType: string) {
@@ -107,7 +109,7 @@ async function handleFinanceJob(job: {
   data: {
     aggregateId: string;
     eventType: string;
-    payload?: { goodsReceiptId?: string; receiptId?: string; shipmentId?: string };
+    payload?: { goodsReceiptId?: string; receiptId?: string; shipmentId?: string; loadId?: string };
   };
 }) {
   const { eventType, aggregateId, payload } = job.data;
@@ -125,6 +127,12 @@ async function handleFinanceJob(job: {
     const shipmentId = payload?.shipmentId || aggregateId;
     const result = await recognizeReceivableFromShipment(prisma, shipmentId);
     logger.info({ jobId: job.id, eventType, shipmentId, result }, 'Finance AR recognition');
+    return result;
+  }
+  if (eventType === EVENT_TYPES.LOGISTICS_FREIGHT_COST_READY) {
+    const loadId = (payload as { loadId?: string } | undefined)?.loadId || aggregateId;
+    const result = await recognizePayableFromFreightLoad(prisma, loadId);
+    logger.info({ jobId: job.id, eventType, loadId, result }, 'Finance freight AP recognition');
     return result;
   }
   logger.info({ jobId: job.id, eventType }, 'Finance queue no-op');

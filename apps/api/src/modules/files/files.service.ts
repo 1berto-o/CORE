@@ -48,7 +48,6 @@ export class FilesService implements OnModuleInit {
     } catch (err) {
       // S3Mock may pre-create buckets via initialBuckets; ignore conflicts
       if (process.env.NODE_ENV !== 'test') {
-        // eslint-disable-next-line no-console
         console.warn('ensureBucket warning', err);
       }
     }
@@ -121,7 +120,7 @@ export class FilesService implements OnModuleInit {
   }
 
   async remove(ctx: AuthContext, id: string, requestId?: string) {
-    const file = await this.getAuthorized(ctx, id);
+    await this.getAuthorized(ctx, id);
     await this.prisma.storedFile.update({
       where: { id },
       data: { deletedAt: new Date() },

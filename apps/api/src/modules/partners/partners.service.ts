@@ -136,7 +136,7 @@ export class PartnersService {
       status: dto.status,
     };
     if (dto.document && dto.personType) {
-      (data as any).document = this.validateDocument(dto.personType, dto.document);
+      data.document = this.validateDocument(dto.personType, dto.document);
       data.personType = dto.personType;
     }
     if (dto.categoryId !== undefined) {
