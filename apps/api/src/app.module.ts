@@ -38,6 +38,7 @@ import { FulfillmentModule } from './modules/fulfillment/fulfillment.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { ProductionModule } from './modules/production/production.module';
 import { LogisticsModule } from './modules/logistics/logistics.module';
+import { CrmModule } from './modules/crm/crm.module';
 
 @Module({
   imports: [
@@ -92,6 +93,7 @@ import { LogisticsModule } from './modules/logistics/logistics.module';
     FinanceModule,
     ProductionModule,
     LogisticsModule,
+    CrmModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

@@ -25,7 +25,10 @@ export type DocType =
   | 'LOGISTICS_TRIP'
   | 'LOGISTICS_OCCURRENCE'
   | 'PROOF_OF_DELIVERY'
-  | 'REVERSE_LOGISTICS';
+  | 'REVERSE_LOGISTICS'
+  | 'CRM_LEAD'
+  | 'CRM_OPPORTUNITY'
+  | 'CRM_ACTIVITY';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -51,6 +54,9 @@ const PREFIX: Record<DocType, string> = {
   LOGISTICS_OCCURRENCE: 'OC',
   PROOF_OF_DELIVERY: 'CE',
   REVERSE_LOGISTICS: 'LR',
+  CRM_LEAD: 'LD',
+  CRM_OPPORTUNITY: 'OP',
+  CRM_ACTIVITY: 'AT',
 };
 
 @Injectable()

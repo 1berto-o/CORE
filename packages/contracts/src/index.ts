@@ -181,6 +181,32 @@ export const PERMISSIONS = {
   REVERSE_LOGISTICS_MANAGE: 'reverse_logistics.manage',
   REVERSE_LOGISTICS_APPROVE: 'reverse_logistics.approve',
   LOGISTICS_COSTS_READ: 'logistics.costs.read',
+
+  // CRM (Execução 07)
+  CRM_DASHBOARD_READ: 'crm.dashboard.read',
+  CRM_LEADS_READ: 'crm.leads.read',
+  CRM_LEADS_CREATE: 'crm.leads.create',
+  CRM_LEADS_UPDATE: 'crm.leads.update',
+  CRM_LEADS_QUALIFY: 'crm.leads.qualify',
+  CRM_LEADS_ASSIGN: 'crm.leads.assign',
+  CRM_LEADS_CONVERT: 'crm.leads.convert',
+  CRM_LEADS_ARCHIVE: 'crm.leads.archive',
+  CRM_OPPORTUNITIES_READ: 'crm.opportunities.read',
+  CRM_OPPORTUNITIES_CREATE: 'crm.opportunities.create',
+  CRM_OPPORTUNITIES_UPDATE: 'crm.opportunities.update',
+  CRM_OPPORTUNITIES_ASSIGN: 'crm.opportunities.assign',
+  CRM_OPPORTUNITIES_MOVE: 'crm.opportunities.move',
+  CRM_OPPORTUNITIES_WIN: 'crm.opportunities.win',
+  CRM_OPPORTUNITIES_LOSE: 'crm.opportunities.lose',
+  CRM_OPPORTUNITIES_CONVERT: 'crm.opportunities.convert',
+  CRM_PIPELINE_READ: 'crm.pipeline.read',
+  CRM_PIPELINE_MANAGE: 'crm.pipeline.manage',
+  CRM_ACTIVITIES_READ: 'crm.activities.read',
+  CRM_ACTIVITIES_MANAGE: 'crm.activities.manage',
+  CRM_TEAMS_READ: 'crm.teams.read',
+  CRM_TEAMS_MANAGE: 'crm.teams.manage',
+  CRM_REASONS_MANAGE: 'crm.reasons.manage',
+  CRM_REPORTS_READ: 'crm.reports.read',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -255,6 +281,15 @@ export const EVENT_TYPES = {
   LOGISTICS_REVERSE_APPROVED: 'logistics.reverse_approved',
   LOGISTICS_REVERSE_RECEIVED: 'logistics.reverse_received',
   LOGISTICS_FREIGHT_COST_READY: 'logistics.freight_cost_ready',
+  CRM_LEAD_CREATED: 'crm.lead_created',
+  CRM_LEAD_QUALIFIED: 'crm.lead_qualified',
+  CRM_LEAD_CONVERTED: 'crm.lead_converted',
+  CRM_OPPORTUNITY_CREATED: 'crm.opportunity_created',
+  CRM_OPPORTUNITY_STAGE_CHANGED: 'crm.opportunity_stage_changed',
+  CRM_OPPORTUNITY_WON: 'crm.opportunity_won',
+  CRM_OPPORTUNITY_LOST: 'crm.opportunity_lost',
+  CRM_ACTIVITY_COMPLETED: 'crm.activity_completed',
+  CRM_OPPORTUNITY_CONVERTED_TO_SALE: 'crm.opportunity_converted_to_sale',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -269,6 +304,7 @@ export const QUEUE_NAMES = {
   FINANCE: 'finance',
   PRODUCTION: 'production',
   LOGISTICS: 'logistics',
+  CRM: 'crm',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -470,6 +506,43 @@ export const REVERSE_LOGISTICS_TRANSITIONS: Record<
   INSPECTING: ['CLOSED'],
   CLOSED: [],
   REJECTED: [],
+  CANCELLED: [],
+};
+
+export const LEAD_STATUSES = [
+  'NEW',
+  'CONTACTED',
+  'QUALIFYING',
+  'QUALIFIED',
+  'UNQUALIFIED',
+  'CONVERTED',
+  'ARCHIVED',
+] as const;
+export type LeadStatusCode = (typeof LEAD_STATUSES)[number];
+export const LEAD_TRANSITIONS: Record<LeadStatusCode, LeadStatusCode[]> = {
+  NEW: ['CONTACTED', 'QUALIFYING', 'ARCHIVED'],
+  CONTACTED: ['QUALIFYING', 'UNQUALIFIED', 'ARCHIVED'],
+  QUALIFYING: ['QUALIFIED', 'UNQUALIFIED', 'ARCHIVED'],
+  QUALIFIED: ['CONVERTED', 'ARCHIVED'],
+  UNQUALIFIED: ['CONTACTED', 'ARCHIVED'],
+  CONVERTED: [],
+  ARCHIVED: ['NEW', 'CONTACTED'],
+};
+
+export const OPPORTUNITY_STATUSES = ['OPEN', 'WON', 'LOST', 'CANCELLED'] as const;
+export type OpportunityStatusCode = (typeof OPPORTUNITY_STATUSES)[number];
+export const OPPORTUNITY_TRANSITIONS: Record<OpportunityStatusCode, OpportunityStatusCode[]> = {
+  OPEN: ['WON', 'LOST', 'CANCELLED'],
+  WON: [],
+  LOST: [],
+  CANCELLED: [],
+};
+
+export const ACTIVITY_STATUSES = ['OPEN', 'DONE', 'CANCELLED'] as const;
+export type ActivityStatusCode = (typeof ACTIVITY_STATUSES)[number];
+export const ACTIVITY_TRANSITIONS: Record<ActivityStatusCode, ActivityStatusCode[]> = {
+  OPEN: ['DONE', 'CANCELLED'],
+  DONE: [],
   CANCELLED: [],
 };
 

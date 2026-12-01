@@ -31,6 +31,13 @@ import {
   Warehouse,
   Wrench,
   X,
+  Contact,
+  Kanban,
+  Target,
+  CalendarCheck,
+  UsersRound,
+  BarChart3,
+  ListOrdered,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -149,6 +156,19 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/occurrences', label: 'Ocorrências', icon: FileText, perm: 'occurrences.read' },
       { to: '/proofs-of-delivery', label: 'Comprovantes', icon: PackageCheck, perm: 'deliveries.read' },
       { to: '/reverse-logistics', label: 'Logística reversa', icon: ArrowLeftRight, perm: 'reverse_logistics.read' },
+    ],
+  },
+  {
+    title: 'CRM',
+    items: [
+      { to: '/crm', label: 'Dashboard CRM', icon: LayoutDashboard, perm: 'crm.dashboard.read' },
+      { to: '/crm/leads', label: 'Leads', icon: Contact, perm: 'crm.leads.read' },
+      { to: '/crm/pipeline', label: 'Pipeline', icon: Kanban, perm: 'crm.pipeline.read' },
+      { to: '/crm/opportunities', label: 'Oportunidades', icon: Target, perm: 'crm.opportunities.read' },
+      { to: '/crm/activities', label: 'Atividades', icon: CalendarCheck, perm: 'crm.activities.read' },
+      { to: '/crm/teams', label: 'Equipes', icon: UsersRound, perm: 'crm.teams.read' },
+      { to: '/crm/close-reasons', label: 'Motivos fechamento', icon: ListOrdered, perm: 'crm.reasons.manage' },
+      { to: '/crm/reports', label: 'Relatórios CRM', icon: BarChart3, perm: 'crm.reports.read' },
     ],
   },
 ];

@@ -101,6 +101,14 @@ model Organization {
   logisticsOccurrences LogisticsOccurrence[]
   proofsOfDelivery ProofOfDelivery[]
   reverseLogisticsRequests ReverseLogisticsRequest[]
+  crmTags                 CrmTag[]
+  crmLeads                CrmLead[]
+  crmSalesPipelines       CrmSalesPipeline[]
+  crmCloseReasons         CrmCloseReason[]
+  crmTeams                CrmTeam[]
+  crmOpportunities        CrmOpportunity[]
+  crmActivities           CrmActivity[]
+  crmTimelineEvents       CrmTimelineEvent[]
 
   @@index([status])
   @@index([deletedAt])
@@ -559,6 +567,9 @@ model BusinessPartner {
   payables Payable[]
   receivables Receivable[]
   carriers Carrier[]
+  crmLeads CrmLead[]
+  crmOpportunities CrmOpportunity[]
+  crmActivities CrmActivity[]
 
   @@unique([organizationId, document])
   @@index([organizationId, isCustomer, status])
@@ -680,6 +691,7 @@ model CatalogItem {
   stockBalances StockBalance[]
   stockMovements StockMovement[]
   stockReservations StockReservation[]
+  crmOpportunityItems CrmOpportunityItem[]
 
   @@unique([organizationId, code])
   @@index([organizationId, type, status])
@@ -812,6 +824,7 @@ model Quotation {
   items        QuotationItem[]
   history      QuotationStatusHistory[]
   convertedOrder SalesOrder?
+  crmOpportunities CrmOpportunity[]
 
   @@unique([organizationId, companyId, number])
   @@index([organizationId, status])
@@ -2933,4 +2946,364 @@ model ReverseLogisticsItem {
   request ReverseLogisticsRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   @@index([requestId])
   @@map("reverse_logistics_items")
+}
+
+// --- CRM (Execução 07) ---
+
+enum CrmLeadStatus {
+  NEW
+  CONTACTED
+  QUALIFYING
+  QUALIFIED
+  UNQUALIFIED
+  CONVERTED
+  ARCHIVED
+}
+
+enum CrmLeadQualificationResult {
+  QUALIFIED
+  UNQUALIFIED
+}
+
+enum CrmOpportunityStatus {
+  OPEN
+  WON
+  LOST
+  CANCELLED
+}
+
+enum CrmActivityStatus {
+  OPEN
+  DONE
+  CANCELLED
+}
+
+enum CrmActivityType {
+  TASK
+  CALL
+  MEETING
+  EMAIL
+  VISIT
+  FOLLOW_UP
+}
+
+enum CrmCloseReasonType {
+  WIN
+  LOSS
+}
+
+enum CrmTeamMemberRole {
+  LEADER
+  MEMBER
+}
+
+enum CrmTimelineEntityType {
+  LEAD
+  OPPORTUNITY
+  PARTNER
+}
+
+model CrmTag {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  code           String   @db.VarChar(40)
+  name           String   @db.VarChar(120)
+  color          String?  @db.VarChar(16)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  leadTags     CrmLeadTag[]
+
+  @@unique([organizationId, code])
+  @@map("crm_tags")
+}
+
+model CrmLead {
+  id             String         @id @default(uuid()) @db.Uuid
+  organizationId String         @map("organization_id") @db.Uuid
+  personType     PersonType     @map("person_type")
+  name           String         @db.VarChar(255)
+  companyName    String?        @map("company_name") @db.VarChar(255)
+  document       String?        @db.VarChar(32)
+  email          String?        @db.VarChar(255)
+  phone          String?        @db.VarChar(40)
+  source         String?        @db.VarChar(80)
+  campaign       String?        @db.VarChar(120)
+  segment        String?        @db.VarChar(80)
+  priority       String         @default("MEDIUM") @db.VarChar(20)
+  status         CrmLeadStatus  @default(NEW)
+  ownerUserId    String?        @map("owner_user_id") @db.Uuid
+  partnerId      String?        @map("partner_id") @db.Uuid
+  convertedAt    DateTime?      @map("converted_at") @db.Timestamptz(3)
+  notes          String?        @db.Text
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(3)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  partner        BusinessPartner? @relation(fields: [partnerId], references: [id])
+  qualifications CrmLeadQualification[]
+  tags           CrmLeadTag[]
+  opportunities  CrmOpportunity[]
+  activities     CrmActivity[]
+
+  @@index([organizationId, status])
+  @@index([organizationId, ownerUserId])
+  @@index([deletedAt])
+  @@map("crm_leads")
+}
+
+model CrmLeadTag {
+  leadId String @map("lead_id") @db.Uuid
+  tagId  String @map("tag_id") @db.Uuid
+
+  lead CrmLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  tag  CrmTag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([leadId, tagId])
+  @@map("crm_lead_tags")
+}
+
+model CrmLeadQualification {
+  id             String                     @id @default(uuid()) @db.Uuid
+  leadId         String                     @map("lead_id") @db.Uuid
+  interest       String?                    @db.VarChar(255)
+  need           String?                    @db.Text
+  timeline       String?                    @db.VarChar(120)
+  budgetAmount   Decimal?                   @map("budget_amount") @db.Decimal(18, 4)
+  score          Int?
+  result         CrmLeadQualificationResult
+  justification  String?                    @db.Text
+  evaluatedById  String?                    @map("evaluated_by_id") @db.Uuid
+  evaluatedAt    DateTime                   @default(now()) @map("evaluated_at") @db.Timestamptz(3)
+
+  lead CrmLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, evaluatedAt])
+  @@map("crm_lead_qualifications")
+}
+
+model CrmSalesPipeline {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  companyId      String?  @map("company_id") @db.Uuid
+  code           String   @db.VarChar(40)
+  name           String   @db.VarChar(160)
+  active         Boolean  @default(true)
+  isDefault      Boolean  @default(false) @map("is_default")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization  Organization       @relation(fields: [organizationId], references: [id])
+  stages        CrmPipelineStage[]
+  opportunities CrmOpportunity[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, active])
+  @@map("crm_sales_pipelines")
+}
+
+model CrmPipelineStage {
+  id             String  @id @default(uuid()) @db.Uuid
+  pipelineId     String  @map("pipeline_id") @db.Uuid
+  code           String  @db.VarChar(40)
+  name           String  @db.VarChar(160)
+  sequence       Int
+  winProbability Decimal @map("win_probability") @db.Decimal(8, 4)
+  isInitial      Boolean @default(false) @map("is_initial")
+  isWon          Boolean @default(false) @map("is_won")
+  isLost         Boolean @default(false) @map("is_lost")
+  active         Boolean @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  pipeline              CrmSalesPipeline              @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  opportunities         CrmOpportunity[]
+  stageHistoryFrom      CrmOpportunityStageHistory[] @relation("StageHistoryFrom")
+  stageHistoryTo        CrmOpportunityStageHistory[] @relation("StageHistoryTo")
+
+  @@unique([pipelineId, code])
+  @@unique([pipelineId, sequence])
+  @@map("crm_pipeline_stages")
+}
+
+model CrmCloseReason {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  type           CrmCloseReasonType
+  code           String             @db.VarChar(40)
+  name           String             @db.VarChar(160)
+  active         Boolean            @default(true)
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization    Organization     @relation(fields: [organizationId], references: [id])
+  winOpportunities  CrmOpportunity[] @relation("WinReason")
+  lossOpportunities CrmOpportunity[] @relation("LossReason")
+
+  @@unique([organizationId, type, code])
+  @@map("crm_close_reasons")
+}
+
+model CrmTeam {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  companyId      String?  @map("company_id") @db.Uuid
+  code           String   @db.VarChar(40)
+  name           String   @db.VarChar(160)
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization  Organization     @relation(fields: [organizationId], references: [id])
+  members       CrmTeamMember[]
+  opportunities CrmOpportunity[]
+
+  @@unique([organizationId, code])
+  @@map("crm_teams")
+}
+
+model CrmTeamMember {
+  id     String            @id @default(uuid()) @db.Uuid
+  teamId String            @map("team_id") @db.Uuid
+  userId String            @map("user_id") @db.Uuid
+  role   CrmTeamMemberRole @default(MEMBER)
+
+  team CrmTeam @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, userId])
+  @@map("crm_team_members")
+}
+
+model CrmOpportunity {
+  id                 String               @id @default(uuid()) @db.Uuid
+  organizationId     String               @map("organization_id") @db.Uuid
+  companyId          String               @map("company_id") @db.Uuid
+  number             String               @db.VarChar(40)
+  leadId             String?              @map("lead_id") @db.Uuid
+  partnerId          String?              @map("partner_id") @db.Uuid
+  pipelineId         String               @map("pipeline_id") @db.Uuid
+  stageId            String               @map("stage_id") @db.Uuid
+  status             CrmOpportunityStatus @default(OPEN)
+  title              String               @db.VarChar(255)
+  ownerUserId        String               @map("owner_user_id") @db.Uuid
+  teamId             String?              @map("team_id") @db.Uuid
+  amount             Decimal              @default(0) @db.Decimal(18, 4)
+  currency           String               @default("BRL") @db.VarChar(3)
+  probability        Decimal              @default(0) @db.Decimal(8, 4)
+  expectedCloseDate  DateTime?            @map("expected_close_date") @db.Timestamptz(3)
+  source             String?              @db.VarChar(80)
+  competitor         String?              @db.VarChar(120)
+  winReasonId        String?              @map("win_reason_id") @db.Uuid
+  lossReasonId       String?              @map("loss_reason_id") @db.Uuid
+  lossNotes          String?              @map("loss_notes") @db.Text
+  quotationId        String?              @map("quotation_id") @db.Uuid
+  convertedAt        DateTime?            @map("converted_at") @db.Timestamptz(3)
+  idempotencyKey     String?              @unique @map("idempotency_key") @db.VarChar(180)
+  notes              String?              @db.Text
+  createdAt          DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  lead         CrmLead?         @relation(fields: [leadId], references: [id])
+  partner      BusinessPartner? @relation(fields: [partnerId], references: [id])
+  pipeline     CrmSalesPipeline @relation(fields: [pipelineId], references: [id])
+  stage        CrmPipelineStage @relation(fields: [stageId], references: [id])
+  team         CrmTeam?         @relation(fields: [teamId], references: [id])
+  winReason    CrmCloseReason?  @relation("WinReason", fields: [winReasonId], references: [id])
+  lossReason   CrmCloseReason?  @relation("LossReason", fields: [lossReasonId], references: [id])
+  quotation    Quotation?       @relation(fields: [quotationId], references: [id])
+  items        CrmOpportunityItem[]
+  stageHistory CrmOpportunityStageHistory[]
+  activities   CrmActivity[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@index([pipelineId, stageId])
+  @@index([ownerUserId])
+  @@map("crm_opportunities")
+}
+
+model CrmOpportunityItem {
+  id            String  @id @default(uuid()) @db.Uuid
+  opportunityId String  @map("opportunity_id") @db.Uuid
+  catalogItemId String  @map("catalog_item_id") @db.Uuid
+  itemCode      String  @map("item_code") @db.VarChar(64)
+  itemName      String  @map("item_name") @db.VarChar(255)
+  quantity      Decimal @db.Decimal(18, 4)
+  unitPrice     Decimal @map("unit_price") @db.Decimal(18, 4)
+  lineTotal     Decimal @map("line_total") @db.Decimal(18, 4)
+
+  opportunity CrmOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  catalogItem CatalogItem    @relation(fields: [catalogItemId], references: [id])
+
+  @@index([opportunityId])
+  @@map("crm_opportunity_items")
+}
+
+model CrmOpportunityStageHistory {
+  id            String   @id @default(uuid()) @db.Uuid
+  opportunityId String   @map("opportunity_id") @db.Uuid
+  fromStageId   String?  @map("from_stage_id") @db.Uuid
+  toStageId     String   @map("to_stage_id") @db.Uuid
+  changedById   String?  @map("changed_by_id") @db.Uuid
+  note          String?  @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  opportunity CrmOpportunity  @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  fromStage   CrmPipelineStage? @relation("StageHistoryFrom", fields: [fromStageId], references: [id])
+  toStage     CrmPipelineStage  @relation("StageHistoryTo", fields: [toStageId], references: [id])
+
+  @@index([opportunityId, createdAt])
+  @@map("crm_opportunity_stage_history")
+}
+
+model CrmActivity {
+  id             String            @id @default(uuid()) @db.Uuid
+  organizationId String            @map("organization_id") @db.Uuid
+  companyId      String            @map("company_id") @db.Uuid
+  number         String            @db.VarChar(40)
+  type           CrmActivityType
+  status         CrmActivityStatus @default(OPEN)
+  title          String            @db.VarChar(255)
+  description    String?           @db.Text
+  dueAt          DateTime?         @map("due_at") @db.Timestamptz(3)
+  completedAt    DateTime?         @map("completed_at") @db.Timestamptz(3)
+  priority       String            @default("MEDIUM") @db.VarChar(20)
+  ownerUserId    String            @map("owner_user_id") @db.Uuid
+  leadId         String?           @map("lead_id") @db.Uuid
+  opportunityId  String?           @map("opportunity_id") @db.Uuid
+  partnerId      String?           @map("partner_id") @db.Uuid
+  result         String?           @db.Text
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  lead         CrmLead?         @relation(fields: [leadId], references: [id])
+  opportunity  CrmOpportunity?  @relation(fields: [opportunityId], references: [id])
+  partner      BusinessPartner? @relation(fields: [partnerId], references: [id])
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, status])
+  @@index([dueAt])
+  @@map("crm_activities")
+}
+
+model CrmTimelineEvent {
+  id             String                @id @default(uuid()) @db.Uuid
+  organizationId String                @map("organization_id") @db.Uuid
+  companyId      String?               @map("company_id") @db.Uuid
+  entityType     CrmTimelineEntityType @map("entity_type")
+  entityId       String                @map("entity_id") @db.Uuid
+  eventType      String                @map("event_type") @db.VarChar(80)
+  title          String                @db.VarChar(255)
+  payload        Json                  @default("{}")
+  createdById    String?               @map("created_by_id") @db.Uuid
+  createdAt      DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, entityType, entityId, createdAt])
+  @@map("crm_timeline_events")
 }

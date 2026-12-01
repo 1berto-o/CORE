@@ -99,6 +99,10 @@ pnpm docker:down
 
 Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual de `imagens/`.
 
+## CRM (Execução 07)
+
+Leads, pipelines, oportunidades, atividades, equipes, motivos de fechamento e relatórios integrados a parceiros comerciais e orçamentos. API em `docs/architecture/crm.md`; telas em `/crm/*` no console web.
+
 ## Logística e transporte (Execução 06)
 
 Transportadoras, frota, tabelas/cotações de frete, cargas (consolidação de shipments), viagens/rotas, rastreamento append-only, POD, ocorrências e logística reversa via StockLedger, com reconhecimento financeiro de frete (AP) idempotente. A interface web cobre os fluxos operacionais (criar/planejar/executar/encerrar), não apenas listagens. Detalhes, permissões e limitações (ex.: transporte de entrada de compras) em `docs/architecture/logistics.md`.

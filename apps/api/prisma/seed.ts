@@ -1060,6 +1060,54 @@ async function main() {
     });
   }
 
+  // --- CRM (Execução 07): default pipeline + close reasons ---
+  async function ensureCrmPipeline(organizationId: string, companyId: string) {
+    let pipeline = await prisma.crmSalesPipeline.findFirst({
+      where: { organizationId, code: 'DEFAULT' },
+    });
+    if (!pipeline) {
+      pipeline = await prisma.crmSalesPipeline.create({
+        data: {
+          organizationId,
+          companyId,
+          code: 'DEFAULT',
+          name: 'Pipeline padrão de vendas',
+          isDefault: true,
+          active: true,
+          stages: {
+            create: [
+              { code: 'PROSPECT', name: 'Prospecção', sequence: 10, winProbability: dec('10'), isInitial: true },
+              { code: 'QUALIFY', name: 'Qualificação', sequence: 20, winProbability: dec('25') },
+              { code: 'PROPOSAL', name: 'Proposta', sequence: 30, winProbability: dec('50') },
+              { code: 'NEGOTIATE', name: 'Negociação', sequence: 40, winProbability: dec('75') },
+              { code: 'WON', name: 'Ganho', sequence: 50, winProbability: dec('100'), isWon: true },
+              { code: 'LOST', name: 'Perdido', sequence: 60, winProbability: dec('0'), isLost: true },
+            ],
+          },
+        },
+      });
+    }
+    return pipeline;
+  }
+  for (const [org, company] of [
+    [orgA, companyA1],
+    [orgB, companyB1],
+  ] as const) {
+    await ensureCrmPipeline(org.id, company.id);
+    for (const [type, code, name] of [
+      ['WIN', 'PRICE', 'Melhor preço'],
+      ['WIN', 'RELATIONSHIP', 'Relacionamento'],
+      ['LOSS', 'PRICE', 'Preço alto'],
+      ['LOSS', 'TIMING', 'Timing inadequado'],
+    ] as const) {
+      await prisma.crmCloseReason.upsert({
+        where: { organizationId_type_code: { organizationId: org.id, type, code } },
+        update: { name },
+        create: { organizationId: org.id, type, code, name },
+      });
+    }
+  }
+
   console.log('Seed complete.');
   console.log('Demo credentials (development only):');
   console.log(`  admin@core.local / ${process.env.SEED_ADMIN_PASSWORD || 'CoreAdmin!2024'} (org admin ACME)`);

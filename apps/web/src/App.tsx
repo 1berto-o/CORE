@@ -72,6 +72,16 @@ import {
   ReverseLogisticsPage,
   TrackingPage,
 } from './pages/logistics/DeliveryPages';
+import { CrmDashboardPage } from './pages/crm/CrmDashboardPage';
+import { LeadsPage } from './pages/crm/LeadsPage';
+import { LeadDetailPage } from './pages/crm/LeadDetailPage';
+import { PipelineKanbanPage } from './pages/crm/PipelineKanbanPage';
+import { OpportunitiesPage } from './pages/crm/OpportunitiesPage';
+import { OpportunityDetailPage } from './pages/crm/OpportunityDetailPage';
+import { ActivitiesPage } from './pages/crm/ActivitiesPage';
+import { CrmTeamsPage } from './pages/crm/CrmTeamsPage';
+import { CloseReasonsPage } from './pages/crm/CloseReasonsPage';
+import { CrmReportsPage } from './pages/crm/CrmReportsPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -156,6 +166,16 @@ export function App() {
         <Route path="proofs-of-delivery" element={<PodsPage />} />
         <Route path="reverse-logistics" element={<ReverseLogisticsPage />} />
         <Route path="reverse-logistics/:id" element={<ReverseLogisticsDetailPage />} />
+        <Route path="crm" element={<CrmDashboardPage />} />
+        <Route path="crm/leads" element={<LeadsPage />} />
+        <Route path="crm/leads/:id" element={<LeadDetailPage />} />
+        <Route path="crm/pipeline" element={<PipelineKanbanPage />} />
+        <Route path="crm/opportunities" element={<OpportunitiesPage />} />
+        <Route path="crm/opportunities/:id" element={<OpportunityDetailPage />} />
+        <Route path="crm/activities" element={<ActivitiesPage />} />
+        <Route path="crm/teams" element={<CrmTeamsPage />} />
+        <Route path="crm/close-reasons" element={<CloseReasonsPage />} />
+        <Route path="crm/reports" element={<CrmReportsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
