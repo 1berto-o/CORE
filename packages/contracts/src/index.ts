@@ -207,6 +207,44 @@ export const PERMISSIONS = {
   CRM_TEAMS_MANAGE: 'crm.teams.manage',
   CRM_REASONS_MANAGE: 'crm.reasons.manage',
   CRM_REPORTS_READ: 'crm.reports.read',
+
+  // Projects (Execução 08)
+  PROJECTS_DASHBOARD_READ: 'projects.dashboard.read',
+  PROJECTS_PORTFOLIOS_READ: 'projects.portfolios.read',
+  PROJECTS_PORTFOLIOS_MANAGE: 'projects.portfolios.manage',
+  PROJECTS_PROJECTS_READ: 'projects.projects.read',
+  PROJECTS_PROJECTS_CREATE: 'projects.projects.create',
+  PROJECTS_PROJECTS_UPDATE: 'projects.projects.update',
+  PROJECTS_PROJECTS_TRANSITION: 'projects.projects.transition',
+  PROJECTS_WBS_MANAGE: 'projects.wbs.manage',
+  PROJECTS_TASKS_READ: 'projects.tasks.read',
+  PROJECTS_TASKS_MANAGE: 'projects.tasks.manage',
+  PROJECTS_RESOURCES_READ: 'projects.resources.read',
+  PROJECTS_RESOURCES_MANAGE: 'projects.resources.manage',
+  PROJECTS_TIMESHEETS_READ: 'projects.timesheets.read',
+  PROJECTS_TIMESHEETS_MANAGE: 'projects.timesheets.manage',
+  PROJECTS_TIMESHEETS_APPROVE: 'projects.timesheets.approve',
+  PROJECTS_BUDGETS_READ: 'projects.budgets.read',
+  PROJECTS_BUDGETS_MANAGE: 'projects.budgets.manage',
+  PROJECTS_RISKS_MANAGE: 'projects.risks.manage',
+  PROJECTS_CHANGES_MANAGE: 'projects.changes.manage',
+  PROJECTS_REPORTS_READ: 'projects.reports.read',
+
+  // Contracts (Execução 08)
+  CONTRACTS_DASHBOARD_READ: 'contracts.dashboard.read',
+  CONTRACTS_CONTRACTS_READ: 'contracts.contracts.read',
+  CONTRACTS_CONTRACTS_CREATE: 'contracts.contracts.create',
+  CONTRACTS_CONTRACTS_UPDATE: 'contracts.contracts.update',
+  CONTRACTS_CONTRACTS_TRANSITION: 'contracts.contracts.transition',
+  CONTRACTS_OBLIGATIONS_READ: 'contracts.obligations.read',
+  CONTRACTS_OBLIGATIONS_MANAGE: 'contracts.obligations.manage',
+  CONTRACTS_DOCUMENTS_READ: 'contracts.documents.read',
+  CONTRACTS_DOCUMENTS_MANAGE: 'contracts.documents.manage',
+  CONTRACTS_AMENDMENTS_READ: 'contracts.amendments.read',
+  CONTRACTS_AMENDMENTS_MANAGE: 'contracts.amendments.manage',
+  CONTRACTS_AMENDMENTS_APPROVE: 'contracts.amendments.approve',
+  CONTRACTS_APPROVALS_MANAGE: 'contracts.approvals.manage',
+  CONTRACTS_REPORTS_READ: 'contracts.reports.read',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -290,6 +328,19 @@ export const EVENT_TYPES = {
   CRM_OPPORTUNITY_LOST: 'crm.opportunity_lost',
   CRM_ACTIVITY_COMPLETED: 'crm.activity_completed',
   CRM_OPPORTUNITY_CONVERTED_TO_SALE: 'crm.opportunity_converted_to_sale',
+  PROJECTS_PROJECT_CREATED: 'projects.project_created',
+  PROJECTS_PROJECT_STARTED: 'projects.project_started',
+  PROJECTS_PROJECT_COMPLETED: 'projects.project_completed',
+  PROJECTS_TASK_COMPLETED: 'projects.task_completed',
+  PROJECTS_MILESTONE_REACHED: 'projects.milestone_reached',
+  PROJECTS_BUDGET_REVISED: 'projects.budget_revised',
+  PROJECTS_TIMESHEET_APPROVED: 'projects.timesheet_approved',
+  CONTRACTS_CONTRACT_APPROVED: 'contracts.contract_approved',
+  CONTRACTS_CONTRACT_ACTIVATED: 'contracts.contract_activated',
+  CONTRACTS_CONTRACT_EXPIRING: 'contracts.contract_expiring',
+  CONTRACTS_OBLIGATION_OVERDUE: 'contracts.obligation_overdue',
+  CONTRACTS_AMENDMENT_APPROVED: 'contracts.amendment_approved',
+  CONTRACTS_CONTRACT_RENEWED: 'contracts.contract_renewed',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -305,6 +356,8 @@ export const QUEUE_NAMES = {
   PRODUCTION: 'production',
   LOGISTICS: 'logistics',
   CRM: 'crm',
+  PROJECTS: 'projects',
+  CONTRACTS: 'contracts',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -545,6 +598,79 @@ export const ACTIVITY_TRANSITIONS: Record<ActivityStatusCode, ActivityStatusCode
   DONE: [],
   CANCELLED: [],
 };
+
+export const PROJECT_STATUSES = [
+  'DRAFT',
+  'PLANNING',
+  'APPROVED',
+  'IN_PROGRESS',
+  'ON_HOLD',
+  'COMPLETED',
+  'CANCELLED',
+] as const;
+export type ProjectStatusCode = (typeof PROJECT_STATUSES)[number];
+export const PROJECT_TRANSITIONS: Record<ProjectStatusCode, ProjectStatusCode[]> = {
+  DRAFT: ['PLANNING', 'CANCELLED'],
+  PLANNING: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['IN_PROGRESS', 'CANCELLED'],
+  IN_PROGRESS: ['ON_HOLD', 'COMPLETED', 'CANCELLED'],
+  ON_HOLD: ['IN_PROGRESS', 'CANCELLED'],
+  COMPLETED: [],
+  CANCELLED: [],
+};
+
+export const PROJECT_TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'BLOCKED', 'DONE', 'CANCELLED'] as const;
+export type ProjectTaskStatusCode = (typeof PROJECT_TASK_STATUSES)[number];
+export const PROJECT_TASK_TRANSITIONS: Record<ProjectTaskStatusCode, ProjectTaskStatusCode[]> = {
+  TODO: ['IN_PROGRESS', 'BLOCKED', 'CANCELLED'],
+  IN_PROGRESS: ['BLOCKED', 'DONE', 'CANCELLED'],
+  BLOCKED: ['TODO', 'IN_PROGRESS', 'CANCELLED'],
+  DONE: [],
+  CANCELLED: [],
+};
+
+export const TIMESHEET_STATUSES = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED'] as const;
+export type TimesheetStatusCode = (typeof TIMESHEET_STATUSES)[number];
+export const TIMESHEET_TRANSITIONS: Record<TimesheetStatusCode, TimesheetStatusCode[]> = {
+  DRAFT: ['SUBMITTED'],
+  SUBMITTED: ['APPROVED', 'REJECTED'],
+  APPROVED: [],
+  REJECTED: ['DRAFT'],
+};
+
+export const CONTRACT_STATUSES = [
+  'DRAFT',
+  'IN_REVIEW',
+  'APPROVED',
+  'ACTIVE',
+  'SUSPENDED',
+  'EXPIRED',
+  'TERMINATED',
+  'CANCELLED',
+  'RENEWED',
+] as const;
+export type ContractStatusCode = (typeof CONTRACT_STATUSES)[number];
+export const CONTRACT_TRANSITIONS: Record<ContractStatusCode, ContractStatusCode[]> = {
+  DRAFT: ['IN_REVIEW', 'CANCELLED'],
+  IN_REVIEW: ['APPROVED', 'DRAFT', 'CANCELLED'],
+  APPROVED: ['ACTIVE', 'CANCELLED'],
+  ACTIVE: ['SUSPENDED', 'EXPIRED', 'TERMINATED', 'RENEWED'],
+  SUSPENDED: ['ACTIVE', 'TERMINATED', 'CANCELLED'],
+  EXPIRED: ['RENEWED', 'TERMINATED'],
+  TERMINATED: [],
+  CANCELLED: [],
+  RENEWED: [],
+};
+
+export const CONTRACT_OBLIGATION_STATUSES = [
+  'PENDING',
+  'IN_PROGRESS',
+  'FULFILLED',
+  'OVERDUE',
+  'WAIVED',
+  'BREACHED',
+] as const;
+export type ContractObligationStatusCode = (typeof CONTRACT_OBLIGATION_STATUSES)[number];
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

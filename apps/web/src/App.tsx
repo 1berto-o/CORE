@@ -83,6 +83,21 @@ import { CrmTeamsPage } from './pages/crm/CrmTeamsPage';
 import { CloseReasonsPage } from './pages/crm/CloseReasonsPage';
 import { CrmReportsPage } from './pages/crm/CrmReportsPage';
 
+import { ProjectsDashboardPage } from './pages/projects/ProjectsDashboardPage';
+import { PortfoliosPage } from './pages/projects/PortfoliosPage';
+import { ProgramsPage } from './pages/projects/ProgramsPage';
+import { ProjectsListPage } from './pages/projects/ProjectsListPage';
+import { ProjectDetailPage } from './pages/projects/ProjectDetailPage';
+import { ProjectTasksPage } from './pages/projects/ProjectTasksPage';
+import { ProjectSchedulePage } from './pages/projects/ProjectSchedulePage';
+import { ProjectTimesheetsPage } from './pages/projects/ProjectTimesheetsPage';
+import { ProjectReportsPage } from './pages/projects/ProjectReportsPage';
+import { ContractsDashboardPage } from './pages/contracts/ContractsDashboardPage';
+import { ContractsListPage } from './pages/contracts/ContractsListPage';
+import { ContractDetailPage } from './pages/contracts/ContractDetailPage';
+import { ContractObligationsPage } from './pages/contracts/ContractObligationsPage';
+import { ContractsReportsPage } from './pages/contracts/ContractsReportsPage';
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
   if (loading) {
@@ -176,6 +191,20 @@ export function App() {
         <Route path="crm/teams" element={<CrmTeamsPage />} />
         <Route path="crm/close-reasons" element={<CloseReasonsPage />} />
         <Route path="crm/reports" element={<CrmReportsPage />} />
+        <Route path="projects" element={<ProjectsDashboardPage />} />
+        <Route path="projects/portfolios" element={<PortfoliosPage />} />
+        <Route path="projects/programs" element={<ProgramsPage />} />
+        <Route path="projects/list" element={<ProjectsListPage />} />
+        <Route path="projects/tasks" element={<ProjectTasksPage />} />
+        <Route path="projects/timesheets" element={<ProjectTimesheetsPage />} />
+        <Route path="projects/reports" element={<ProjectReportsPage />} />
+        <Route path="projects/:id/schedule" element={<ProjectSchedulePage />} />
+        <Route path="projects/:id" element={<ProjectDetailPage />} />
+        <Route path="contracts" element={<ContractsDashboardPage />} />
+        <Route path="contracts/list" element={<ContractsListPage />} />
+        <Route path="contracts/obligations" element={<ContractObligationsPage />} />
+        <Route path="contracts/reports" element={<ContractsReportsPage />} />
+        <Route path="contracts/:id" element={<ContractDetailPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

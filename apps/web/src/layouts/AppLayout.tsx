@@ -38,6 +38,13 @@ import {
   UsersRound,
   BarChart3,
   ListOrdered,
+  FolderKanban,
+  Briefcase,
+  Layers,
+  ListChecks,
+  Clock,
+  FileSignature,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -49,6 +56,8 @@ type NavItem = {
   label: string;
   icon: typeof LayoutDashboard;
   perm: string | string[];
+  /** Match the route exactly (avoids highlighting a dashboard for nested routes). */
+  end?: boolean;
 };
 
 type NavSection = {
@@ -171,6 +180,27 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/crm/reports', label: 'Relatórios CRM', icon: BarChart3, perm: 'crm.reports.read' },
     ],
   },
+  {
+    title: 'Projetos',
+    items: [
+      { to: '/projects', label: 'Dashboard projetos', icon: FolderKanban, perm: 'projects.dashboard.read', end: true },
+      { to: '/projects/portfolios', label: 'Portfólios', icon: Briefcase, perm: 'projects.portfolios.read' },
+      { to: '/projects/programs', label: 'Programas', icon: Layers, perm: 'projects.portfolios.read' },
+      { to: '/projects/list', label: 'Projetos', icon: ListTree, perm: 'projects.projects.read' },
+      { to: '/projects/tasks', label: 'Tarefas', icon: ListChecks, perm: 'projects.tasks.read' },
+      { to: '/projects/timesheets', label: 'Apontamentos', icon: Clock, perm: 'projects.timesheets.read' },
+      { to: '/projects/reports', label: 'Relatórios projetos', icon: BarChart3, perm: 'projects.reports.read' },
+    ],
+  },
+  {
+    title: 'Contratos',
+    items: [
+      { to: '/contracts', label: 'Dashboard contratos', icon: FileSignature, perm: 'contracts.dashboard.read', end: true },
+      { to: '/contracts/list', label: 'Contratos', icon: FileText, perm: 'contracts.contracts.read' },
+      { to: '/contracts/obligations', label: 'Obrigações', icon: ClipboardCheck, perm: 'contracts.obligations.read' },
+      { to: '/contracts/reports', label: 'Relatórios contratos', icon: BarChart3, perm: 'contracts.reports.read' },
+    ],
+  },
 ];
 
 const SIDEBAR_KEY = 'core.sidebar.collapsed';
@@ -239,7 +269,7 @@ export function AppLayout() {
               <NavLink
                 key={item.to}
                 to={item.to}
-                end={item.to === '/'}
+                end={item.end ?? item.to === '/'}
                 title={collapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   clsx(

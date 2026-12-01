@@ -17,7 +17,7 @@ docker compose up -d postgres redis minio
 pnpm install
 pnpm --filter @core/contracts build
 pnpm db:generate
-pnpm --filter @core/api exec prisma migrate deploy
+pnpm db:migrate:deploy
 pnpm db:seed
 
 pnpm --filter @core/api start   # ou: pnpm --filter @core/api dev
@@ -26,6 +26,17 @@ pnpm --filter @core/web dev
 ```
 
 Acesse http://localhost:5173 com `admin@core.local` / `CoreAdmin!2024`.
+
+### Seed e migrations no Docker
+
+A imagem da API sobe com `prisma:migrate:deploy` + `prisma:seed` (idempotente) antes do processo Nest.
+Para reexecutar o seed em um container já em execução:
+
+```bash
+docker compose exec api pnpm --filter @core/api prisma:seed
+```
+
+Não use `pnpm exec prisma db seed` dentro do container: o comando suportado é o script `prisma:seed` (tsx), alinhado ao `package.json` e ao CMD da imagem. Migrations e seed permanecem separados (`migrate deploy` ≠ seed).
 
 ## Testes
 

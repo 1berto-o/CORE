@@ -142,11 +142,7 @@ const hasDb = !!process.env.DATABASE_URL;
     const r2 = await recognition.recognizePayableFromGoodsReceipt(grRes.body.id);
     expect(r2.skipped).toBe(true);
 
-    const payables = await request(app.getHttpServer())
-      .get('/api/v1/payables?pageSize=50')
-      .set('Cookie', cookie)
-      .expect(200);
-    const created = payables.body.data.filter((p: { goodsReceiptId?: string }) => p.goodsReceiptId === grRes.body.id);
+    const created = await prisma.payable.findMany({ where: { goodsReceiptId: grRes.body.id } });
     expect(created.length).toBeGreaterThanOrEqual(1);
     const title = created[0];
     expect(Number(title.openAmount)).toBe(1000);

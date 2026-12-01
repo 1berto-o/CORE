@@ -99,6 +99,10 @@ pnpm docker:down
 
 Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual de `imagens/`.
 
+## Projetos e Contratos (Execução 08)
+
+Gestão de projetos (portfólio, WBS, tarefas/dependências, cronograma, recursos, timesheets, orçamento, riscos/mudanças) e gestão de contratos (partes via BusinessPartner, obrigações, documentos MinIO, aditivos, renovação, previsão financeira sem postar ledger). Módulos Nest independentes ligados por `ProjectContractLink`. Docs: `docs/architecture/projects.md`, `docs/architecture/contracts.md`, ADR 026. Telas em `/projects/*` e `/contracts/*`.
+
 ## CRM (Execução 07)
 
 Leads, pipelines, oportunidades, atividades, equipes, motivos de fechamento e relatórios integrados a parceiros comerciais e orçamentos. API em `docs/architecture/crm.md`; telas em `/crm/*` no console web.
