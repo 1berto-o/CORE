@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDateTime, FormModal, Pagination } from '../../components/module-ui';
 import { WorkflowStatusPill } from './workflow-ui';
 import type { WorkflowDefinitionItem, WorkflowInstanceItem } from './workflow-types';
@@ -85,23 +86,25 @@ export function WorkflowInstancesPage() {
             setSearch(e.target.value);
           }}
         />
-        <select
-          className="input max-w-[13rem]"
-          value={status}
-          onChange={(e) => {
-            setPage(1);
-            setStatus(e.target.value);
-          }}
-          aria-label="Filtrar estado"
-        >
-          <option value="">Todos os estados</option>
-          <option value="RUNNING">Em execução</option>
-          <option value="WAITING">Aguardando</option>
-          <option value="COMPLETED">Concluído</option>
-          <option value="SUSPENDED">Suspenso</option>
-          <option value="FAILED">Falha</option>
-          <option value="CANCELLED">Cancelado</option>
-        </select>
+        <div className="w-[13rem]">
+          <Select
+            ariaLabel="Filtrar estado"
+            value={status}
+            onChange={(val) => {
+              setPage(1);
+              setStatus(val);
+            }}
+            options={[
+              { value: '', label: 'Todos os estados' },
+              { value: 'RUNNING', label: 'Em execução' },
+              { value: 'WAITING', label: 'Aguardando' },
+              { value: 'COMPLETED', label: 'Concluído' },
+              { value: 'SUSPENDED', label: 'Suspenso' },
+              { value: 'FAILED', label: 'Falha' },
+              { value: 'CANCELLED', label: 'Cancelado' },
+            ]}
+          />
+        </div>
       </div>
 
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : errMsg} />

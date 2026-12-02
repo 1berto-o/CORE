@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type User = { id: string; name: string; email: string; status: string; lastLoginAt?: string };
 type Role = { id: string; name: string; code: string };
@@ -22,7 +23,7 @@ export function UsersPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const { register, handleSubmit, reset } = useForm<Form>();
+  const { register, control, handleSubmit, reset } = useForm<Form>();
 
   const users = useQuery({
     queryKey: ['users', search, page],
@@ -162,14 +163,17 @@ export function UsersPage() {
           </div>
           <div>
             <label className="label" htmlFor="user-roleId">Papel inicial</label>
-            <select id="user-roleId" className="input" {...register('roleId')}>
-              <option value="">Nenhum</option>
-              {(roles.data?.data || []).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="user-roleId"
+              control={control}
+              name="roleId"
+              ariaLabel="Papel inicial"
+              loading={roles.isLoading}
+              options={[
+                { value: '', label: 'Nenhum' },
+                ...(roles.data?.data || []).map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
           </div>
           <button className="btn-primary w-full" disabled={create.isPending} type="submit">
             {create.isPending ? 'Salvando...' : 'Salvar'}

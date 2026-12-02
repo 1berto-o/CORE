@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 import { CrmTimelinePanel } from './CrmTimelinePanel';
 import type { CrmActivity, CrmCloseReason, CrmOpportunity, CrmPipeline, Paginated } from './crm-types';
 
@@ -262,14 +263,18 @@ export function OpportunityDetailPage() {
             <label className="label" htmlFor="mv-stage">
               Estágio
             </label>
-            <select id="mv-stage" className="input" {...moveForm.register('stageId', { required: true })}>
-              <option value="">Selecione</option>
-              {stages.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="mv-stage"
+              control={moveForm.control}
+              name="stageId"
+              rules={{ required: true }}
+              ariaLabel="Estágio"
+              loading={pipelinesQ.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...stages.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="mv-note">
@@ -295,14 +300,17 @@ export function OpportunityDetailPage() {
             <label className="label" htmlFor="win-reason">
               Motivo de ganho
             </label>
-            <select id="win-reason" className="input" {...winForm.register('winReasonId')}>
-              <option value="">Opcional</option>
-              {winReasons.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="win-reason"
+              control={winForm.control}
+              name="winReasonId"
+              ariaLabel="Motivo de ganho"
+              loading={reasonsQ.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...winReasons.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
           </div>
           <button className="btn-primary" type="submit" disabled={win.isPending}>
             Confirmar ganho
@@ -322,14 +330,17 @@ export function OpportunityDetailPage() {
             <label className="label" htmlFor="loss-reason">
               Motivo de perda
             </label>
-            <select id="loss-reason" className="input" {...loseForm.register('lossReasonId')}>
-              <option value="">Opcional</option>
-              {lossReasons.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="loss-reason"
+              control={loseForm.control}
+              name="lossReasonId"
+              ariaLabel="Motivo de perda"
+              loading={reasonsQ.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...lossReasons.map((r) => ({ value: r.id, label: r.name })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="loss-notes">
@@ -355,27 +366,33 @@ export function OpportunityDetailPage() {
             <label className="label" htmlFor="qt-pl">
               Tabela de preço
             </label>
-            <select id="qt-pl" className="input" {...quoteForm.register('priceListId')}>
-              <option value="">Opcional</option>
-              {(priceListsQ.data?.data || []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="qt-pl"
+              control={quoteForm.control}
+              name="priceListId"
+              ariaLabel="Tabela de preço"
+              loading={priceListsQ.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(priceListsQ.data?.data || []).map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="qt-pt">
               Condição de pagamento
             </label>
-            <select id="qt-pt" className="input" {...quoteForm.register('paymentTermId')}>
-              <option value="">Opcional</option>
-              {(paymentTermsQ.data?.data || []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="qt-pt"
+              control={quoteForm.control}
+              name="paymentTermId"
+              ariaLabel="Condição de pagamento"
+              loading={paymentTermsQ.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(paymentTermsQ.data?.data || []).map((p) => ({ value: p.id, label: p.name })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="qt-notes">

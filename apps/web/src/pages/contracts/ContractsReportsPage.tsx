@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { InlineEmpty, Section, StatusPill, fmtMoney, statusLabel } from '../../components/module-ui';
 import { CONTRACT_TYPE_LABELS, typeOptions, type ContractType, type ContractsReportSummary } from './contract-types';
 
@@ -43,14 +44,16 @@ export function ContractsReportsPage() {
         <label className="label" htmlFor="cr-type">
           Tipo de contrato
         </label>
-        <select id="cr-type" className="input" value={contractType} onChange={(e) => setContractType(e.target.value)}>
-          <option value="">Todos</option>
-          {typeOptions().map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Select
+          id="cr-type"
+          ariaLabel="Tipo de contrato"
+          value={contractType}
+          onChange={setContractType}
+          options={[
+            { value: '', label: 'Todos' },
+            ...typeOptions().map((o) => ({ value: o.value, label: o.label })),
+          ]}
+        />
       </div>
 
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : null} />

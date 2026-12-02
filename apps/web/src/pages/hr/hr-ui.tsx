@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock } from '../../components/ui';
+import { Select } from '../../components/Select';
 import type { FieldDef } from '../../components/module-ui';
 import { ALL_STATUS_LABELS, type Paginated } from './hr-types';
 
@@ -88,14 +89,13 @@ export function FilterSelect({
       <label className="label" htmlFor={id}>
         {label}
       </label>
-      <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{allLabel}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={id}
+        ariaLabel={label}
+        value={value}
+        onChange={onChange}
+        options={[{ value: '', label: allLabel }, ...options]}
+      />
     </div>
   );
 }

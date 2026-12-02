@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type Req = { id: string; number: string; status: string; priority: string; justification?: string };
 type Item = { id: string; code: string; name: string };
@@ -14,7 +15,7 @@ export function PurchaseRequestsPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string|null>(null);
-  const { register, handleSubmit, reset } = useForm<Form>({ defaultValues: { quantity: 1 } });
+  const { register, control, handleSubmit, reset } = useForm<Form>({ defaultValues: { quantity: 1 } });
   const list = useQuery({ queryKey: ['pr'], queryFn: () => api<Req[]>('/purchase-requests') });
   const products = useQuery({ queryKey: ['products'], queryFn: () => api<{ data: Item[] }>('/products?pageSize=100'), enabled: open });
   const create = useMutation({
@@ -43,7 +44,7 @@ export function PurchaseRequestsPage() {
       <Modal open={open} title="Nova solicitação" onClose={() => setOpen(false)}>
         <ErrorBanner message={error} />
         <form className="space-y-3" onSubmit={handleSubmit((v) => { setError(null); create.mutate(v); })}>
-          <div><label className="label">Produto</label><select className="input" {...register('catalogItemId', { required: true })}><option value="">Selecione</option>{(products.data?.data||[]).map(i => <option key={i.id} value={i.id}>{i.code}</option>)}</select></div>
+          <div><label className="label">Produto</label><FormSelect control={control} name="catalogItemId" rules={{ required: true }} ariaLabel="Produto" loading={products.isLoading} options={[{ value: '', label: 'Selecione' }, ...(products.data?.data || []).map((i) => ({ value: i.id, label: i.code }))]} /></div>
           <div><label className="label">Quantidade</label><input className="input" type="number" step="0.0001" {...register('quantity', { valueAsNumber: true })} /></div>
           <div><label className="label">Justificativa</label><input className="input" {...register('justification')} /></div>
           <button className="btn-primary w-full" type="submit">Criar</button>

@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import {
   FormModal,
   Pagination,
@@ -153,38 +154,48 @@ export function ContractsListPage() {
           <label className="label" htmlFor="ct-f-status">
             Status
           </label>
-          <select id="ct-f-status" className="input" value={status} onChange={(e) => setFilter('status', e.target.value)}>
-            <option value="">Todos</option>
-            {CONTRACT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="ct-f-status"
+            ariaLabel="Status"
+            value={status}
+            onChange={(v) => setFilter('status', v)}
+            options={[
+              { value: '', label: 'Todos' },
+              ...CONTRACT_STATUSES.map((s) => ({ value: s, label: statusLabel(s) })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="ct-f-type">
             Tipo
           </label>
-          <select id="ct-f-type" className="input" value={contractType} onChange={(e) => setFilter('contractType', e.target.value)}>
-            <option value="">Todos</option>
-            {typeOptions().map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="ct-f-type"
+            ariaLabel="Tipo"
+            value={contractType}
+            onChange={(v) => setFilter('contractType', v)}
+            options={[
+              { value: '', label: 'Todos' },
+              ...typeOptions().map((o) => ({ value: o.value, label: o.label })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="ct-f-exp">
             Vencimento
           </label>
-          <select id="ct-f-exp" className="input" value={expiringInDays} onChange={(e) => setFilter('expiringInDays', e.target.value)}>
-            <option value="">Qualquer</option>
-            <option value="30">Ativos vencendo em 30 dias</option>
-            <option value="60">Ativos vencendo em 60 dias</option>
-            <option value="90">Ativos vencendo em 90 dias</option>
-          </select>
+          <Select
+            id="ct-f-exp"
+            ariaLabel="Vencimento"
+            value={expiringInDays}
+            onChange={(v) => setFilter('expiringInDays', v)}
+            options={[
+              { value: '', label: 'Qualquer' },
+              { value: '30', label: 'Ativos vencendo em 30 dias' },
+              { value: '60', label: 'Ativos vencendo em 60 dias' },
+              { value: '90', label: 'Ativos vencendo em 90 dias' },
+            ]}
+          />
         </div>
       </div>
 

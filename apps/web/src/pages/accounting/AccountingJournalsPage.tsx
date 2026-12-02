@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { StatusPill } from '../../components/module-ui';
 import {
   AccountingJournalItem,
@@ -152,17 +153,12 @@ export function AccountingJournalsPage() {
             </div>
             <div>
               <label className="label">Tipo</label>
-              <select
-                className="input"
+              <Select
+                ariaLabel="Tipo"
                 value={form.journalType}
-                onChange={(e) => setForm((f) => ({ ...f, journalType: e.target.value }))}
-              >
-                {JOURNAL_TYPES.map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setForm((f) => ({ ...f, journalType: val }))}
+                options={JOURNAL_TYPES.map(([k, v]) => ({ value: k, label: v }))}
+              />
             </div>
           </div>
           <div>

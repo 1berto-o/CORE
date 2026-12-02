@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 import { brl } from '../lib/money';
 
 type Account = {
@@ -112,11 +113,16 @@ export function FinanceAccountsPage() {
           </div>
           <div>
             <label className="label">Tipo</label>
-            <select className="input" value={type} onChange={(e) => setType(e.target.value as typeof type)}>
-              <option value="BANK">BANCO</option>
-              <option value="CASH">CAIXA</option>
-              <option value="WALLET">CARTEIRA</option>
-            </select>
+            <Select
+              ariaLabel="Tipo"
+              value={type}
+              onChange={(v) => setType(v as typeof type)}
+              options={[
+                { value: 'BANK', label: 'BANCO' },
+                { value: 'CASH', label: 'CAIXA' },
+                { value: 'WALLET', label: 'CARTEIRA' },
+              ]}
+            />
           </div>
           <div>
             <label className="label">Instituição</label>

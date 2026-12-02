@@ -1,3 +1,4 @@
+import { Select } from '../../components/Select';
 import type { CompanyOption } from './fiscal-types';
 
 export function FiscalCompanySelect({
@@ -11,17 +12,17 @@ export function FiscalCompanySelect({
 }) {
   if (companies.length === 0) return null;
   return (
-    <select
-      className="input w-auto min-w-[12rem] py-1.5 text-sm"
+    <Select
+      ariaLabel="Empresa fiscal"
+      className="w-56 sm:w-64"
+      size="sm"
+      searchable={companies.length > 6}
       value={companyId}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label="Empresa fiscal"
-    >
-      {companies.map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.tradeName || c.legalName}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={companies.map((c) => ({
+        value: c.id,
+        label: c.tradeName || c.legalName,
+      }))}
+    />
   );
 }

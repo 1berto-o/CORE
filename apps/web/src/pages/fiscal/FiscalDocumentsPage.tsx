@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtMoney } from '../../components/module-ui';
 import { FiscalCompanySelect } from './FiscalCompanySelect';
 import {
@@ -162,19 +163,27 @@ export function FiscalDocumentsPage() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select className="input w-48" value={directionFilter} onChange={(e) => setDirectionFilter(e.target.value)}>
-          <option value="">Entrada & Saída</option>
-          <option value="OUTBOUND">Saída</option>
-          <option value="INBOUND">Entrada</option>
-        </select>
-        <select className="input w-52" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">Todos os status</option>
-          {Object.entries(DOC_STATUS_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <Select
+          ariaLabel="Filtrar direção fiscal"
+          className="w-48"
+          value={directionFilter}
+          onChange={setDirectionFilter}
+          options={[
+            { value: '', label: 'Entrada & Saída' },
+            { value: 'OUTBOUND', label: 'Saída' },
+            { value: 'INBOUND', label: 'Entrada' },
+          ]}
+        />
+        <Select
+          ariaLabel="Filtrar status fiscal"
+          className="w-56"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: '', label: 'Todos os status' },
+            ...Object.entries(DOC_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v })),
+          ]}
+        />
       </div>
 
       {docsQ.isLoading ? (
@@ -239,34 +248,33 @@ export function FiscalDocumentsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Modelo</label>
-              <select className="input" value={docForm.model} onChange={(e) => setDocForm({ ...docForm, model: e.target.value })}>
-                {Object.entries(DOC_MODEL_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <Select
+                ariaLabel="Modelo"
+                value={docForm.model}
+                onChange={(val) => setDocForm({ ...docForm, model: val })}
+                options={Object.entries(DOC_MODEL_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+              />
             </div>
             <div>
               <label className="label">Direção</label>
-              <select
-                className="input"
+              <Select
+                ariaLabel="Direção"
                 value={docForm.direction}
-                onChange={(e) => setDocForm({ ...docForm, direction: e.target.value as 'INBOUND' | 'OUTBOUND' })}
-              >
-                <option value="OUTBOUND">Saída</option>
-                <option value="INBOUND">Entrada</option>
-              </select>
+                onChange={(val) => setDocForm({ ...docForm, direction: val as 'INBOUND' | 'OUTBOUND' })}
+                options={[
+                  { value: 'OUTBOUND', label: 'Saída' },
+                  { value: 'INBOUND', label: 'Entrada' },
+                ]}
+              />
             </div>
             <div>
               <label className="label">Operação</label>
-              <select className="input" value={docForm.operationType} onChange={(e) => setDocForm({ ...docForm, operationType: e.target.value })}>
-                {Object.entries(OPERATION_TYPE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <Select
+                ariaLabel="Operação"
+                value={docForm.operationType}
+                onChange={(val) => setDocForm({ ...docForm, operationType: val })}
+                options={Object.entries(OPERATION_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+              />
             </div>
             <div>
               <label className="label">UF Origem / Destino</label>
@@ -316,16 +324,17 @@ export function FiscalDocumentsPage() {
           <div className="space-y-3">
             <div>
               <label className="label">Tipo de Documento de Origem</label>
-              <select
-                className="input"
+              <Select
+                ariaLabel="Tipo de Documento de Origem"
                 value={sourceForm.sourceDocType}
-                onChange={(e) => setSourceForm({ ...sourceForm, sourceDocType: e.target.value })}
-              >
-                <option value="SALES_ORDER">Pedido de Venda (SALES_ORDER)</option>
-                <option value="SHIPMENT">Expedição (SHIPMENT)</option>
-                <option value="GOODS_RECEIPT">Recebimento de Compra (GOODS_RECEIPT)</option>
-                <option value="STOCK_TRANSFER">Transferência de Estoque (STOCK_TRANSFER)</option>
-              </select>
+                onChange={(val) => setSourceForm({ ...sourceForm, sourceDocType: val })}
+                options={[
+                  { value: 'SALES_ORDER', label: 'Pedido de Venda (SALES_ORDER)' },
+                  { value: 'SHIPMENT', label: 'Expedição (SHIPMENT)' },
+                  { value: 'GOODS_RECEIPT', label: 'Recebimento de Compra (GOODS_RECEIPT)' },
+                  { value: 'STOCK_TRANSFER', label: 'Transferência de Estoque (STOCK_TRANSFER)' },
+                ]}
+              />
             </div>
             <div>
               <label className="label">UUID do Documento de Origem</label>

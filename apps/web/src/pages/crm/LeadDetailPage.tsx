@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm, type Control } from 'react-hook-form';
 import { Link, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 import { CrmTimelinePanel } from './CrmTimelinePanel';
 import type { CrmLead } from './crm-types';
 
@@ -202,10 +203,16 @@ export function LeadDetailPage() {
             <label className="label" htmlFor="qf-res">
               Resultado
             </label>
-            <select id="qf-res" className="input" {...qualifyForm.register('result')}>
-              <option value="QUALIFIED">Qualificado</option>
-              <option value="UNQUALIFIED">Não qualificado</option>
-            </select>
+            <FormSelect
+              id="qf-res"
+              control={qualifyForm.control}
+              name="result"
+              ariaLabel="Resultado"
+              options={[
+                { value: 'QUALIFIED', label: 'Qualificado' },
+                { value: 'UNQUALIFIED', label: 'Não qualificado' },
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -277,7 +284,8 @@ export function LeadDetailPage() {
           <AssignUserSelect
             id="ld-assign-user"
             users={usersQ.data?.data || []}
-            field={assignForm.register('ownerUserId', { required: true })}
+            loading={usersQ.isLoading}
+            control={assignForm.control}
           />
           <button className="btn-primary" type="submit" disabled={assign.isPending}>
             Atribuir
@@ -300,14 +308,20 @@ export function LeadDetailPage() {
             <label className="label" htmlFor="ld-partner">
               Cliente existente (opcional)
             </label>
-            <select id="ld-partner" className="input" {...convertForm.register('partnerId')}>
-              <option value="">Criar novo a partir do lead</option>
-              {(customersQ.data?.data || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.tradeName || c.legalName}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="ld-partner"
+              control={convertForm.control}
+              name="partnerId"
+              ariaLabel="Cliente existente (opcional)"
+              loading={customersQ.isLoading}
+              options={[
+                { value: '', label: 'Criar novo a partir do lead' },
+                ...(customersQ.data?.data || []).map((c) => ({
+                  value: c.id,
+                  label: c.tradeName || c.legalName || c.id,
+                })),
+              ]}
+            />
           </div>
           <button className="btn-primary" type="submit" disabled={convert.isPending}>
             Converter
@@ -348,25 +362,31 @@ function Dt({ label, value }: { label: string; value?: React.ReactNode }) {
 function AssignUserSelect({
   id,
   users,
-  field,
+  loading,
+  control,
 }: {
   id: string;
   users: UserRow[];
-  field: UseFormRegisterReturn<'ownerUserId'>;
+  loading?: boolean;
+  control: Control<{ ownerUserId: string }>;
 }) {
   return (
     <div>
       <label className="label" htmlFor={id}>
         Usuário
       </label>
-      <select id={id} className="input" {...field}>
-        <option value="">Selecione</option>
-        {users.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.name || u.email}
-          </option>
-        ))}
-      </select>
+      <FormSelect
+        id={id}
+        control={control}
+        name="ownerUserId"
+        rules={{ required: true }}
+        ariaLabel="Usuário"
+        loading={loading}
+        options={[
+          { value: '', label: 'Selecione' },
+          ...users.map((u) => ({ value: u.id, label: u.name || u.email })),
+        ]}
+      />
     </div>
   );
 }

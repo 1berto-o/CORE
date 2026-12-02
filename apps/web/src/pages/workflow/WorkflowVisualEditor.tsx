@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { Select } from '../../components/Select';
 import type {
   WorkflowNodeItem,
   WorkflowNodeType,
@@ -262,7 +263,7 @@ export function WorkflowVisualEditor({
       </div>
 
       {readOnly ? (
-        <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+        <div className="rounded-lg border border-warn/35 bg-warn/10 px-4 py-2.5 text-xs text-warn">
           Versão publicada/arquivada é imutável. Para alterar o desenho do processo, crie uma nova versão em rascunho.
         </div>
       ) : null}
@@ -349,10 +350,10 @@ export function WorkflowVisualEditor({
                         width={88}
                         height={20}
                         rx={4}
-                        fill="#0f172a"
-                        stroke={selected ? '#38bdf8' : '#334155'}
+                        fill="var(--color-canvas-raised)"
+                        stroke={selected ? 'var(--color-accent)' : 'var(--color-line-strong)'}
                       />
-                      <text x={mx} y={my + 3} textAnchor="middle" fontSize={10} fill="#e2e8f0">
+                      <text x={mx} y={my + 3} textAnchor="middle" fontSize={10} fill="var(--color-ink)">
                         {(edge.label || (edge.isDefault ? 'Padrão' : edge.edgeKey)).slice(0, 14)}
                       </text>
                     </g>
@@ -469,13 +470,14 @@ export function WorkflowVisualEditor({
                 <>
                   <div>
                     <label className="label text-[11px]">Atribuição</label>
-                    <select
-                      className="input py-1.5 text-xs"
+                    <Select
+                      size="sm"
+                      ariaLabel="Atribuição"
                       disabled={readOnly}
                       value={selectedNode.configJson.assigneeType === 'INITIATOR' ? 'INITIATOR' : 'ROLE'}
-                      onChange={(e) => {
+                      onChange={(val) => {
                         const cfg = { ...selectedNode.configJson };
-                        if (e.target.value === 'INITIATOR') {
+                        if (val === 'INITIATOR') {
                           cfg.assigneeType = 'INITIATOR';
                           delete cfg.assigneeRoleCode;
                         } else {
@@ -484,10 +486,11 @@ export function WorkflowVisualEditor({
                         }
                         updateNode(selectedNode.nodeKey, { configJson: cfg });
                       }}
-                    >
-                      <option value="ROLE">Papel / Grupo</option>
-                      <option value="INITIATOR">Iniciador do processo</option>
-                    </select>
+                      options={[
+                        { value: 'ROLE', label: 'Papel / Grupo' },
+                        { value: 'INITIATOR', label: 'Iniciador do processo' },
+                      ]}
+                    />
                   </div>
                   {selectedNode.configJson.assigneeType !== 'INITIATOR' ? (
                     <div>
@@ -522,21 +525,23 @@ export function WorkflowVisualEditor({
                     </div>
                     <div>
                       <label className="label text-[11px]">Prioridade</label>
-                      <select
-                        className="input py-1.5 text-xs"
+                      <Select
+                        size="sm"
+                        ariaLabel="Prioridade"
                         disabled={readOnly}
                         value={String(selectedNode.configJson.priority || 'MEDIUM')}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           updateNode(selectedNode.nodeKey, {
-                            configJson: { ...selectedNode.configJson, priority: e.target.value },
+                            configJson: { ...selectedNode.configJson, priority: val },
                           })
                         }
-                      >
-                        <option value="LOW">Baixa</option>
-                        <option value="MEDIUM">Média</option>
-                        <option value="HIGH">Alta</option>
-                        <option value="CRITICAL">Crítica</option>
-                      </select>
+                        options={[
+                          { value: 'LOW', label: 'Baixa' },
+                          { value: 'MEDIUM', label: 'Média' },
+                          { value: 'HIGH', label: 'Alta' },
+                          { value: 'CRITICAL', label: 'Crítica' },
+                        ]}
+                      />
                     </div>
                   </div>
                 </>
@@ -580,23 +585,21 @@ export function WorkflowVisualEditor({
               {selectedNode.nodeType === 'SERVICE_TASK' ? (
                 <div>
                   <label className="label text-[11px]">Ação de integração permitida</label>
-                  <select
-                    className="input py-1.5 text-xs"
+                  <Select
+                    size="sm"
+                    ariaLabel="Ação de integração permitida"
                     disabled={readOnly}
                     value={String(selectedNode.configJson.actionKey || '')}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       updateNode(selectedNode.nodeKey, {
-                        configJson: { ...selectedNode.configJson, actionKey: e.target.value },
+                        configJson: { ...selectedNode.configJson, actionKey: val },
                       })
                     }
-                  >
-                    <option value="">Selecione...</option>
-                    {serviceActions.map((a) => (
-                      <option key={a.actionKey} value={a.actionKey}>
-                        [{a.module}] {a.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={[
+                      { value: '', label: 'Selecione...' },
+                      ...serviceActions.map((a) => ({ value: a.actionKey, label: `[${a.module}] ${a.label}` })),
+                    ]}
+                  />
                 </div>
               ) : null}
 
@@ -604,13 +607,14 @@ export function WorkflowVisualEditor({
                 <>
                   <div>
                     <label className="label text-[11px]">Destinatário</label>
-                    <select
-                      className="input py-1.5 text-xs"
+                    <Select
+                      size="sm"
+                      ariaLabel="Destinatário"
                       disabled={readOnly}
                       value={selectedNode.configJson.recipientType === 'INITIATOR' ? 'INITIATOR' : 'ROLE'}
-                      onChange={(e) => {
+                      onChange={(val) => {
                         const cfg = { ...selectedNode.configJson };
-                        if (e.target.value === 'INITIATOR') {
+                        if (val === 'INITIATOR') {
                           cfg.recipientType = 'INITIATOR';
                           delete cfg.recipientRoleCode;
                         } else {
@@ -619,10 +623,11 @@ export function WorkflowVisualEditor({
                         }
                         updateNode(selectedNode.nodeKey, { configJson: cfg });
                       }}
-                    >
-                      <option value="INITIATOR">Iniciador do processo</option>
-                      <option value="ROLE">Papel / Grupo</option>
-                    </select>
+                      options={[
+                        { value: 'INITIATOR', label: 'Iniciador do processo' },
+                        { value: 'ROLE', label: 'Papel / Grupo' },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="label text-[11px]">Título da notificação</label>

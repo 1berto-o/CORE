@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { InlineEmpty, Section, StatusPill, fmtMoney, fmtNumber } from '../../components/module-ui';
 import type { Portfolio, Program, ProjectsReportSummary } from './project-types';
 
@@ -60,35 +61,36 @@ export function ProjectReportsPage() {
           <label className="label" htmlFor="pr-pf">
             Portfólio
           </label>
-          <select
+          <Select
             id="pr-pf"
-            className="input"
+            ariaLabel="Portfólio"
             value={portfolioId}
-            onChange={(e) => {
-              setPortfolioId(e.target.value);
+            loading={portfoliosQ.isLoading}
+            onChange={(v) => {
+              setPortfolioId(v);
               setProgramId('');
             }}
-          >
-            <option value="">Todos</option>
-            {(portfoliosQ.data || []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} — {p.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Todos' },
+              ...(portfoliosQ.data || []).map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="pr-pg">
             Programa
           </label>
-          <select id="pr-pg" className="input" value={programId} onChange={(e) => setProgramId(e.target.value)}>
-            <option value="">Todos</option>
-            {(programsQ.data || []).map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} — {p.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="pr-pg"
+            ariaLabel="Programa"
+            value={programId}
+            loading={programsQ.isLoading}
+            onChange={setProgramId}
+            options={[
+              { value: '', label: 'Todos' },
+              ...(programsQ.data || []).map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+            ]}
+          />
         </div>
       </div>
 

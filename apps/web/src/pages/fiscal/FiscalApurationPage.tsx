@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtMoney, Section } from '../../components/module-ui';
 import { FiscalCompanySelect } from './FiscalCompanySelect';
 import {
@@ -577,22 +578,26 @@ export function FiscalApurationPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Tributo</label>
-              <select className="input" value={adjForm.taxType} onChange={(e) => setAdjForm({ ...adjForm, taxType: e.target.value })}>
-                {Object.entries(TAX_TYPE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <Select
+                ariaLabel="Tributo"
+                value={adjForm.taxType}
+                onChange={(val) => setAdjForm({ ...adjForm, taxType: val })}
+                options={Object.entries(TAX_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+              />
             </div>
             <div>
               <label className="label">Tipo de Ajuste</label>
-              <select className="input" value={adjForm.kind} onChange={(e) => setAdjForm({ ...adjForm, kind: e.target.value })}>
-                <option value="CREDIT_ADJUST">Ajuste a Crédito</option>
-                <option value="DEBIT_ADJUST">Ajuste a Débito</option>
-                <option value="CARRYOVER">Saldo Credor Transportado</option>
-                <option value="REVERSAL">Estorno</option>
-              </select>
+              <Select
+                ariaLabel="Tipo de Ajuste"
+                value={adjForm.kind}
+                onChange={(val) => setAdjForm({ ...adjForm, kind: val })}
+                options={[
+                  { value: 'CREDIT_ADJUST', label: 'Ajuste a Crédito' },
+                  { value: 'DEBIT_ADJUST', label: 'Ajuste a Débito' },
+                  { value: 'CARRYOVER', label: 'Saldo Credor Transportado' },
+                  { value: 'REVERSAL', label: 'Estorno' },
+                ]}
+              />
             </div>
             <div>
               <label className="label">Valor (R$)</label>
@@ -623,15 +628,14 @@ export function FiscalApurationPage() {
           <div className="space-y-3">
             <div>
               <label className="label">Tributo com Saldo Devedor</label>
-              <select className="input" value={oblForm.taxType} onChange={(e) => setOblForm({ ...oblForm, taxType: e.target.value })}>
-                {oblTarget.lines
+              <Select
+                ariaLabel="Tributo com Saldo Devedor"
+                value={oblForm.taxType}
+                onChange={(val) => setOblForm({ ...oblForm, taxType: val })}
+                options={oblTarget.lines
                   .filter((l) => Number(l.netPayableAmount) > 0)
-                  .map((l) => (
-                    <option key={l.id} value={l.taxType}>
-                      {l.taxType} — {fmtMoney(l.netPayableAmount)}
-                    </option>
-                  ))}
-              </select>
+                  .map((l) => ({ value: l.taxType, label: `${l.taxType} — ${fmtMoney(l.netPayableAmount)}` }))}
+              />
             </div>
             <div>
               <label className="label">Data de Vencimento</label>

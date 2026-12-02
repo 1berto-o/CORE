@@ -5,6 +5,8 @@ import { Navigate } from 'react-router-dom';
 import { useState } from 'react';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
+import { getBrandAssetSrc, useTheme } from '../lib/theme';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
 import { ErrorBanner } from '../components/ui';
 
 const schema = z.object({
@@ -16,6 +18,7 @@ type Form = z.infer<typeof schema>;
 
 export function LoginPage() {
   const { login, session, loading } = useAuth();
+  const { resolvedTheme } = useTheme();
   const [error, setError] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const {
@@ -39,7 +42,10 @@ export function LoginPage() {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas lg:flex-row">
+    <div className="relative flex min-h-screen flex-col bg-canvas lg:flex-row">
+      <div className="absolute right-4 top-4 z-20">
+        <ThemeSwitcher />
+      </div>
       <div className="relative flex min-h-[12rem] flex-1 items-center justify-center overflow-hidden border-b border-line bg-canvas-raised p-8 lg:min-h-screen lg:max-w-[52%] lg:border-b-0 lg:border-r">
         <div
           className="pointer-events-none absolute inset-0 opacity-40"
@@ -50,12 +56,12 @@ export function LoginPage() {
         />
         <div className="relative z-10 flex max-w-md flex-col items-center text-center lg:items-start lg:text-left">
           <img
-            src="/assets/brand/core-lockup-vertical.png"
+            src={getBrandAssetSrc('lockup-vertical', resolvedTheme)}
             alt="CORE ERP"
             className="mb-6 hidden h-auto max-h-[min(36vh,17rem)] w-auto max-w-[240px] object-contain object-center lg:block lg:object-left"
           />
           <img
-            src="/assets/brand/core-lockup-horizontal.png"
+            src={getBrandAssetSrc('lockup-horizontal', resolvedTheme)}
             alt="CORE ERP"
             className="mb-4 block h-auto max-h-16 w-auto max-w-[230px] object-contain lg:hidden"
           />

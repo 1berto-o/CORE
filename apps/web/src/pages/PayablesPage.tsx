@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { EmptyState, LoadingBlock, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 import { brl } from '../lib/money';
 
 type Payable = {
@@ -31,16 +32,17 @@ export function PayablesPage() {
   return (
     <div>
       <PageHeader title="Contas a pagar" description="Títulos de fornecedores e obrigações." />
-      <div className="mb-4">
+      <div className="mb-4 max-w-xs">
         <label className="label">Status</label>
-        <select className="input max-w-xs" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">Todos</option>
-          {STATUSES.filter(Boolean).map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+        <Select
+          ariaLabel="Filtrar status"
+          value={status}
+          onChange={setStatus}
+          options={[
+            { value: '', label: 'Todos' },
+            ...STATUSES.filter(Boolean).map((s) => ({ value: s, label: s })),
+          ]}
+        />
       </div>
       {isLoading ? <LoadingBlock /> : null}
       {!isLoading && !data?.data?.length ? <EmptyState title="Nenhum título a pagar" /> : null}

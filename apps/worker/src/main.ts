@@ -19,6 +19,11 @@ import {
   createFiscalWorker,
   recoverPendingFiscalIntegrations,
 } from './fiscal-worker';
+import {
+  createIntegrationsWorkers,
+  recoverPendingWebhookDeliveries,
+  shouldFanoutToIntegrations,
+} from './integrations-worker';
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
@@ -47,6 +52,8 @@ const financeQueue = new Queue(QUEUE_NAMES.FINANCE, { connection });
 const workflowQueue = new Queue(QUEUE_NAMES.WORKFLOW, { connection });
 const accountingQueue = new Queue(QUEUE_NAMES.ACCOUNTING, { connection });
 const fiscalQueue = new Queue(QUEUE_NAMES.FISCAL, { connection });
+const integrationsQueue = new Queue(QUEUE_NAMES.INTEGRATIONS, { connection });
+const webhooksQueue = new Queue(QUEUE_NAMES.WEBHOOKS, { connection });
 
 const FINANCE_SOURCE_EVENTS = new Set<string>([
   EVENT_TYPES.PURCHASING_PO_RECEIVED,
@@ -99,6 +106,13 @@ async function publishOutboxBatch() {
         await fiscalQueue.add(event.eventType, payloadData, {
           ...defaultJobOpts,
           jobId: `fiscal-evt__${event.id}`,
+        });
+      }
+
+      if (shouldFanoutToIntegrations(event.eventType, event.organizationId)) {
+        await integrationsQueue.add(event.eventType, payloadData, {
+          ...defaultJobOpts,
+          jobId: `int-fanout__${event.id}`,
         });
       }
 
@@ -227,6 +241,15 @@ function createWorkers() {
     logger,
   });
 
+  const { integrationsWorker, webhooksWorker } = createIntegrationsWorkers({
+    prisma,
+    connection,
+    integrationsQueue,
+    webhooksQueue,
+    defaultJobOpts,
+    logger,
+  });
+
   for (const w of [
     auditWorker,
     maintenanceWorker,
@@ -235,6 +258,8 @@ function createWorkers() {
     workflowWorker,
     accountingWorker,
     fiscalWorker,
+    integrationsWorker,
+    webhooksWorker,
   ]) {
     w.on('failed', (job, err) => {
       logger.error({ jobId: job?.id, err: err.message }, 'Job failed');
@@ -249,6 +274,8 @@ function createWorkers() {
     workflowWorker,
     accountingWorker,
     fiscalWorker,
+    integrationsWorker,
+    webhooksWorker,
   };
 }
 
@@ -305,6 +332,17 @@ async function main() {
     }).catch((err) => logger.error(err, 'Fiscal recovery sweep error'));
   }, 10_000);
 
+  setInterval(() => {
+    recoverPendingWebhookDeliveries({
+      prisma,
+      connection,
+      integrationsQueue,
+      webhooksQueue,
+      defaultJobOpts,
+      logger,
+    }).catch((err) => logger.error(err, 'Integrations webhook recovery sweep error'));
+  }, 10_000);
+
   await publishOutboxBatch();
   await recoverPendingTimersAndEscalations({
     prisma,
@@ -324,6 +362,14 @@ async function main() {
     prisma,
     connection,
     fiscalQueue,
+    defaultJobOpts,
+    logger,
+  });
+  await recoverPendingWebhookDeliveries({
+    prisma,
+    connection,
+    integrationsQueue,
+    webhooksQueue,
     defaultJobOpts,
     logger,
   });

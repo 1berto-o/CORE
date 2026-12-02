@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { Loader2, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
 
 export function PageHeader({
   title,
@@ -38,9 +39,9 @@ export function KpiCard({
   emphasis?: boolean;
 }) {
   return (
-    <div className={clsx('kpi-card', emphasis && 'border-accent/25 bg-accent/[0.06]')}>
+    <div className={clsx('kpi-card', emphasis && 'border-accent/35 bg-accent-soft/35')}>
       <div className="kpi-card-label">{label}</div>
-      <div className={clsx('kpi-card-value', emphasis && 'text-accent-strong')}>{value}</div>
+      <div className={clsx('kpi-card-value', emphasis && 'text-accent')}>{value}</div>
       {sub ? <p className="mt-1 text-xs text-ink-muted">{sub}</p> : null}
     </div>
   );
@@ -122,9 +123,12 @@ export function Modal({
   size?: 'md' | 'lg' | 'xl';
 }) {
   if (!open) return null;
-  const width = size === 'xl' ? 'max-w-3xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-[2px]">
+  const width = size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-lg';
+  const node = (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]"
+      style={{ backgroundColor: 'var(--color-backdrop)' }}
+    >
       <ModalBackdrop onClose={onClose} />
       <div
         className={clsx('card-panel relative z-10 w-full p-5 shadow-panel max-h-[90vh] overflow-y-auto', width)}
@@ -144,6 +148,7 @@ export function Modal({
       </div>
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node;
 }
 
 function ModalBackdrop({ onClose }: { onClose: () => void }) {

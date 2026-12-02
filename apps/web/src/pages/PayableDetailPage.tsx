@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 import { brl } from '../lib/money';
 
 type Account = { id: string; code: string; name: string; type: string; status: string };
@@ -195,14 +196,16 @@ export function PayableDetailPage() {
         <div className="space-y-3">
           <div>
             <label className="label">Conta financeira</label>
-            <select className="input" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">Selecione</option>
-              {(accounts.data || []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Conta financeira"
+              value={accountId}
+              onChange={setAccountId}
+              loading={accounts.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(accounts.data || []).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+              ]}
+            />
           </div>
           <div>
             <label className="label">Valor</label>

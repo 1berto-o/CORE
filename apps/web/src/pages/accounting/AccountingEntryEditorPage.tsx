@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtDateTime, fmtMoney, InfoCard, Section, StatusPill, todayIso, toDateInput } from '../../components/module-ui';
 import {
   AccountingAccountItem,
@@ -404,22 +405,20 @@ export function AccountingEntryEditorPage() {
         >
           <div className="card-panel grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <label className="label">Diário Contábil</label>
-              <select
-                className="input"
-                required
+              <label className="label" htmlFor="lct-journal">Diário Contábil</label>
+              <Select
+                id="lct-journal"
+                ariaLabel="Diário Contábil"
+                loading={journalsQ.isLoading}
                 value={journalId}
-                onChange={(e) => setJournalId(e.target.value)}
-              >
-                <option value="">Selecione...</option>
-                {(journalsQ.data || [])
-                  .filter((j) => j.status === 'ACTIVE')
-                  .map((j) => (
-                    <option key={j.id} value={j.id}>
-                      {j.code} — {j.name}
-                    </option>
-                  ))}
-              </select>
+                onChange={setJournalId}
+                options={[
+                  { value: '', label: 'Selecione...' },
+                  ...(journalsQ.data || [])
+                    .filter((j) => j.status === 'ACTIVE')
+                    .map((j) => ({ value: j.id, label: `${j.code} — ${j.name}` })),
+                ]}
+              />
             </div>
             <div>
               <label className="label">Data do Documento</label>
@@ -487,40 +486,40 @@ export function AccountingEntryEditorPage() {
                   {lines.map((line, idx) => (
                     <tr key={idx} className="border-b border-line/60">
                       <td className="px-3 py-2 text-xs text-ink-faint">{idx + 1}</td>
-                      <td className="px-3 py-2">
-                        <select
-                          className="input min-w-[16rem] py-1 text-xs"
-                          required
+                      <td className="min-w-[16rem] px-3 py-2">
+                        <Select
+                          size="sm"
+                          ariaLabel={`Conta analítica linha ${idx + 1}`}
+                          loading={accountsQ.isLoading}
                           value={line.accountId}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setLines((prev) =>
-                              prev.map((row, i) => (i === idx ? { ...row, accountId: e.target.value } : row)),
+                              prev.map((row, i) => (i === idx ? { ...row, accountId: val } : row)),
                             )
                           }
-                        >
-                          <option value="">Selecionar conta analítica...</option>
-                          {analyticalAccounts.map((a) => (
-                            <option key={a.id} value={a.id}>
-                              {a.code} — {a.name}
-                            </option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: '', label: 'Selecionar conta analítica...' },
+                            ...analyticalAccounts.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+                          ]}
+                        />
                       </td>
-                      <td className="px-3 py-2">
-                        <select
-                          className="input min-w-[7rem] py-1 text-xs"
+                      <td className="min-w-[7.5rem] px-3 py-2">
+                        <Select
+                          size="sm"
+                          ariaLabel={`Natureza linha ${idx + 1}`}
                           value={line.nature}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setLines((prev) =>
                               prev.map((row, i) =>
-                                i === idx ? { ...row, nature: e.target.value as 'DEBIT' | 'CREDIT' } : row,
+                                i === idx ? { ...row, nature: val as 'DEBIT' | 'CREDIT' } : row,
                               ),
                             )
                           }
-                        >
-                          <option value="DEBIT">Débito</option>
-                          <option value="CREDIT">Crédito</option>
-                        </select>
+                          options={[
+                            { value: 'DEBIT', label: 'Débito' },
+                            { value: 'CREDIT', label: 'Crédito' },
+                          ]}
+                        />
                       </td>
                       <td className="px-3 py-2">
                         <input
@@ -537,25 +536,26 @@ export function AccountingEntryEditorPage() {
                           }
                         />
                       </td>
-                      <td className="px-3 py-2">
-                        <select
-                          className="input min-w-[10rem] py-1 text-xs"
+                      <td className="min-w-[11rem] px-3 py-2">
+                        <Select
+                          size="sm"
+                          ariaLabel={`Centro de custo linha ${idx + 1}`}
                           value={line.costCenterId}
-                          onChange={(e) =>
+                          onChange={(val) =>
                             setLines((prev) =>
                               prev.map((row, i) =>
-                                i === idx ? { ...row, costCenterId: e.target.value } : row,
+                                i === idx ? { ...row, costCenterId: val } : row,
                               ),
                             )
                           }
-                        >
-                          <option value="">Opcional</option>
-                          {(costCentersQ.data || []).map((cc) => (
-                            <option key={cc.id} value={cc.id}>
-                              {cc.code} — {cc.name}
-                            </option>
-                          ))}
-                        </select>
+                          options={[
+                            { value: '', label: 'Opcional' },
+                            ...(costCentersQ.data || []).map((cc) => ({
+                              value: cc.id,
+                              label: `${cc.code} — ${cc.name}`,
+                            })),
+                          ]}
+                        />
                       </td>
                       <td className="px-3 py-2">
                         <input

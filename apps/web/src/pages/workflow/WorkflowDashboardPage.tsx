@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDateTime, Section } from '../../components/module-ui';
 import type { WorkflowDashboardData } from './workflow-types';
 
@@ -46,33 +47,39 @@ export function WorkflowDashboardPage() {
       />
 
       <div className="mb-5 flex flex-wrap gap-3">
-        <select
-          className="input max-w-[13rem] py-1.5 text-xs"
-          value={businessModule}
-          onChange={(e) => setBusinessModule(e.target.value)}
-          aria-label="Filtrar módulo"
-        >
-          <option value="">Todos os módulos</option>
-          <option value="PURCHASING">Compras</option>
-          <option value="FINANCE">Financeiro</option>
-          <option value="HR">RH</option>
-          <option value="CONTRACTS">Contratos</option>
-          <option value="PROJECTS">Projetos</option>
-        </select>
+        <div className="w-[13rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar módulo"
+            value={businessModule}
+            onChange={setBusinessModule}
+            options={[
+              { value: '', label: 'Todos os módulos' },
+              { value: 'PURCHASING', label: 'Compras' },
+              { value: 'FINANCE', label: 'Financeiro' },
+              { value: 'HR', label: 'RH' },
+              { value: 'CONTRACTS', label: 'Contratos' },
+              { value: 'PROJECTS', label: 'Projetos' },
+            ]}
+          />
+        </div>
 
-        <select
-          className="input max-w-[13rem] py-1.5 text-xs"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          aria-label="Filtrar estado"
-        >
-          <option value="">Todos os estados</option>
-          <option value="RUNNING">Em execução</option>
-          <option value="WAITING">Aguardando</option>
-          <option value="COMPLETED">Concluído</option>
-          <option value="SUSPENDED">Suspenso</option>
-          <option value="FAILED">Com falha</option>
-        </select>
+        <div className="w-[13rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar estado"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: '', label: 'Todos os estados' },
+              { value: 'RUNNING', label: 'Em execução' },
+              { value: 'WAITING', label: 'Aguardando' },
+              { value: 'COMPLETED', label: 'Concluído' },
+              { value: 'SUSPENDED', label: 'Suspenso' },
+              { value: 'FAILED', label: 'Com falha' },
+            ]}
+          />
+        </div>
       </div>
 
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : null} />

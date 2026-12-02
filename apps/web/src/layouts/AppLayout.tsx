@@ -63,10 +63,18 @@ import {
   BookOpen,
   FileSpreadsheet,
   ReceiptText,
+  Plug,
+  KeyRound,
+  Webhook,
+  Compass,
+  Blocks,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
+import { getBrandAssetSrc, useTheme } from '../lib/theme';
+import { ThemeSwitcher } from '../components/ThemeSwitcher';
+import { Select } from '../components/Select';
 import clsx from 'clsx';
 
 type NavItem = {
@@ -271,6 +279,16 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/fiscal/integrations', label: 'Integrações & Conferência', icon: Workflow, perm: ['fiscal.integrations.read', 'fiscal.reports.read'] },
     ],
   },
+  {
+    title: 'Integrações & API',
+    items: [
+      { to: '/integrations', label: 'Dashboard integrações', icon: Plug, perm: 'integrations.dashboard.read', end: true },
+      { to: '/integrations/apps', label: 'Apps & credenciais', icon: KeyRound, perm: 'integrations.apps.read' },
+      { to: '/integrations/webhooks', label: 'Webhooks & entregas', icon: Webhook, perm: 'integrations.webhooks.read' },
+      { to: '/integrations/catalog', label: 'Catálogo & logs API', icon: Compass, perm: ['integrations.catalog.read', 'integrations.logs.read'] },
+      { to: '/integrations/connectors', label: 'Conectores', icon: Blocks, perm: 'integrations.connectors.read' },
+    ],
+  },
 ];
 
 const SIDEBAR_KEY = 'core.sidebar.collapsed';
@@ -282,6 +300,7 @@ function itemVisible(item: NavItem, hasPermission: (p: string) => boolean) {
 
 export function AppLayout() {
   const { session, logout, switchContext, hasPermission } = useAuth();
+  const { resolvedTheme } = useTheme();
   const location = useLocation();
   const [companies, setCompanies] = useState<Array<{ id: string; tradeName?: string; legalName: string }>>([]);
   const [branches, setBranches] = useState<Array<{ id: string; name: string; companyId: string }>>([]);
@@ -376,7 +395,7 @@ export function AppLayout() {
         />
         {!collapsed ? (
           <img
-            src="/assets/brand/core-wordmark.png"
+            src={getBrandAssetSrc('wordmark', resolvedTheme)}
             alt="CORE"
             className="h-5 max-w-[5.5rem] object-contain object-left"
           />
@@ -425,7 +444,7 @@ export function AppLayout() {
               <div className="flex items-center gap-2.5">
                 <img src="/assets/brand/core-badge.png" alt="" className="h-8 w-8 shrink-0 object-contain" />
                 <img
-                  src="/assets/brand/core-wordmark.png"
+                  src={getBrandAssetSrc('wordmark', resolvedTheme)}
                   alt="CORE"
                   className="h-[18px] max-w-[5rem] object-contain object-left"
                 />
@@ -438,58 +457,47 @@ export function AppLayout() {
               <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
                 Contexto ativo
               </div>
-              <select
-                className="input py-1.5 text-xs"
+              <Select
+                size="sm"
+                ariaLabel="Organização (mobile)"
                 value={session.context.organizationId}
-                onChange={(e) => void switchContext({ organizationId: e.target.value })}
-                aria-label="Organização (mobile)"
-              >
-                {session.organizations.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => void switchContext({ organizationId: val })}
+                options={session.organizations.map((o) => ({ value: o.id, label: o.name }))}
+              />
               <div className="grid grid-cols-2 gap-2">
-                <select
-                  className="input py-1.5 text-xs"
+                <Select
+                  size="sm"
+                  ariaLabel="Empresa (mobile)"
                   value={session.context.companyId || ''}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     void switchContext({
                       organizationId: session.context.organizationId,
-                      companyId: e.target.value || undefined,
+                      companyId: val || undefined,
                     })
                   }
-                  aria-label="Empresa (mobile)"
-                >
-                  <option value="">Empresa</option>
-                  {companies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.tradeName || c.legalName}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="input py-1.5 text-xs"
+                  options={[
+                    { value: '', label: 'Empresa' },
+                    ...companies.map((c) => ({ value: c.id, label: c.tradeName || c.legalName })),
+                  ]}
+                />
+                <Select
+                  size="sm"
+                  ariaLabel="Filial (mobile)"
                   value={session.context.branchId || ''}
-                  onChange={(e) =>
+                  onChange={(val) =>
                     void switchContext({
                       organizationId: session.context.organizationId,
                       companyId: session.context.companyId || undefined,
-                      branchId: e.target.value || undefined,
+                      branchId: val || undefined,
                     })
                   }
-                  aria-label="Filial (mobile)"
-                >
-                  <option value="">Filial</option>
-                  {branches
-                    .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
-                    .map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                </select>
+                  options={[
+                    { value: '', label: 'Filial' },
+                    ...branches
+                      .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
+                      .map((b) => ({ value: b.id, label: b.name })),
+                  ]}
+                />
               </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{sidebarNav}</div>
@@ -523,57 +531,50 @@ export function AppLayout() {
           </div>
 
           <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
-            <select
-              className="header-select hidden max-w-[8.5rem] sm:inline-block xl:max-w-[10.5rem]"
+            <Select
+              size="sm"
+              ariaLabel="Organização"
+              className="hidden w-[8.5rem] sm:block xl:w-[10.5rem]"
               value={session.context.organizationId}
-              onChange={(e) => void switchContext({ organizationId: e.target.value })}
-              aria-label="Organização"
-            >
-              {session.organizations.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-            <select
-              className="header-select hidden max-w-[8.5rem] md:inline-block xl:max-w-[10.5rem]"
+              onChange={(val) => void switchContext({ organizationId: val })}
+              options={session.organizations.map((o) => ({ value: o.id, label: o.name }))}
+            />
+            <Select
+              size="sm"
+              ariaLabel="Empresa"
+              className="hidden w-[8.5rem] md:block xl:w-[10.5rem]"
               value={session.context.companyId || ''}
-              onChange={(e) =>
+              onChange={(val) =>
                 void switchContext({
                   organizationId: session.context.organizationId,
-                  companyId: e.target.value || undefined,
+                  companyId: val || undefined,
                 })
               }
-              aria-label="Empresa"
-            >
-              <option value="">Empresa</option>
-              {companies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.tradeName || c.legalName}
-                </option>
-              ))}
-            </select>
-            <select
-              className="header-select hidden max-w-[7.5rem] lg:inline-block xl:max-w-[9.5rem]"
+              options={[
+                { value: '', label: 'Empresa' },
+                ...companies.map((c) => ({ value: c.id, label: c.tradeName || c.legalName })),
+              ]}
+            />
+            <Select
+              size="sm"
+              ariaLabel="Filial"
+              className="hidden w-[7.5rem] lg:block xl:w-[9.5rem]"
               value={session.context.branchId || ''}
-              onChange={(e) =>
+              onChange={(val) =>
                 void switchContext({
                   organizationId: session.context.organizationId,
                   companyId: session.context.companyId || undefined,
-                  branchId: e.target.value || undefined,
+                  branchId: val || undefined,
                 })
               }
-              aria-label="Filial"
-            >
-              <option value="">Filial</option>
-              {branches
-                .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-            </select>
+              options={[
+                { value: '', label: 'Filial' },
+                ...branches
+                  .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
+                  .map((b) => ({ value: b.id, label: b.name })),
+              ]}
+            />
+            <ThemeSwitcher />
             <div className="hidden min-w-0 max-w-[11rem] items-center gap-2 rounded-md border border-line px-2.5 py-1 xl:flex">
               <div className="min-w-0 text-right">
                 <div className="truncate text-xs font-medium text-ink">{session.user.name}</div>

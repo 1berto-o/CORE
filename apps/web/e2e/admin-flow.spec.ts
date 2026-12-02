@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { countSelectOptions, pickSelect } from './select-helper';
 
 test.describe('CORE admin flows', () => {
   test('authenticate, dashboard, create company/branch/user with pagination & fixture isolation, audit', async ({
@@ -51,8 +52,10 @@ test.describe('CORE admin flows', () => {
       await page.getByRole('link', { name: 'Filiais' }).click();
       await page.getByRole('button', { name: 'Nova filial' }).click();
       await expect(page.getByRole('heading', { name: 'Cadastrar filial' })).toBeVisible();
-      await page.locator('#branch-companyId').selectOption(
-        createdCompanyId ? { value: createdCompanyId } : { index: 1 },
+      await pickSelect(
+        page,
+        page.locator('#branch-companyId'),
+        createdCompanyId ? `E2E ${suffix}` : { index: 1 },
       );
       await page.locator('#branch-code').fill(branchCode);
       await page.locator('#branch-name').fill(branchName);
@@ -74,8 +77,8 @@ test.describe('CORE admin flows', () => {
       await page.locator('#user-email').fill(userEmail);
       await page.locator('#user-password').fill('TempPass!2024');
       const roleSelect = page.locator('#user-roleId');
-      const optionCount = await roleSelect.locator('option').count();
-      if (optionCount > 1) await roleSelect.selectOption({ index: 1 });
+      const optionCount = await countSelectOptions(page, roleSelect);
+      if (optionCount > 1) await pickSelect(page, roleSelect, { index: 1 });
 
       const [userRes] = await Promise.all([
         page.waitForResponse((r) => r.url().includes('/api/v1/users') && r.request().method() === 'POST'),

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pickSelect } from './select-helper';
 
 async function login(page: Page) {
   await page.goto('/login');
@@ -41,10 +42,8 @@ test.describe('Accounting & General Ledger UI', () => {
     });
 
     const form = page.locator('form');
-    const journalSelect = form.locator('select').first();
-    await expect(journalSelect.locator('option', { hasText: /DIARIO/ })).toBeAttached({ timeout: 15_000 });
-    const diarioOpt = await journalSelect.locator('option', { hasText: /DIARIO/ }).first().getAttribute('value');
-    await journalSelect.selectOption(diarioOpt!);
+    const journalSelect = form.getByRole('combobox', { name: 'Diário Contábil' });
+    await pickSelect(page, journalSelect, /DIARIO/);
 
     const dateInputs = form.locator('input[type="date"]');
     await dateInputs.nth(0).fill('2026-12-02');
@@ -54,17 +53,12 @@ test.describe('Accounting & General Ledger UI', () => {
     await form.getByPlaceholder(/apropriação de despesa/i).fill(uniqueMemo);
 
     const rows = form.locator('tbody tr');
-    const debitAccSelect = rows.nth(0).locator('select').nth(0);
-    await expect(debitAccSelect.locator('option', { hasText: /4\.2\.02\.001/ })).toBeAttached({ timeout: 15_000 });
-    const expOpt = await debitAccSelect.locator('option', { hasText: /4\.2\.02\.001/ }).first().getAttribute('value');
-    await debitAccSelect.selectOption(expOpt!);
-    await rows.nth(0).locator('select').nth(1).selectOption('DEBIT');
+    await pickSelect(page, rows.nth(0).getByRole('combobox', { name: 'Conta analítica linha 1' }), /4\.2\.02\.001/);
+    await pickSelect(page, rows.nth(0).getByRole('combobox', { name: 'Natureza linha 1' }), /^Débito$/);
     await rows.nth(0).locator('input[type="number"]').fill('150.00');
 
-    const creditAccSelect = rows.nth(1).locator('select').nth(0);
-    const bankOpt = await creditAccSelect.locator('option', { hasText: /1\.1\.01\.002/ }).first().getAttribute('value');
-    await creditAccSelect.selectOption(bankOpt!);
-    await rows.nth(1).locator('select').nth(1).selectOption('CREDIT');
+    await pickSelect(page, rows.nth(1).getByRole('combobox', { name: 'Conta analítica linha 2' }), /1\.1\.01\.002/);
+    await pickSelect(page, rows.nth(1).getByRole('combobox', { name: 'Natureza linha 2' }), /^Crédito$/);
     await rows.nth(1).locator('input[type="number"]').fill('150.00');
 
     await expect(form.getByText(/diferença:/i)).toBeVisible();

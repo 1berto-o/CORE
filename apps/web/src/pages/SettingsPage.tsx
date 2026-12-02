@@ -2,7 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { ThemeMode, useTheme } from '../lib/theme';
+import { Select } from '../components/Select';
 import { ErrorBanner, LoadingBlock, PageHeader } from '../components/ui';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 type SettingsResponse = {
@@ -20,9 +23,19 @@ type Form = {
 
 export function SettingsPage() {
   const { hasPermission } = useAuth();
+  const { mode, setMode } = useTheme();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  const { register, handleSubmit, reset } = useForm<Form>();
+  const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const { register, handleSubmit, reset, watch, setValue } = useForm<Form>({
+    defaultValues: {
+      timezone: 'America/Sao_Paulo',
+      locale: 'pt-BR',
+      currency: 'BRL',
+      dateFormat: 'dd/MM/yyyy',
+      theme: mode,
+    },
+  });
 
   const { data, isLoading } = useQuery({
     queryKey: ['settings'],
@@ -36,10 +49,10 @@ export function SettingsPage() {
       timezone: String(localeSetting?.value?.timezone || data.defaults.timezone),
       locale: String(localeSetting?.value?.locale || data.defaults.locale),
       currency: String(localeSetting?.value?.currency || data.defaults.currency),
-      dateFormat: String(data.defaults.dateFormat),
-      theme: String(data.defaults.theme),
+      dateFormat: String(localeSetting?.value?.dateFormat || data.defaults.dateFormat),
+      theme: mode,
     });
-  }, [data, reset]);
+  }, [data, reset, mode]);
 
   const save = useMutation({
     mutationFn: (values: Form) =>
@@ -51,49 +64,89 @@ export function SettingsPage() {
           value: values,
         },
       }),
-    onSuccess: async () => {
+    onSuccess: async (_res, values) => {
+      if (values.theme === 'light' || values.theme === 'dark' || values.theme === 'system') {
+        setMode(values.theme as ThemeMode);
+      }
+      setSavedMsg('Configurações salvas e aplicadas.');
       await qc.invalidateQueries({ queryKey: ['settings'] });
     },
     onError: (e: Error) => setError(e.message),
   });
 
+  const currentTheme = watch('theme') || mode;
+
   return (
     <div>
       <PageHeader
+        eyebrow="Sistema"
         title="Configurações"
-        description="Preferências com escopo explícito (organização / empresa / usuário)."
+        description="Preferências regionais da organização e aparência local da interface."
       />
       {isLoading ? <LoadingBlock /> : null}
       <ErrorBanner message={error} />
+      {savedMsg ? (
+        <div className="mb-4 rounded-lg border border-success/30 bg-canvas-raised px-4 py-2.5 text-sm text-success">
+          {savedMsg}
+        </div>
+      ) : null}
       <form
         className="card-panel max-w-xl space-y-4 p-5"
         onSubmit={handleSubmit((values) => {
           setError(null);
+          setSavedMsg(null);
           save.mutate(values);
         })}
       >
         <div>
-          <label className="label">Timezone</label>
-          <input className="input" {...register('timezone')} disabled={!hasPermission('settings.manage')} />
+          <label className="label" htmlFor="st-timezone">Timezone</label>
+          <input id="st-timezone" className="input" {...register('timezone')} disabled={!hasPermission('settings.manage')} />
         </div>
         <div>
-          <label className="label">Locale</label>
-          <input className="input" {...register('locale')} disabled={!hasPermission('settings.manage')} />
+          <label className="label" htmlFor="st-locale">Locale</label>
+          <input id="st-locale" className="input" {...register('locale')} disabled={!hasPermission('settings.manage')} />
         </div>
         <div>
-          <label className="label">Moeda</label>
-          <input className="input" {...register('currency')} disabled={!hasPermission('settings.manage')} />
+          <label className="label" htmlFor="st-currency">Moeda</label>
+          <input id="st-currency" className="input" {...register('currency')} disabled={!hasPermission('settings.manage')} />
         </div>
         <div>
-          <label className="label">Formato de data</label>
-          <input className="input" {...register('dateFormat')} disabled={!hasPermission('settings.manage')} />
+          <label className="label" htmlFor="st-datefmt">Formato de data</label>
+          <input id="st-datefmt" className="input" {...register('dateFormat')} disabled={!hasPermission('settings.manage')} />
         </div>
         <div>
-          <label className="label">Tema de interface</label>
-          <select className="input" {...register('theme')} disabled={!hasPermission('settings.manage')}>
-            <option value="dark">Escuro</option>
-            <option value="light">Claro</option>
-          </select>
+          <label className="label" htmlFor="st-theme">Tema de interface (preferência do navegador)</label>
+          <Select
+            id="st-theme"
+            ariaLabel="Tema de interface"
+            value={currentTheme}
+            onChange={(val) => {
+              setValue('theme', val);
+              if (val === 'light' || val === 'dark' || val === 'system') {
+                setMode(val);
+              }
+            }}
+            options={[
+              {
+                value: 'system',
+                label: 'Sistema',
+                hint: 'Acompanha preferência Claro/Escuro do dispositivo',
+                icon: <Monitor size={15} />,
+              },
+              {
+                value: 'light',
+                label: 'Claro',
+                hint: 'Superfícies claras para ambientes iluminados',
+                icon: <Sun size={15} />,
+              },
+              {
+                value: 'dark',
+                label: 'Escuro',
+                hint: 'Superfícies escuras de baixo contraste visual',
+                icon: <Moon size={15} />,
+              },
+            ]}
+          />
         </div>
         {hasPermission('settings.manage') ? (
           <button className="btn-primary" disabled={save.isPending} type="submit">

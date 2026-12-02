@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 import { brl } from '../lib/money';
 
 type Account = { id: string; code: string; name: string };
@@ -112,25 +113,29 @@ export function FinanceTransfersPage() {
         <div className="space-y-3">
           <div>
             <label className="label">Conta origem</label>
-            <select className="input" value={fromId} onChange={(e) => setFromId(e.target.value)}>
-              <option value="">Selecione</option>
-              {(accounts.data || []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Conta origem"
+              value={fromId}
+              onChange={setFromId}
+              loading={accounts.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(accounts.data || []).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+              ]}
+            />
           </div>
           <div>
             <label className="label">Conta destino</label>
-            <select className="input" value={toId} onChange={(e) => setToId(e.target.value)}>
-              <option value="">Selecione</option>
-              {(accounts.data || []).map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Conta destino"
+              value={toId}
+              onChange={setToId}
+              loading={accounts.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(accounts.data || []).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+              ]}
+            />
           </div>
           <div>
             <label className="label">Valor</label>

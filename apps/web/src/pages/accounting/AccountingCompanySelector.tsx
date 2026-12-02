@@ -1,3 +1,4 @@
+import { Select } from '../../components/Select';
 import type { CompanyOption } from './accounting-types';
 
 export function CompanySelector({
@@ -11,17 +12,17 @@ export function CompanySelector({
 }) {
   if (companies.length <= 1) return null;
   return (
-    <select
-      className="input max-w-[16rem] py-1.5 text-xs"
+    <Select
+      ariaLabel="Selecionar empresa contábil"
+      className="w-56 sm:w-64"
+      size="sm"
+      searchable={companies.length > 6}
       value={companyId}
-      onChange={(e) => onChange(e.target.value)}
-      aria-label="Selecionar empresa contábil"
-    >
-      {companies.map((c) => (
-        <option key={c.id} value={c.id}>
-          {c.tradeName || c.legalName}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={companies.map((c) => ({
+        value: c.id,
+        label: c.tradeName || c.legalName,
+      }))}
+    />
   );
 }

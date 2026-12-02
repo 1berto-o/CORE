@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 
 type Receipt = { id: string; number: string; status: string; purchaseOrder?: { number: string }; warehouse?: { code: string } };
 type PO = { id: string; number: string; items: Array<{ id: string; itemCode: string; quantity: string; quantityReceived: string; catalogItemId?: string }> };
@@ -65,8 +66,8 @@ export function GoodsReceiptsPage() {
         <ErrorBanner message={error} />
         <div className="space-y-3">
           <div><label className="label">Pedido de compra (ID)</label><input className="input" value={poId} onChange={(e) => setPoId(e.target.value)} /></div>
-          <div><label className="label">Armazém</label><select className="input" value={whId} onChange={(e) => setWhId(e.target.value)}><option value="">Selecione</option>{(warehouses.data||[]).map(w => <option key={w.id} value={w.id}>{w.code}</option>)}</select></div>
-          <div><label className="label">Local</label><select className="input" value={locId} onChange={(e) => setLocId(e.target.value)}><option value="">Selecione</option>{locs.map(l => <option key={l.id} value={l.id}>{l.code} · {l.kind}</option>)}</select></div>
+          <div><label className="label">Armazém</label><Select ariaLabel="Armazém" value={whId} onChange={(v) => { setWhId(v); setLocId(''); }} loading={warehouses.isLoading} options={[{ value: '', label: 'Selecione' }, ...(warehouses.data || []).map((w) => ({ value: w.id, label: w.code }))]} /></div>
+          <div><label className="label">Local</label><Select ariaLabel="Local" value={locId} onChange={setLocId} disabled={!whId} options={[{ value: '', label: 'Selecione' }, ...locs.map((l) => ({ value: l.id, label: `${l.code} · ${l.kind}` }))]} /></div>
           <div><label className="label">Quantidade</label><input className="input" value={qty} onChange={(e) => setQty(e.target.value)} /></div>
           {po.data ? <p className="text-sm text-ink-muted">Item: {po.data.items[0]?.itemCode} · pendente {po.data.items[0]?.quantity}</p> : null}
           <button className="btn-primary w-full" type="button" disabled={create.isPending} onClick={() => { setError(null); create.mutate(); }}>Confirmar recebimento</button>

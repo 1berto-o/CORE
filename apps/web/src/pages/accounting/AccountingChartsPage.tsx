@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { StatusPill } from '../../components/module-ui';
 import {
   ACCOUNT_TYPE_LABELS,
@@ -200,18 +201,19 @@ export function AccountingChartsPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <select
-          className="input max-w-[22rem] py-1.5 text-xs"
-          value={selectedChartId}
-          onChange={(e) => setSelectedChartId(e.target.value)}
-          aria-label="Selecionar plano de contas"
-        >
-          {(chartsQ.data || []).map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.code} — {c.name} {c.isTemplate ? '(Modelo)' : c.isDefault ? '(Padrão)' : ''} ({c._count?.accounts ?? 0})
-            </option>
-          ))}
-        </select>
+        <div className="w-[22rem]">
+          <Select
+            size="sm"
+            ariaLabel="Selecionar plano de contas"
+            value={selectedChartId}
+            loading={chartsQ.isLoading}
+            onChange={setSelectedChartId}
+            options={(chartsQ.data || []).map((c) => ({
+              value: c.id,
+              label: `${c.code} — ${c.name} ${c.isTemplate ? '(Modelo)' : c.isDefault ? '(Padrão)' : ''} (${c._count?.accounts ?? 0})`,
+            }))}
+          />
+        </div>
 
         <input
           type="search"
@@ -400,48 +402,39 @@ export function AccountingChartsPage() {
           </div>
           <div>
             <label className="label">Conta Pai (Sintética)</label>
-            <select
-              className="input"
+            <Select
+              ariaLabel="Conta Pai (Sintética)"
               value={accForm.parentId}
-              onChange={(e) => setAccForm((f) => ({ ...f, parentId: e.target.value }))}
-            >
-              <option value="">(Raiz — Nível 1)</option>
-              {syntheticParents
-                .filter((p) => p.id !== editingAccount?.id)
-                .map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} — {p.name}
-                  </option>
-                ))}
-            </select>
+              onChange={(val) => setAccForm((f) => ({ ...f, parentId: val }))}
+              options={[
+                { value: '', label: '(Raiz — Nível 1)' },
+                ...syntheticParents
+                  .filter((p) => p.id !== editingAccount?.id)
+                  .map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+              ]}
+            />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Tipo</label>
-              <select
-                className="input"
+              <Select
+                ariaLabel="Tipo"
                 value={accForm.accountType}
-                onChange={(e) => setAccForm((f) => ({ ...f, accountType: e.target.value }))}
-              >
-                {Object.entries(ACCOUNT_TYPE_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+                onChange={(val) => setAccForm((f) => ({ ...f, accountType: val }))}
+                options={Object.entries(ACCOUNT_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+              />
             </div>
             <div>
               <label className="label">Natureza</label>
-              <select
-                className="input"
+              <Select
+                ariaLabel="Natureza"
                 value={accForm.nature}
-                onChange={(e) =>
-                  setAccForm((f) => ({ ...f, nature: e.target.value as 'DEBIT' | 'CREDIT' }))
-                }
-              >
-                <option value="DEBIT">Devedora (D)</option>
-                <option value="CREDIT">Credora (C)</option>
-              </select>
+                onChange={(val) => setAccForm((f) => ({ ...f, nature: val as 'DEBIT' | 'CREDIT' }))}
+                options={[
+                  { value: 'DEBIT', label: 'Devedora (D)' },
+                  { value: 'CREDIT', label: 'Credora (C)' },
+                ]}
+              />
             </div>
           </div>
           <div className="flex flex-wrap gap-4 pt-1 text-xs">

@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 
 type Carrier = { id: string; name: string; code: string };
 type FreightTable = {
@@ -157,14 +158,18 @@ export function FreightTablesPage() {
             <label className="label" htmlFor="ft-carrier">
               Transportadora
             </label>
-            <select id="ft-carrier" className="input" {...form.register('carrierId', { required: true })}>
-              <option value="">Selecione</option>
-              {(carriers.data?.data || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} — {c.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="ft-carrier"
+              control={form.control}
+              name="carrierId"
+              rules={{ required: true }}
+              ariaLabel="Transportadora"
+              loading={carriers.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(carriers.data?.data || []).map((c) => ({ value: c.id, label: `${c.code} — ${c.name}` })),
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>

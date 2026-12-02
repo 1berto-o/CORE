@@ -85,7 +85,7 @@ export function WorkflowReportsPage() {
 
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : errMsg} />
       {opMsg ? (
-        <div className="mb-4 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
+        <div className="mb-4 rounded-lg border border-success/35 bg-success/10 px-4 py-2.5 text-xs text-success">
           {opMsg}
         </div>
       ) : null}

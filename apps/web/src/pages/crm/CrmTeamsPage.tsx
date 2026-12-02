@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 import type { CrmTeam, Paginated } from './crm-types';
 
 export function CrmTeamsPage() {
@@ -143,23 +144,33 @@ export function CrmTeamsPage() {
             <label className="label" htmlFor="tm-user">
               Usuário
             </label>
-            <select id="tm-user" className="input" {...memberForm.register('userId', { required: true })}>
-              <option value="">Selecione</option>
-              {(usersQ.data?.data || []).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name || u.email}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="tm-user"
+              control={memberForm.control}
+              name="userId"
+              rules={{ required: true }}
+              ariaLabel="Usuário"
+              loading={usersQ.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(usersQ.data?.data || []).map((u) => ({ value: u.id, label: u.name || u.email })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="tm-role">
               Papel
             </label>
-            <select id="tm-role" className="input" {...memberForm.register('role')}>
-              <option value="MEMBER">Membro</option>
-              <option value="LEADER">Líder</option>
-            </select>
+            <FormSelect
+              id="tm-role"
+              control={memberForm.control}
+              name="role"
+              ariaLabel="Papel"
+              options={[
+                { value: 'MEMBER', label: 'Membro' },
+                { value: 'LEADER', label: 'Líder' },
+              ]}
+            />
           </div>
           <button className="btn-primary" type="submit" disabled={addMember.isPending}>
             Adicionar

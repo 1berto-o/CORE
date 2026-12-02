@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect, Select } from '../../components/Select';
 import type { CrmActivity, Paginated } from './crm-types';
 
 type ActivityForm = {
@@ -36,7 +37,7 @@ export function ActivitiesPage() {
     },
   });
 
-  const { register, handleSubmit, reset } = useForm<ActivityForm>({
+  const { register, control, handleSubmit, reset } = useForm<ActivityForm>({
     defaultValues: { type: 'TASK', priority: 'MEDIUM' },
   });
 
@@ -86,12 +87,20 @@ export function ActivitiesPage() {
       />
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : error} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <select className="input max-w-[12rem] py-1.5 text-sm" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="">Todos os status</option>
-          <option value="OPEN">Abertas</option>
-          <option value="DONE">Concluídas</option>
-          <option value="CANCELLED">Canceladas</option>
-        </select>
+        <div className="w-[12rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: '', label: 'Todos os status' },
+              { value: 'OPEN', label: 'Abertas' },
+              { value: 'DONE', label: 'Concluídas' },
+              { value: 'CANCELLED', label: 'Canceladas' },
+            ]}
+          />
+        </div>
         <label className="flex items-center gap-2 text-sm text-ink-muted">
           <input type="checkbox" checked={overdueOnly} onChange={(e) => setOverdueOnly(e.target.checked)} />
           Somente atrasadas
@@ -159,25 +168,37 @@ export function ActivitiesPage() {
               <label className="label" htmlFor="act-type">
                 Tipo
               </label>
-              <select id="act-type" className="input" {...register('type')}>
-                <option value="TASK">Tarefa</option>
-                <option value="CALL">Ligação</option>
-                <option value="MEETING">Reunião</option>
-                <option value="EMAIL">E-mail</option>
-                <option value="VISIT">Visita</option>
-                <option value="FOLLOW_UP">Follow-up</option>
-              </select>
+              <FormSelect
+                id="act-type"
+                control={control}
+                name="type"
+                ariaLabel="Tipo"
+                options={[
+                  { value: 'TASK', label: 'Tarefa' },
+                  { value: 'CALL', label: 'Ligação' },
+                  { value: 'MEETING', label: 'Reunião' },
+                  { value: 'EMAIL', label: 'E-mail' },
+                  { value: 'VISIT', label: 'Visita' },
+                  { value: 'FOLLOW_UP', label: 'Follow-up' },
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="act-pri">
                 Prioridade
               </label>
-              <select id="act-pri" className="input" {...register('priority')}>
-                <option value="LOW">Baixa</option>
-                <option value="MEDIUM">Média</option>
-                <option value="HIGH">Alta</option>
-                <option value="URGENT">Urgente</option>
-              </select>
+              <FormSelect
+                id="act-pri"
+                control={control}
+                name="priority"
+                ariaLabel="Prioridade"
+                options={[
+                  { value: 'LOW', label: 'Baixa' },
+                  { value: 'MEDIUM', label: 'Média' },
+                  { value: 'HIGH', label: 'Alta' },
+                  { value: 'URGENT', label: 'Urgente' },
+                ]}
+              />
             </div>
           </div>
           <div>
@@ -216,14 +237,17 @@ export function ActivitiesPage() {
             <label className="label" htmlFor="act-owner">
               Responsável
             </label>
-            <select id="act-owner" className="input" {...register('ownerUserId')}>
-              <option value="">Eu</option>
-              {(usersQ.data?.data || []).map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name || u.email}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="act-owner"
+              control={control}
+              name="ownerUserId"
+              ariaLabel="Responsável"
+              loading={usersQ.isLoading}
+              options={[
+                { value: '', label: 'Eu' },
+                ...(usersQ.data?.data || []).map((u) => ({ value: u.id, label: u.name || u.email })),
+              ]}
+            />
           </div>
           <button className="btn-primary" type="submit" disabled={create.isPending}>
             Criar

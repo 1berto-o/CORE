@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 
 type LoadRow = {
   id: string;
@@ -153,54 +154,67 @@ export function LoadsPage() {
             <label className="label" htmlFor="l-ship">
               Shipment
             </label>
-            <select id="l-ship" className="input" {...form.register('shipmentId', { required: true })}>
-              <option value="">Selecione</option>
-              {shipmentRows.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.number} ({s.status})
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="l-ship"
+              control={form.control}
+              name="shipmentId"
+              rules={{ required: true }}
+              ariaLabel="Shipment"
+              loading={shipments.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...shipmentRows.map((s) => ({ value: s.id, label: `${s.number} (${s.status})` })),
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
               <label className="label" htmlFor="l-car">
                 Transportadora
               </label>
-              <select id="l-car" className="input" {...form.register('carrierId')}>
-                <option value="">Opcional</option>
-                {(carriers.data?.data || []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code || c.name}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="l-car"
+                control={form.control}
+                name="carrierId"
+                ariaLabel="Transportadora"
+                loading={carriers.isLoading}
+                options={[
+                  { value: '', label: 'Opcional' },
+                  ...(carriers.data?.data || []).map((c) => ({ value: c.id, label: String(c.code || c.name || c.id) })),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="l-veh">
                 Veículo
               </label>
-              <select id="l-veh" className="input" {...form.register('vehicleId')}>
-                <option value="">Opcional</option>
-                {(vehicles.data?.data || []).map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.plate || v.code}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="l-veh"
+                control={form.control}
+                name="vehicleId"
+                ariaLabel="Veículo"
+                loading={vehicles.isLoading}
+                options={[
+                  { value: '', label: 'Opcional' },
+                  ...(vehicles.data?.data || []).map((v) => ({ value: v.id, label: String(v.plate || v.code || v.id) })),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="l-drv">
                 Motorista
               </label>
-              <select id="l-drv" className="input" {...form.register('driverId')}>
-                <option value="">Opcional</option>
-                {(drivers.data?.data || []).map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name || d.code}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="l-drv"
+                control={form.control}
+                name="driverId"
+                ariaLabel="Motorista"
+                loading={drivers.isLoading}
+                options={[
+                  { value: '', label: 'Opcional' },
+                  ...(drivers.data?.data || []).map((d) => ({ value: d.id, label: String(d.name || d.code || d.id) })),
+                ]}
+              />
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -449,40 +463,49 @@ export function LoadDetailPage() {
             <label className="label" htmlFor="plan-carrier">
               Transportadora
             </label>
-            <select id="plan-carrier" className="input" {...planForm.register('carrierId')}>
-              <option value="">Manter atual</option>
-              {(carriers.data?.data || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code || c.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="plan-carrier"
+              control={planForm.control}
+              name="carrierId"
+              ariaLabel="Transportadora"
+              loading={carriers.isLoading}
+              options={[
+                { value: '', label: 'Manter atual' },
+                ...(carriers.data?.data || []).map((c) => ({ value: c.id, label: String(c.code || c.name || c.id) })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="plan-vehicle">
               Veículo
             </label>
-            <select id="plan-vehicle" className="input" {...planForm.register('vehicleId')}>
-              <option value="">Manter atual</option>
-              {(vehicles.data?.data || []).map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.plate || v.code}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="plan-vehicle"
+              control={planForm.control}
+              name="vehicleId"
+              ariaLabel="Veículo"
+              loading={vehicles.isLoading}
+              options={[
+                { value: '', label: 'Manter atual' },
+                ...(vehicles.data?.data || []).map((v) => ({ value: v.id, label: String(v.plate || v.code || v.id) })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="plan-driver">
               Motorista
             </label>
-            <select id="plan-driver" className="input" {...planForm.register('driverId')}>
-              <option value="">Manter atual</option>
-              {(drivers.data?.data || []).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name || d.code}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="plan-driver"
+              control={planForm.control}
+              name="driverId"
+              ariaLabel="Motorista"
+              loading={drivers.isLoading}
+              options={[
+                { value: '', label: 'Manter atual' },
+                ...(drivers.data?.data || []).map((d) => ({ value: d.id, label: String(d.name || d.code || d.id) })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="plan-freight">

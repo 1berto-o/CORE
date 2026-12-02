@@ -3,9 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 const BRAND_FILES = [
   '/assets/brand/core-badge.png',
   '/assets/brand/core-symbol.png',
+  '/assets/brand/core-symbol-light.png',
   '/assets/brand/core-wordmark.png',
+  '/assets/brand/core-wordmark-light.png',
   '/assets/brand/core-lockup-horizontal.png',
+  '/assets/brand/core-lockup-horizontal-light.png',
   '/assets/brand/core-lockup-vertical.png',
+  '/assets/brand/core-lockup-vertical-light.png',
   '/assets/brand/core-showcase.png',
 ];
 
@@ -25,19 +29,18 @@ async function expectNoBrokenVisibleImages(page: Page) {
   expect(broken, `Broken visible images found: ${broken.join(', ')}`).toEqual([]);
 }
 
-test.describe('CORE brand assets & visual integration', () => {
-  test('all standardized brand PNG assets are served cleanly', async ({ request }) => {
+test.describe('CORE brand assets & dual-theme visual integration', () => {
+  test('all dark and light brand PNG assets are served cleanly', async ({ request }) => {
     for (const assetPath of BRAND_FILES) {
       const res = await request.get(assetPath);
       expect(res.status(), `Asset ${assetPath} must return 200`).toBe(200);
       expect(res.headers()['content-type']).toContain('image/png');
       const body = await res.body();
-      // PNG magic bytes: 89 50 4E 47
       expect(body.subarray(0, 4)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
     }
   });
 
-  test('login page renders desktop and mobile brand lockups without broken images', async ({ page }) => {
+  test('login page renders light & dark brand lockups without broken images', async ({ page }) => {
     const failedAssetResponses: string[] = [];
     page.on('response', (res) => {
       if (res.url().includes('/assets/') && res.status() >= 400) {
@@ -45,7 +48,6 @@ test.describe('CORE brand assets & visual integration', () => {
       }
     });
 
-    // Desktop viewport
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'Entrar no CORE' })).toBeVisible();
@@ -53,37 +55,29 @@ test.describe('CORE brand assets & visual integration', () => {
     const faviconHref = await page.locator('link[rel="icon"]').getAttribute('href');
     expect(faviconHref).toBe('/assets/brand/core-badge.png');
 
-    const desktopLockup = page.locator('img[src="/assets/brand/core-lockup-vertical.png"]');
-    await expect(desktopLockup).toBeVisible();
-    const desktopMetrics = await desktopLockup.evaluate((el: HTMLImageElement) => ({
-      complete: el.complete,
-      naturalWidth: el.naturalWidth,
-      naturalHeight: el.naturalHeight,
-      rect: el.getBoundingClientRect(),
-    }));
-    expect(desktopMetrics.complete).toBe(true);
-    expect(desktopMetrics.naturalWidth).toBeGreaterThan(0);
-    expect(desktopMetrics.rect.width).toBeGreaterThan(80);
+    // Switch explicitly to Dark and verify dark lockups
+    await page.getByTestId('theme-switcher').click();
+    await page.locator('[data-theme-option="dark"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('img[src="/assets/brand/core-lockup-vertical.png"]')).toBeVisible();
     await expectNoBrokenVisibleImages(page);
 
-    // Mobile viewport
+    // Switch explicitly to Light and verify light lockups
+    await page.getByTestId('theme-switcher').click();
+    await page.locator('[data-theme-option="light"]').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('img[src="/assets/brand/core-lockup-vertical-light.png"]')).toBeVisible();
+    await expectNoBrokenVisibleImages(page);
+
+    // Mobile viewport Light lockup
     await page.setViewportSize({ width: 390, height: 844 });
-    const mobileLockup = page.locator('img[src="/assets/brand/core-lockup-horizontal.png"]');
-    await expect(mobileLockup).toBeVisible();
-    const mobileMetrics = await mobileLockup.evaluate((el: HTMLImageElement) => ({
-      complete: el.complete,
-      naturalWidth: el.naturalWidth,
-      rect: el.getBoundingClientRect(),
-    }));
-    expect(mobileMetrics.complete).toBe(true);
-    expect(mobileMetrics.naturalWidth).toBeGreaterThan(0);
-    expect(mobileMetrics.rect.width).toBeGreaterThan(80);
+    await expect(page.locator('img[src="/assets/brand/core-lockup-horizontal-light.png"]')).toBeVisible();
     await expectNoBrokenVisibleImages(page);
 
     expect(failedAssetResponses).toEqual([]);
   });
 
-  test('authenticated shell renders sidebar, collapsed, mobile drawer, and module screens cleanly', async ({
+  test('authenticated shell renders sidebar, collapsed, mobile drawer, and module screens cleanly across themes', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -101,21 +95,29 @@ test.describe('CORE brand assets & visual integration', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 20_000 });
 
+    // Verify Dark theme sidebar wordmark
+    await page.getByTestId('theme-switcher').click();
+    await page.locator('[data-theme-option="dark"]').click();
     const sidebarBadge = page.locator('aside img[src="/assets/brand/core-badge.png"]').first();
-    const sidebarWordmark = page.locator('aside img[src="/assets/brand/core-wordmark.png"]').first();
+    const sidebarWordmarkDark = page.locator('aside img[src="/assets/brand/core-wordmark.png"]').first();
     await expect(sidebarBadge).toBeVisible();
-    await expect(sidebarWordmark).toBeVisible();
+    await expect(sidebarWordmarkDark).toBeVisible();
     await expectNoBrokenVisibleImages(page);
 
-    // Collapse sidebar: badge remains visible and healthy, wordmark hides
+    // Switch to Light theme and verify crisp light wordmark
+    await page.getByTestId('theme-switcher').click();
+    await page.locator('[data-theme-option="light"]').click();
+    const sidebarWordmarkLight = page.locator('aside img[src="/assets/brand/core-wordmark-light.png"]').first();
+    await expect(sidebarWordmarkLight).toBeVisible();
+
+    // Collapse sidebar: badge remains visible, wordmark hides
     await page.getByRole('button', { name: 'Recolher menu' }).click();
     await expect(sidebarBadge).toBeVisible();
-    await expect(sidebarWordmark).toBeHidden();
+    await expect(sidebarWordmarkLight).toBeHidden();
     await page.getByRole('button', { name: 'Expandir menu' }).click();
-    await expect(sidebarWordmark).toBeVisible();
+    await expect(sidebarWordmarkLight).toBeVisible();
 
-    // Check key internal module dashboards load cleanly without broken images
-    for (const route of ['/production', '/crm', '/hr', '/workflow', '/accounting']) {
+    for (const route of ['/production', '/crm', '/hr', '/workflow', '/accounting', '/integrations']) {
       await page.goto(route);
       await expect(sidebarBadge).toBeVisible({ timeout: 15_000 });
       await expectNoBrokenVisibleImages(page);
@@ -125,10 +127,8 @@ test.describe('CORE brand assets & visual integration', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Abrir menu' }).click();
-    const drawerBadge = page.locator('div.fixed img[src="/assets/brand/core-badge.png"]');
-    const drawerWordmark = page.locator('div.fixed img[src="/assets/brand/core-wordmark.png"]');
-    await expect(drawerBadge).toBeVisible();
-    await expect(drawerWordmark).toBeVisible();
+    await expect(page.locator('div.fixed img[src="/assets/brand/core-badge.png"]')).toBeVisible();
+    await expect(page.locator('div.fixed img[src="/assets/brand/core-wordmark-light.png"]')).toBeVisible();
     await expectNoBrokenVisibleImages(page);
 
     expect(failedAssetResponses).toEqual([]);

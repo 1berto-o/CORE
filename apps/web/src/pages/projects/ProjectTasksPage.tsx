@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import {
   ConfirmModal,
   FormModal,
@@ -115,24 +116,22 @@ export function ProjectTasksPage() {
         <label className="label" htmlFor="tb-project">
           Projeto
         </label>
-        <select
+        <Select
           id="tb-project"
-          className="input"
+          ariaLabel="Projeto"
           value={projectId}
-          onChange={(e) => {
+          loading={projectsQ.isLoading}
+          onChange={(val) => {
             const next = new URLSearchParams(params);
-            if (e.target.value) next.set('projectId', e.target.value);
+            if (val) next.set('projectId', val);
             else next.delete('projectId');
             setParams(next, { replace: true });
           }}
-        >
-          <option value="">Todos os projetos</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.number} — {p.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', label: 'Todos os projetos' },
+            ...projects.map((p) => ({ value: p.id, label: `${p.number} — ${p.name}` })),
+          ]}
+        />
       </div>
 
       <ErrorBanner message={tasksQ.isError ? queryErrorMessage(tasksQ.error) : error} />

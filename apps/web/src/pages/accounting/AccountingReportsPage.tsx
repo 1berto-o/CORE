@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtMoney, Pagination, Section, Tabs } from '../../components/module-ui';
 import {
   AccountingAccountItem,
@@ -249,46 +250,46 @@ export function AccountingReportsPage() {
       />
 
       <div className="mb-4 flex flex-wrap gap-3">
-        <select
-          className="input max-w-[15rem] py-1.5 text-xs"
-          value={periodId}
-          onChange={(e) => setPeriodId(e.target.value)}
-        >
-          <option value="">Período atual automático</option>
-          {(periodsQ.data || []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.code} — {p.name}
-            </option>
-          ))}
-        </select>
+        <div className="w-[16rem]">
+          <Select
+            size="sm"
+            ariaLabel="Período"
+            value={periodId}
+            loading={periodsQ.isLoading}
+            onChange={setPeriodId}
+            options={[
+              { value: '', label: 'Período atual automático' },
+              ...(periodsQ.data || []).map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+            ]}
+          />
+        </div>
 
         {tab === 'income-statement' ? (
-          <select
-            className="input max-w-[15rem] py-1.5 text-xs"
-            value={comparePeriodId}
-            onChange={(e) => setComparePeriodId(e.target.value)}
-          >
-            <option value="">Sem comparativo</option>
-            {(periodsQ.data || []).map((p) => (
-              <option key={p.id} value={p.id}>
-                Comparar com {p.code}
-              </option>
-            ))}
-          </select>
+          <div className="w-[15rem]">
+            <Select
+              size="sm"
+              ariaLabel="Período comparativo"
+              value={comparePeriodId}
+              onChange={setComparePeriodId}
+              options={[
+                { value: '', label: 'Sem comparativo' },
+                ...(periodsQ.data || []).map((p) => ({ value: p.id, label: `Comparar com ${p.code}` })),
+              ]}
+            />
+          </div>
         ) : null}
 
         {tab === 'ledger' ? (
-          <select
-            className="input max-w-[22rem] py-1.5 text-xs"
-            value={accountId}
-            onChange={(e) => setAccountId(e.target.value)}
-          >
-            {analyticalAccounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.code} — {a.name}
-              </option>
-            ))}
-          </select>
+          <div className="w-[22rem]">
+            <Select
+              size="sm"
+              ariaLabel="Conta analítica"
+              value={accountId}
+              loading={accountsQ.isLoading}
+              onChange={setAccountId}
+              options={analyticalAccounts.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+            />
+          </div>
         ) : null}
       </div>
 

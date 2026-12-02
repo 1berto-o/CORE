@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect, Select } from '../../components/Select';
 import type { CrmCloseReason, Paginated } from './crm-types';
 
 type ReasonForm = { code: string; name: string; type: 'WIN' | 'LOSS' };
@@ -21,7 +22,7 @@ export function CloseReasonsPage() {
     queryFn: () => api<CrmCloseReason[] | Paginated<CrmCloseReason>>('/crm/close-reasons'),
   });
 
-  const { register, handleSubmit, reset } = useForm<ReasonForm>({ defaultValues: { type: 'WIN' } });
+  const { register, control, handleSubmit, reset } = useForm<ReasonForm>({ defaultValues: { type: 'WIN' } });
 
   const create = useMutation({
     mutationFn: (body: ReasonForm) => api('/crm/close-reasons', { method: 'POST', body }),
@@ -50,12 +51,18 @@ export function CloseReasonsPage() {
         }
       />
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : error} />
-      <div className="mb-4">
-        <select className="input max-w-[10rem] py-1.5 text-sm" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="">Todos</option>
-          <option value="WIN">Ganho</option>
-          <option value="LOSS">Perda</option>
-        </select>
+      <div className="mb-4 max-w-[11rem]">
+        <Select
+          size="sm"
+          ariaLabel="Filtrar tipo de motivo"
+          value={typeFilter}
+          onChange={setTypeFilter}
+          options={[
+            { value: '', label: 'Todos' },
+            { value: 'WIN', label: 'Ganho' },
+            { value: 'LOSS', label: 'Perda' },
+          ]}
+        />
       </div>
       {q.isLoading ? <LoadingBlock /> : null}
       {!q.isLoading && !rows.length && !q.isError ? <EmptyState title="Nenhum motivo" /> : null}
@@ -100,10 +107,16 @@ export function CloseReasonsPage() {
             <label className="label" htmlFor="rs-type">
               Tipo
             </label>
-            <select id="rs-type" className="input" {...register('type')}>
-              <option value="WIN">Ganho (WIN)</option>
-              <option value="LOSS">Perda (LOSS)</option>
-            </select>
+            <FormSelect
+              id="rs-type"
+              control={control}
+              name="type"
+              ariaLabel="Tipo"
+              options={[
+                { value: 'WIN', label: 'Ganho (WIN)' },
+                { value: 'LOSS', label: 'Perda (LOSS)' },
+              ]}
+            />
           </div>
           <button className="btn-primary" type="submit" disabled={create.isPending}>
             Criar

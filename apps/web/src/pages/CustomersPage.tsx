@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type Partner = { id: string; legalName: string; document: string; personType: string; status: string; isCustomer: boolean; isSupplier: boolean };
 type Form = { personType: 'INDIVIDUAL'|'ORGANIZATION'; document: string; legalName: string; email?: string };
@@ -13,7 +14,7 @@ export function CustomersPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string|null>(null);
-  const { register, handleSubmit, reset } = useForm<Form>({ defaultValues: { personType: 'ORGANIZATION' } });
+  const { register, control, handleSubmit, reset } = useForm<Form>({ defaultValues: { personType: 'ORGANIZATION' } });
   const { data, isLoading } = useQuery({ queryKey: ['customers'], queryFn: () => api<{ data: Partner[] }>('/customers') });
   const create = useMutation({
     mutationFn: (body: Form) => api('/customers', { method: 'POST', body: { ...body, isCustomer: true } }),
@@ -41,7 +42,7 @@ export function CustomersPage() {
         <ErrorBanner message={error} />
         <form className="space-y-3" onSubmit={handleSubmit((v) => { setError(null); create.mutate(v); })}>
           <div><label className="label" htmlFor="c-type">Tipo</label>
-            <select id="c-type" className="input" {...register('personType')}><option value="ORGANIZATION">Pessoa jurídica</option><option value="INDIVIDUAL">Pessoa física</option></select></div>
+            <FormSelect id="c-type" control={control} name="personType" ariaLabel="Tipo" options={[{ value: 'ORGANIZATION', label: 'Pessoa jurídica' }, { value: 'INDIVIDUAL', label: 'Pessoa física' }]} /></div>
           <div><label className="label" htmlFor="c-doc">CPF/CNPJ</label><input id="c-doc" className="input" {...register('document', { required: true })} /></div>
           <div><label className="label" htmlFor="c-name">Nome / Razão social</label><input id="c-name" className="input" {...register('legalName', { required: true })} /></div>
           <div><label className="label" htmlFor="c-email">E-mail</label><input id="c-email" className="input" type="email" {...register('email')} /></div>

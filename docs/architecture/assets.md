@@ -15,12 +15,16 @@ design/brand/masters/                 # Matrizes originais RGBA em resolução n
 
 apps/web/public/assets/
 ├── brand/                            # Fonte única em runtime (/assets/brand/*, cache Nginx 7d)
-│   ├── core-badge.png                # 256x256  RGBA (60 KB)  — sidebar, mobile drawer e favicon (claro/escuro)
-│   ├── core-symbol.png               # 512x512  RGBA (139 KB) — símbolo isolado (fundo escuro)
-│   ├── core-wordmark.png             # 686x186  RGBA (56 KB)  — header da sidebar/drawer (fundo escuro)
-│   ├── core-lockup-horizontal.png    # 1245x360 RGBA (114 KB) — login mobile (fundo escuro)
-│   ├── core-lockup-vertical.png      # 728x660  RGBA (159 KB) — login desktop (fundo escuro)
-│   └── core-showcase.png             # 768x768  RGBA (187 KB) — vitrine institucional (fundo escuro)
+│   ├── core-badge.png                # 256x256  RGBA — sidebar, mobile drawer e favicon (claro/escuro)
+│   ├── core-symbol.png               # 512x512  RGBA — símbolo isolado (tema escuro)
+│   ├── core-symbol-light.png         # 512x512  RGBA — símbolo isolado (tema claro)
+│   ├── core-wordmark.png             # 686x186  RGBA — header da sidebar/drawer (tema escuro)
+│   ├── core-wordmark-light.png       # 686x186  RGBA — header da sidebar/drawer (tema claro)
+│   ├── core-lockup-horizontal.png    # 1245x360 RGBA — login mobile (tema escuro)
+│   ├── core-lockup-horizontal-light.png # 1245x360 RGBA — login mobile (tema claro)
+│   ├── core-lockup-vertical.png      # 728x660  RGBA — login desktop (tema escuro)
+│   ├── core-lockup-vertical-light.png # 728x660 RGBA — login desktop (tema claro)
+│   └── core-showcase.png             # 768x768  RGBA — vitrine institucional (tema escuro)
 ├── icons/                            # Reservado para ícones customizados que excedam lucide-react
 └── illustrations/                    # Reservado para ilustrações de onboarding/estados vazios
 ```
@@ -53,7 +57,7 @@ A pasta legada `imagens/` foi descontinuada e removida; os arquivos originais em
 ## 5. Limitações conhecidas
 
 - **Ausência de matrizes vetoriais (`.svg`)**: todos os arquivos atuais derivam de matrizes rasterizadas.
-- **Compatibilidade com fundo claro**: `core-wordmark.png`, `core-symbol.png`, `core-lockup-horizontal.png`, `core-lockup-vertical.png` e `core-showcase.png` utilizam elementos brancos destinados ao tema escuro do CORE (`#0f1419`, `#161d25`). Apenas `core-badge.png` possui contraste autônomo em fundos claros e escuros.
+- **Seleção automática por tema (`getBrandAssetSrc`)**: as variantes originais (`core-wordmark.png`, `core-symbol.png`, `core-lockup-horizontal.png`, `core-lockup-vertical.png`) usam elementos brancos para tema escuro; as variantes `-light.png` derivadas em `Slate-900` (`#0F172A`) + azul institucional (`#3B82F6`) garantem contraste em fundo claro via `getBrandAssetSrc(variant, resolvedTheme)` em `apps/web/src/lib/theme.tsx`. Apenas `core-badge.png` é compartilhado entre ambos os temas.
 
 ## 6. Reutilização futura e avaliação de `@core/brand`
 

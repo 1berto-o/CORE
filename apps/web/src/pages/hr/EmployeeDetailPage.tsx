@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import {
   ConfirmModal,
   FormModal,
@@ -124,14 +125,13 @@ function MoveModal({
         {label}
         {required ? ' *' : ''}
       </label>
-      <select id={`mv-${name}`} className="input" value={v[name] ?? ''} onChange={(e) => set(name, e.target.value)}>
-        <option value="">{required ? 'Selecione...' : '—'}</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <Select
+        id={`mv-${name}`}
+        ariaLabel={label}
+        value={v[name] ?? ''}
+        onChange={(val) => set(name, val)}
+        options={[{ value: '', label: required ? 'Selecione...' : '—' }, ...options]}
+      />
     </div>
   );
 
@@ -197,13 +197,13 @@ function MoveModal({
             <label className="label" htmlFor="mv-type">
               Tipo de movimentação *
             </label>
-            <select id="mv-type" className="input" value={type} onChange={(e) => setType(e.target.value as MovementType)}>
-              {allowed.map((t) => (
-                <option key={t} value={t}>
-                  {MOVEMENT_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="mv-type"
+              ariaLabel="Tipo de movimentação"
+              value={type}
+              onChange={(val) => setType(val as MovementType)}
+              options={allowed.map((t) => ({ value: t, label: MOVEMENT_TYPE_LABELS[t] }))}
+            />
           </div>
           <div>
             <label className="label" htmlFor="mv-effectiveDate">

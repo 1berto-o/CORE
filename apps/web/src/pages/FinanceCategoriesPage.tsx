@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 
 type Category = { id: string; code: string; name: string; kind: string; status: string };
 type CostCenter = { id: string; code: string; name: string; status: string };
@@ -154,11 +155,16 @@ export function FinanceCategoriesPage() {
           </div>
           <div>
             <label className="label">Natureza</label>
-            <select className="input" value={catKind} onChange={(e) => setCatKind(e.target.value as typeof catKind)}>
-              <option value="income">Receita</option>
-              <option value="expense">Despesa</option>
-              <option value="both">Ambos</option>
-            </select>
+            <Select
+              ariaLabel="Natureza"
+              value={catKind}
+              onChange={(v) => setCatKind(v as typeof catKind)}
+              options={[
+                { value: 'income', label: 'Receita' },
+                { value: 'expense', label: 'Despesa' },
+                { value: 'both', label: 'Ambos' },
+              ]}
+            />
           </div>
           <button className="btn-primary w-full" type="button" disabled={createCat.isPending} onClick={() => { setError(null); createCat.mutate(); }}>
             Criar

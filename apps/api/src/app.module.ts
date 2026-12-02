@@ -45,6 +45,7 @@ import { HrModule } from './modules/hr/hr.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
 import { AccountingModule } from './modules/accounting/accounting.module';
 import { FiscalModule } from './modules/fiscal/fiscal.module';
+import { IntegrationsModule } from './modules/integrations/integrations.module';
 
 @Module({
   imports: [
@@ -106,6 +107,7 @@ import { FiscalModule } from './modules/fiscal/fiscal.module';
     WorkflowModule,
     AccountingModule,
     FiscalModule,
+    IntegrationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

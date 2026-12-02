@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtMoney } from '../../components/module-ui';
 import { FiscalCompanySelect } from './FiscalCompanySelect';
 import {
@@ -332,13 +333,12 @@ export function FiscalRulesPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <div>
             <label className="label">Operação</label>
-            <select className="input" value={simForm.operationType} onChange={(e) => setSimForm({ ...simForm, operationType: e.target.value })}>
-              {Object.entries(OPERATION_TYPE_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Operação"
+              value={simForm.operationType}
+              onChange={(val) => setSimForm({ ...simForm, operationType: val })}
+              options={Object.entries(OPERATION_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+            />
           </div>
           <div>
             <label className="label">UF Origem → Destino</label>
@@ -349,23 +349,21 @@ export function FiscalRulesPage() {
           </div>
           <div>
             <label className="label">Regime</label>
-            <select className="input" value={simForm.taxRegime} onChange={(e) => setSimForm({ ...simForm, taxRegime: e.target.value })}>
-              {Object.entries(REGIME_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Regime"
+              value={simForm.taxRegime}
+              onChange={(val) => setSimForm({ ...simForm, taxRegime: val })}
+              options={Object.entries(REGIME_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+            />
           </div>
           <div>
             <label className="label">Reforma Tributária</label>
-            <select className="input" value={simForm.taxReformMode} onChange={(e) => setSimForm({ ...simForm, taxReformMode: e.target.value })}>
-              {Object.entries(REFORM_MODE_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Reforma Tributária"
+              value={simForm.taxReformMode}
+              onChange={(val) => setSimForm({ ...simForm, taxReformMode: val })}
+              options={Object.entries(REFORM_MODE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+            />
           </div>
           <div>
             <label className="label">NCM / CFOP</label>
@@ -432,14 +430,16 @@ export function FiscalRulesPage() {
       {/* Rules list */}
       <div className="space-y-4">
         <div className="flex flex-wrap gap-3">
-          <select className="input w-48" value={taxFilter} onChange={(e) => setTaxFilter(e.target.value)} aria-label="Filtrar tributo">
-            <option value="">Todos os tributos</option>
-            {Object.entries(TAX_TYPE_LABELS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
+          <Select
+            ariaLabel="Filtrar tributo"
+            className="w-52"
+            value={taxFilter}
+            onChange={setTaxFilter}
+            options={[
+              { value: '', label: 'Todos os tributos' },
+              ...Object.entries(TAX_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v })),
+            ]}
+          />
           <input
             className="input w-72"
             placeholder="Buscar regra por código ou nome..."
@@ -536,13 +536,12 @@ export function FiscalRulesPage() {
                 </div>
                 <div>
                   <label className="label">Tributo</label>
-                  <select className="input" value={ruleForm.taxType} onChange={(e) => setRuleForm({ ...ruleForm, taxType: e.target.value })}>
-                    {Object.entries(TAX_TYPE_LABELS).map(([k, v]) => (
-                      <option key={k} value={k}>
-                        {v}
-                      </option>
-                    ))}
-                  </select>
+                  <Select
+                    ariaLabel="Tributo"
+                    value={ruleForm.taxType}
+                    onChange={(val) => setRuleForm({ ...ruleForm, taxType: val })}
+                    options={Object.entries(TAX_TYPE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="label">Nome da Regra</label>
@@ -561,24 +560,30 @@ export function FiscalRulesPage() {
             </div>
             <div>
               <label className="label">Regime Tributário (vazio = todos)</label>
-              <select className="input" value={ruleForm.taxRegime} onChange={(e) => setRuleForm({ ...ruleForm, taxRegime: e.target.value })}>
-                <option value="">Todos os regimes</option>
-                {Object.entries(REGIME_LABELS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
+              <Select
+                ariaLabel="Regime Tributário"
+                value={ruleForm.taxRegime}
+                onChange={(val) => setRuleForm({ ...ruleForm, taxRegime: val })}
+                options={[
+                  { value: '', label: 'Todos os regimes' },
+                  ...Object.entries(REGIME_LABELS).map(([k, v]) => ({ value: k, label: v })),
+                ]}
+              />
             </div>
             <div>
               <label className="label">Abrangência</label>
-              <select className="input" value={ruleForm.scope} onChange={(e) => setRuleForm({ ...ruleForm, scope: e.target.value })}>
-                <option value="">Qualquer</option>
-                <option value="INTERNAL">Interna (mesma UF)</option>
-                <option value="INTERSTATE">Interestadual</option>
-                <option value="IMPORT">Importação</option>
-                <option value="EXPORT">Exportação</option>
-              </select>
+              <Select
+                ariaLabel="Abrangência"
+                value={ruleForm.scope}
+                onChange={(val) => setRuleForm({ ...ruleForm, scope: val })}
+                options={[
+                  { value: '', label: 'Qualquer' },
+                  { value: 'INTERNAL', label: 'Interna (mesma UF)' },
+                  { value: 'INTERSTATE', label: 'Interestadual' },
+                  { value: 'IMPORT', label: 'Importação' },
+                  { value: 'EXPORT', label: 'Exportação' },
+                ]}
+              />
             </div>
             <div>
               <label className="label">UF Origem (opcional)</label>

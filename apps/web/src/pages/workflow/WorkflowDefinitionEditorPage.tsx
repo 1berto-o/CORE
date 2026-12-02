@@ -6,6 +6,7 @@ import { api, ApiError } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { FormModal } from '../../components/module-ui';
 import { WorkflowVisualEditor } from './WorkflowVisualEditor';
 import { WorkflowStatusPill } from './workflow-ui';
@@ -214,18 +215,18 @@ export function WorkflowDefinitionEditorPage() {
               <ArrowLeft size={15} />
               Catálogo
             </Link>
-            <select
-              className="input max-w-[13rem] py-1.5 text-xs"
-              value={activeVersion?.id || ''}
-              onChange={(e) => setSelectedVersionId(e.target.value)}
-              aria-label="Versão"
-            >
-              {def.versions.map((v) => (
-                <option key={v.id} value={v.id}>
-                  v{v.version} ({v.status})
-                </option>
-              ))}
-            </select>
+            <div className="w-[13rem]">
+              <Select
+                size="sm"
+                ariaLabel="Versão"
+                value={activeVersion?.id || ''}
+                onChange={setSelectedVersionId}
+                options={def.versions.map((v) => ({
+                  value: v.id,
+                  label: `v${v.version} (${v.status})`,
+                }))}
+              />
+            </div>
             {activeVersion ? <WorkflowStatusPill status={activeVersion.status} /> : null}
             {def.publishedVersionId && hasPermission('workflow.instances.start') ? (
               <button type="button" className="btn-primary" onClick={() => setStartOpen(true)}>
@@ -239,7 +240,7 @@ export function WorkflowDefinitionEditorPage() {
 
       <ErrorBanner message={bannerMsg} />
       {successMsg ? (
-        <div className="mb-4 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-200">
+        <div className="mb-4 rounded-lg border border-success/35 bg-success/10 px-4 py-2.5 text-sm text-success">
           {successMsg}
         </div>
       ) : null}

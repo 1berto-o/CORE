@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 
 type Ship = { id: string; number: string; status: string; salesOrder?: { number: string }; warehouse?: { code: string } };
 type Order = { id: string; number: string; items: Array<{ catalogItemId?: string; itemCode: string; itemType: string; quantity: string }> };
@@ -49,8 +50,8 @@ export function ShipmentsPage() {
       <Modal open={open} title="Expedir pedido" onClose={() => setOpen(false)}>
         <ErrorBanner message={error} />
         <div className="space-y-3">
-          <div><label className="label">Pedido</label><select className="input" value={orderId} onChange={(e) => setOrderId(e.target.value)}><option value="">Selecione</option>{(openOrders.data||[]).map(o => <option key={o.id} value={o.id}>{o.number}</option>)}</select></div>
-          <div><label className="label">Armazém</label><select className="input" value={whId} onChange={(e) => setWhId(e.target.value)}><option value="">Selecione</option>{(warehouses.data||[]).map(w => <option key={w.id} value={w.id}>{w.code}</option>)}</select></div>
+          <div><label className="label">Pedido</label><Select ariaLabel="Pedido" value={orderId} onChange={setOrderId} loading={openOrders.isLoading} options={[{ value: '', label: 'Selecione' }, ...(openOrders.data || []).map((o) => ({ value: o.id, label: o.number }))]} /></div>
+          <div><label className="label">Armazém</label><Select ariaLabel="Armazém" value={whId} onChange={setWhId} loading={warehouses.isLoading} options={[{ value: '', label: 'Selecione' }, ...(warehouses.data || []).map((w) => ({ value: w.id, label: w.code }))]} /></div>
           <button className="btn-primary w-full" type="button" disabled={create.isPending} onClick={() => { setError(null); create.mutate(); }}>Confirmar expedição</button>
         </div>
       </Modal>

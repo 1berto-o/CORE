@@ -344,6 +344,17 @@ export const PERMISSIONS = {
   FISCAL_REPORTS_READ: 'fiscal.reports.read',
   FISCAL_OBLIGATIONS_READ: 'fiscal.obligations.read',
   FISCAL_OBLIGATIONS_MANAGE: 'fiscal.obligations.manage',
+
+  // Integrations & Ecosystem Platform (Execução 13)
+  INTEGRATIONS_DASHBOARD_READ: 'integrations.dashboard.read',
+  INTEGRATIONS_APPS_READ: 'integrations.apps.read',
+  INTEGRATIONS_APPS_MANAGE: 'integrations.apps.manage',
+  INTEGRATIONS_WEBHOOKS_READ: 'integrations.webhooks.read',
+  INTEGRATIONS_WEBHOOKS_MANAGE: 'integrations.webhooks.manage',
+  INTEGRATIONS_CATALOG_READ: 'integrations.catalog.read',
+  INTEGRATIONS_LOGS_READ: 'integrations.logs.read',
+  INTEGRATIONS_CONNECTORS_READ: 'integrations.connectors.read',
+  INTEGRATIONS_CONNECTORS_MANAGE: 'integrations.connectors.manage',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -483,6 +494,18 @@ export const EVENT_TYPES = {
   FISCAL_APURATION_COMPLETED: 'fiscal.apuration.completed',
   FISCAL_OBLIGATION_CREATED: 'fiscal.obligation.created',
   FISCAL_INTEGRATION_FAILED: 'fiscal.integration.failed',
+
+  // Integrations & Ecosystem Platform (Execução 13)
+  INTEGRATION_APP_CREATED: 'integration.app.created',
+  INTEGRATION_CREDENTIAL_ROTATED: 'integration.credential.rotated',
+  INTEGRATION_CREDENTIAL_REVOKED: 'integration.credential.revoked',
+  INTEGRATION_WEBHOOK_CREATED: 'integration.webhook.created',
+  INTEGRATION_WEBHOOK_DELIVERY_SUCCEEDED: 'integration.webhook.delivery_succeeded',
+  INTEGRATION_WEBHOOK_DELIVERY_FAILED: 'integration.webhook.delivery_failed',
+  INTEGRATION_WEBHOOK_DLQ_MOVED: 'integration.webhook.dlq_moved',
+  INTEGRATION_WEBHOOK_DISABLED: 'integration.webhook.disabled',
+  INTEGRATION_INBOUND_RECEIVED: 'integration.inbound.received',
+  INTEGRATION_CONNECTOR_RUN_COMPLETED: 'integration.connector.run_completed',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -504,6 +527,9 @@ export const QUEUE_NAMES = {
   WORKFLOW: 'workflow',
   ACCOUNTING: 'accounting',
   FISCAL: 'fiscal',
+  INTEGRATIONS: 'integrations',
+  WEBHOOKS: 'webhooks',
+  WEBHOOKS_DLQ: 'webhooks-dlq',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -1041,6 +1067,39 @@ export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCE
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];
 export const RECEIVABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED', 'DISPUTED'] as const;
 export type ReceivableStatusCode = (typeof RECEIVABLE_STATUSES)[number];
+
+// Integrations & Ecosystem Platform (Execução 13)
+export const INTEGRATION_SCOPES = [
+  'events:read',
+  'partners:read',
+  'catalog:read',
+  'sales:read',
+  'inventory:read',
+  'finance:read',
+  'fiscal:read',
+  'inbound:write',
+  'webhooks:manage',
+] as const;
+export type IntegrationScopeCode = (typeof INTEGRATION_SCOPES)[number];
+
+export const INTEGRATION_CLIENT_TYPES = [
+  'SERVER_TO_SERVER',
+  'PARTNER_CONNECTOR',
+  'INTERNAL_EXTENSION',
+] as const;
+export type IntegrationClientTypeCode = (typeof INTEGRATION_CLIENT_TYPES)[number];
+
+export const INTEGRATION_CONNECTOR_TYPES = [
+  'ERP',
+  'CRM',
+  'ECOMMERCE',
+  'PAYMENT_GATEWAY',
+  'LOGISTICS',
+  'FISCAL',
+  'HR',
+  'BI',
+] as const;
+export type IntegrationConnectorTypeCode = (typeof INTEGRATION_CONNECTOR_TYPES)[number];
 
 export interface PaginationMeta {
   page: number;

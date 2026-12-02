@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import {
   ConfirmModal,
   FormModal,
@@ -142,27 +143,38 @@ export function ProjectTimesheetsPage() {
           <label className="label" htmlFor="ts-f-project">
             Projeto
           </label>
-          <select id="ts-f-project" className="input" value={projectId} onChange={(e) => { setProjectId(e.target.value); setPage(1); }}>
-            <option value="">Todos</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.number} — {p.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="ts-f-project"
+            ariaLabel="Projeto"
+            value={projectId}
+            loading={projectsQ.isLoading}
+            onChange={(v) => {
+              setProjectId(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos' },
+              ...projects.map((p) => ({ value: p.id, label: `${p.number} — ${p.name}` })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="ts-f-status">
             Status
           </label>
-          <select id="ts-f-status" className="input" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-            <option value="">Todos</option>
-            {TIMESHEET_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="ts-f-status"
+            ariaLabel="Status"
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos' },
+              ...TIMESHEET_STATUSES.map((s) => ({ value: s, label: statusLabel(s) })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="ts-f-from">

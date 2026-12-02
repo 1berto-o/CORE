@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type Item = { id: string; code: string; name: string; sku?: string; referencePrice?: string; status: string; unit?: { code: string } };
 type Unit = { id: string; code: string; name: string };
@@ -14,7 +15,7 @@ export function ProductsPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string|null>(null);
-  const { register, handleSubmit, reset } = useForm<Form>();
+  const { register, control, handleSubmit, reset } = useForm<Form>();
   const { data, isLoading } = useQuery({
     queryKey: ['products'],
     queryFn: () => api<{ data: Item[] }>('/products?pageSize=100&sortBy=createdAt&sortOrder=desc'),
@@ -66,10 +67,18 @@ export function ProductsPage() {
           <div><label className="label" htmlFor="p-name">Nome</label><input id="p-name" className="input" {...register('name', { required: true })} /></div>
           <div><label className="label" htmlFor="p-sku">SKU</label><input id="p-sku" className="input" {...register('sku')} /></div>
           <div><label className="label" htmlFor="p-unit">Unidade</label>
-            <select id="p-unit" className="input" {...register('unitId', { required: true })}>
-              <option value="">Selecione</option>
-              {(units.data || []).map((u) => <option key={u.id} value={u.id}>{u.code} — {u.name}</option>)}
-            </select></div>
+            <FormSelect
+              id="p-unit"
+              control={control}
+              name="unitId"
+              rules={{ required: true }}
+              ariaLabel="Unidade"
+              loading={units.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(units.data || []).map((u) => ({ value: u.id, label: `${u.code} — ${u.name}` })),
+              ]}
+            /></div>
           <div><label className="label" htmlFor="p-price">Preço referência</label><input id="p-price" className="input" type="number" step="0.0001" {...register('referencePrice', { valueAsNumber: true })} /></div>
           <button className="btn-primary w-full" disabled={create.isPending} type="submit">Salvar</button>
         </form>

@@ -35,9 +35,17 @@ async function bootstrap() {
 
   const swagger = new DocumentBuilder()
     .setTitle('CORE API')
-    .setDescription('CORE ERP — Identity, multi-tenancy and administrative foundation')
-    .setVersion('0.1.0')
+    .setDescription(
+      'CORE ERP — Plataforma modular empresarial, Gestão Fiscal e API Pública de Integrações v1',
+    )
+    .setVersion('0.2.0')
     .addCookieAuth('core_access')
+    .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'integration-bearer')
+    .addApiKey({ type: 'apiKey', name: 'X-Core-Client-Id', in: 'header' }, 'integration-client-id')
+    .addApiKey(
+      { type: 'apiKey', name: 'X-Core-Client-Secret', in: 'header' },
+      'integration-client-secret',
+    )
     .build();
   const document = SwaggerModule.createDocument(app, swagger);
   SwaggerModule.setup('api/docs', app, document);

@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect, Select } from '../../components/Select';
 
 type EventRow = {
   id: string;
@@ -174,26 +175,30 @@ export function TrackingPage() {
             <label className="label" htmlFor="ev-type">
               Tipo
             </label>
-            <select id="ev-type" className="input" {...form.register('eventType', { required: true })}>
-              {EVENT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="ev-type"
+              control={form.control}
+              name="eventType"
+              rules={{ required: true }}
+              ariaLabel="Tipo"
+              options={EVENT_TYPES.map((t) => ({ value: t, label: t }))}
+            />
           </div>
           <div>
             <label className="label" htmlFor="ev-load">
               Carga
             </label>
-            <select id="ev-load" className="input" {...form.register('loadId')}>
-              <option value="">Opcional</option>
-              {(loads.data?.data || []).map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.number || l.id}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="ev-load"
+              control={form.control}
+              name="loadId"
+              ariaLabel="Carga"
+              loading={loads.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(loads.data?.data || []).map((l) => ({ value: l.id, label: String(l.number || l.id) })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="ev-loc">
@@ -279,13 +284,20 @@ export function OccurrencesPage() {
         }
       />
       <div className="mb-3 flex flex-wrap gap-2">
-        <select className="input max-w-xs" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filtrar status">
-          <option value="">Todos os status</option>
-          <option value="OPEN">OPEN</option>
-          <option value="IN_PROGRESS">IN_PROGRESS</option>
-          <option value="RESOLVED">RESOLVED</option>
-          <option value="CLOSED">CLOSED</option>
-        </select>
+        <div className="w-full max-w-xs">
+          <Select
+            ariaLabel="Filtrar status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: '', label: 'Todos os status' },
+              { value: 'OPEN', label: 'OPEN' },
+              { value: 'IN_PROGRESS', label: 'IN_PROGRESS' },
+              { value: 'RESOLVED', label: 'RESOLVED' },
+              { value: 'CLOSED', label: 'CLOSED' },
+            ]}
+          />
+        </div>
       </div>
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : error} />
       {q.isLoading ? <LoadingBlock /> : null}
@@ -349,13 +361,20 @@ export function OccurrencesPage() {
             <label className="label" htmlFor="oc-cat">
               Categoria
             </label>
-            <select id="oc-cat" className="input" {...form.register('category', { required: true })}>
-              <option value="DELAY">DELAY</option>
-              <option value="DAMAGE">DAMAGE</option>
-              <option value="LOSS">LOSS</option>
-              <option value="THEFT">THEFT</option>
-              <option value="OTHER">OTHER</option>
-            </select>
+            <FormSelect
+              id="oc-cat"
+              control={form.control}
+              name="category"
+              rules={{ required: true }}
+              ariaLabel="Categoria"
+              options={[
+                { value: 'DELAY', label: 'DELAY' },
+                { value: 'DAMAGE', label: 'DAMAGE' },
+                { value: 'LOSS', label: 'LOSS' },
+                { value: 'THEFT', label: 'THEFT' },
+                { value: 'OTHER', label: 'OTHER' },
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="oc-title">
@@ -367,14 +386,17 @@ export function OccurrencesPage() {
             <label className="label" htmlFor="oc-load">
               Carga
             </label>
-            <select id="oc-load" className="input" {...form.register('loadId')}>
-              <option value="">Opcional</option>
-              {(loads.data?.data || []).map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.number || l.id}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="oc-load"
+              control={form.control}
+              name="loadId"
+              ariaLabel="Carga"
+              loading={loads.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(loads.data?.data || []).map((l) => ({ value: l.id, label: String(l.number || l.id) })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="oc-desc">
@@ -539,20 +561,17 @@ export function PodsPage() {
             <label className="label" htmlFor="pod-ship">
               Shipment
             </label>
-            <select
+            <Select
               id="pod-ship"
-              className="input"
+              ariaLabel="Shipment"
               value={shipmentId}
-              onChange={(e) => setShipmentId(e.target.value)}
-              required
-            >
-              <option value="">Selecione</option>
-              {shipmentRows.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.number || s.id}
-                </option>
-              ))}
-            </select>
+              onChange={setShipmentId}
+              loading={shipments.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...shipmentRows.map((s) => ({ value: s.id, label: String(s.number || s.id) })),
+              ]}
+            />
           </div>
           {shipmentDetail.data?.items?.length ? (
             <div className="rounded border border-line p-3 text-sm">
@@ -572,14 +591,17 @@ export function PodsPage() {
             <label className="label" htmlFor="pod-load">
               Carga
             </label>
-            <select id="pod-load" className="input" {...form.register('loadId')}>
-              <option value="">Opcional</option>
-              {(loads.data?.data || []).map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.number || l.id}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="pod-load"
+              control={form.control}
+              name="loadId"
+              ariaLabel="Carga"
+              loading={loads.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(loads.data?.data || []).map((l) => ({ value: l.id, label: String(l.number || l.id) })),
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -740,28 +762,35 @@ export function ReverseLogisticsPage() {
             <label className="label" htmlFor="rv-wh">
               Depósito
             </label>
-            <select id="rv-wh" className="input" {...form.register('warehouseId')}>
-              <option value="">Opcional</option>
-              {(warehouses.data?.data || []).map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.code || w.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="rv-wh"
+              control={form.control}
+              name="warehouseId"
+              ariaLabel="Depósito"
+              loading={warehouses.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(warehouses.data?.data || []).map((w) => ({ value: w.id, label: String(w.code || w.name || w.id) })),
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="rv-item">
                 Produto
               </label>
-              <select id="rv-item" className="input" {...form.register('catalogItemId', { required: true })}>
-                <option value="">Selecione</option>
-                {(products.data?.data || []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} — {p.name}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="rv-item"
+                control={form.control}
+                name="catalogItemId"
+                rules={{ required: true }}
+                ariaLabel="Produto"
+                loading={products.isLoading}
+                options={[
+                  { value: '', label: 'Selecione' },
+                  ...(products.data?.data || []).map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="rv-qty">
@@ -922,21 +951,23 @@ export function ReverseLogisticsDetailPage() {
                 </div>
                 <div className="text-ink-muted">Qtd {it.quantity}</div>
               </div>
-              <select
-                className="input"
-                value={dispositions[it.id] || 'REINTEGRATE'}
-                onChange={(e) =>
-                  setDispositions((prev) => ({
-                    ...prev,
-                    [it.id]: e.target.value as 'REINTEGRATE' | 'QUARANTINE' | 'SCRAP',
-                  }))
-                }
-                aria-label={`Destinação ${it.itemCode}`}
-              >
-                <option value="REINTEGRATE">REINTEGRATE</option>
-                <option value="QUARANTINE">QUARANTINE</option>
-                <option value="SCRAP">SCRAP</option>
-              </select>
+              <div className="min-w-[11rem]">
+                <Select
+                  ariaLabel={`Destinação ${it.itemCode}`}
+                  value={dispositions[it.id] || 'REINTEGRATE'}
+                  onChange={(v) =>
+                    setDispositions((prev) => ({
+                      ...prev,
+                      [it.id]: v as 'REINTEGRATE' | 'QUARANTINE' | 'SCRAP',
+                    }))
+                  }
+                  options={[
+                    { value: 'REINTEGRATE', label: 'REINTEGRATE' },
+                    { value: 'QUARANTINE', label: 'QUARANTINE' },
+                    { value: 'SCRAP', label: 'SCRAP' },
+                  ]}
+                />
+              </div>
             </div>
           ))}
           <button

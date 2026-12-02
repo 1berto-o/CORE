@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useState } from 'react';
+import { Select } from './Select';
 import { ErrorBanner, Modal } from './ui';
 
 /* ───────────── formatting helpers ───────────── */
@@ -345,14 +346,20 @@ function FormBody({
               {f.type === 'textarea' ? (
                 <textarea className="input min-h-[4.5rem]" placeholder={f.placeholder} maxLength={f.maxLength} {...common} />
               ) : f.type === 'select' ? (
-                <select className="input" {...common}>
-                  {!f.required || !f.defaultValue ? <option value="">{f.required ? 'Selecione...' : '—'}</option> : null}
-                  {(f.options || []).map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  id={id}
+                  name={f.name}
+                  ariaLabel={f.label}
+                  value={values[f.name] ?? ''}
+                  onChange={(val) => setValues((prev) => ({ ...prev, [f.name]: val }))}
+                  placeholder={f.required ? 'Selecione...' : '—'}
+                  options={[
+                    ...(!f.required || !f.defaultValue
+                      ? [{ value: '', label: f.required ? 'Selecione...' : '—' }]
+                      : []),
+                    ...(f.options || []).map((o) => ({ value: o.value, label: o.label })),
+                  ]}
+                />
               ) : (
                 <input
                   className="input"

@@ -47,6 +47,26 @@ const envSchema = z.object({
     .string()
     .optional()
     .transform((v) => v === 'true'),
+  INTEGRATION_ENCRYPTION_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+    .refine((v) => v === undefined || v.length >= 32, {
+      message: 'INTEGRATION_ENCRYPTION_KEY must be at least 32 characters when configured',
+    }),
+  INTEGRATION_TOKEN_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+    .refine((v) => v === undefined || v.length >= 32, {
+      message: 'INTEGRATION_TOKEN_SECRET must be at least 32 characters when configured',
+    }),
+  INTEGRATION_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
+  INTEGRATION_ALLOW_PRIVATE_WEBHOOKS: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
+  INTEGRATION_WEBHOOK_TIMEOUT_MAX_MS: z.coerce.number().int().min(1000).max(30000).default(15000),
   LOG_LEVEL: z.string().default('info'),
   LOG_FORMAT: z.enum(['pretty', 'json']).default('pretty'),
   SEED_ENABLED: z
@@ -65,5 +85,14 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
       .join('; ');
     throw new Error(`Invalid environment configuration: ${details}`);
   }
-  return parsed.data;
+  const data = parsed.data;
+  if (data.NODE_ENV === 'production') {
+    if (data.WORKER_INTERNAL_SECRET && data.WORKER_INTERNAL_SECRET === data.JWT_ACCESS_SECRET) {
+      throw new Error('Invalid environment configuration: WORKER_INTERNAL_SECRET must differ from JWT_ACCESS_SECRET in production');
+    }
+    if (data.INTEGRATION_TOKEN_SECRET && data.INTEGRATION_TOKEN_SECRET === data.JWT_ACCESS_SECRET) {
+      throw new Error('Invalid environment configuration: INTEGRATION_TOKEN_SECRET must differ from JWT_ACCESS_SECRET in production');
+    }
+  }
+  return data;
 }

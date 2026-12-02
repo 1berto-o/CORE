@@ -137,6 +137,11 @@ import { FiscalDocumentsPage } from './pages/fiscal/FiscalDocumentsPage';
 import { FiscalDocumentDetailPage } from './pages/fiscal/FiscalDocumentDetailPage';
 import { FiscalApurationPage } from './pages/fiscal/FiscalApurationPage';
 import { FiscalIntegrationsPage } from './pages/fiscal/FiscalIntegrationsPage';
+import { IntegrationsDashboardPage } from './pages/integrations/IntegrationsDashboardPage';
+import { IntegrationsAppsPage } from './pages/integrations/IntegrationsAppsPage';
+import { IntegrationsWebhooksPage } from './pages/integrations/IntegrationsWebhooksPage';
+import { IntegrationsCatalogPage } from './pages/integrations/IntegrationsCatalogPage';
+import { IntegrationsConnectorsPage } from './pages/integrations/IntegrationsConnectorsPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -285,6 +290,11 @@ export function App() {
         <Route path="fiscal/documents/:id" element={<FiscalDocumentDetailPage />} />
         <Route path="fiscal/apuration" element={<FiscalApurationPage />} />
         <Route path="fiscal/integrations" element={<FiscalIntegrationsPage />} />
+        <Route path="integrations" element={<IntegrationsDashboardPage />} />
+        <Route path="integrations/apps" element={<IntegrationsAppsPage />} />
+        <Route path="integrations/webhooks" element={<IntegrationsWebhooksPage />} />
+        <Route path="integrations/catalog" element={<IntegrationsCatalogPage />} />
+        <Route path="integrations/connectors" element={<IntegrationsConnectorsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

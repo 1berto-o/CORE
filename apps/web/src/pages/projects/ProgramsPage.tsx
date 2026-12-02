@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { FormModal, optStr, StatusPill, type FormValues } from '../../components/module-ui';
 import type { Portfolio, Program } from './project-types';
 
@@ -72,14 +73,17 @@ export function ProgramsPage() {
         <label className="label" htmlFor="pg-filter">
           Portfólio
         </label>
-        <select id="pg-filter" className="input" value={portfolioId} onChange={(e) => setPortfolioId(e.target.value)}>
-          <option value="">Todos</option>
-          {portfolios.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.code} — {p.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          id="pg-filter"
+          ariaLabel="Portfólio"
+          value={portfolioId}
+          onChange={setPortfolioId}
+          loading={portfoliosQ.isLoading}
+          options={[
+            { value: '', label: 'Todos' },
+            ...portfolios.map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+          ]}
+        />
       </div>
       <ErrorBanner message={q.isError ? queryErrorMessage(q.error) : null} />
       {q.isLoading ? <LoadingBlock /> : null}

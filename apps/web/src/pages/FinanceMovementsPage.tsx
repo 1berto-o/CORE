@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { EmptyState, LoadingBlock, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 import { brl } from '../lib/money';
 
 type Account = { id: string; code: string; name: string };
@@ -33,16 +34,18 @@ export function FinanceMovementsPage() {
   return (
     <div>
       <PageHeader title="Razão financeira" description="Movimentos de caixa por conta." />
-      <div className="mb-4">
+      <div className="mb-4 max-w-md">
         <label className="label">Filtrar conta</label>
-        <select className="input max-w-md" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-          <option value="">Todas</option>
-          {(accounts.data || []).map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.code} — {a.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          ariaLabel="Filtrar conta"
+          value={accountId}
+          onChange={setAccountId}
+          loading={accounts.isLoading}
+          options={[
+            { value: '', label: 'Todas' },
+            ...(accounts.data || []).map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` })),
+          ]}
+        />
       </div>
       {movements.isLoading ? <LoadingBlock /> : null}
       {!movements.isLoading && !movements.data?.data?.length ? (

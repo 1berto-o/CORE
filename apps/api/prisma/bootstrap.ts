@@ -44,6 +44,11 @@ export async function runBootstrap(prisma: PrismaClient, log: (msg: string) => v
     PERMISSIONS.FISCAL_APURATION_RUN,
     PERMISSIONS.FISCAL_APURATION_ADJUST,
     PERMISSIONS.FISCAL_OBLIGATIONS_MANAGE,
+    PERMISSIONS.INTEGRATIONS_DASHBOARD_READ,
+    PERMISSIONS.INTEGRATIONS_CATALOG_READ,
+  ]);
+  const integrationsViewerCodes = new Set<string>([
+    PERMISSIONS.INTEGRATIONS_CATALOG_READ,
   ]);
 
   const orgs = await prisma.organization.findMany({ where: { status: 'ACTIVE' } });
@@ -59,7 +64,10 @@ export async function runBootstrap(prisma: PrismaClient, log: (msg: string) => v
         );
       } else if (role.code === SYSTEM_ROLES.VIEWER) {
         targetPerms = allPerms.filter(
-          (p) => fiscalReadCodes.has(p.code) || p.code === PERMISSIONS.DASHBOARD_READ,
+          (p) =>
+            fiscalReadCodes.has(p.code) ||
+            integrationsViewerCodes.has(p.code) ||
+            p.code === PERMISSIONS.DASHBOARD_READ,
         );
       }
       for (const perm of targetPerms) {

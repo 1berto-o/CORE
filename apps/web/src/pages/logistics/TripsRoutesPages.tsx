@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 
 type RouteRow = {
   id: string;
@@ -326,54 +327,66 @@ export function TripsPage() {
             <label className="label" htmlFor="t-load">
               Carga
             </label>
-            <select id="t-load" className="input" {...form.register('loadId')}>
-              <option value="">Opcional</option>
-              {(loads.data?.data || []).map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.number || l.code || l.id}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="t-load"
+              control={form.control}
+              name="loadId"
+              ariaLabel="Carga"
+              loading={loads.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(loads.data?.data || []).map((l) => ({ value: l.id, label: String(l.number || l.code || l.id) })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="t-route">
               Rota
             </label>
-            <select id="t-route" className="input" {...form.register('routeId')}>
-              <option value="">Opcional</option>
-              {(routes.data?.data || []).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.code || r.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="t-route"
+              control={form.control}
+              name="routeId"
+              ariaLabel="Rota"
+              loading={routes.isLoading}
+              options={[
+                { value: '', label: 'Opcional' },
+                ...(routes.data?.data || []).map((r) => ({ value: r.id, label: String(r.code || r.name || r.id) })),
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label" htmlFor="t-veh">
                 Veículo
               </label>
-              <select id="t-veh" className="input" {...form.register('vehicleId')}>
-                <option value="">Opcional</option>
-                {(vehicles.data?.data || []).map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.plate || v.code}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="t-veh"
+                control={form.control}
+                name="vehicleId"
+                ariaLabel="Veículo"
+                loading={vehicles.isLoading}
+                options={[
+                  { value: '', label: 'Opcional' },
+                  ...(vehicles.data?.data || []).map((v) => ({ value: v.id, label: String(v.plate || v.code || v.id) })),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="t-drv">
                 Motorista
               </label>
-              <select id="t-drv" className="input" {...form.register('driverId')}>
-                <option value="">Opcional</option>
-                {(drivers.data?.data || []).map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name || d.code}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="t-drv"
+                control={form.control}
+                name="driverId"
+                ariaLabel="Motorista"
+                loading={drivers.isLoading}
+                options={[
+                  { value: '', label: 'Opcional' },
+                  ...(drivers.data?.data || []).map((d) => ({ value: d.id, label: String(d.name || d.code || d.id) })),
+                ]}
+              />
             </div>
           </div>
           <div>

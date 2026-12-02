@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import {
   ConfirmModal,
   FormModal,
@@ -88,27 +89,38 @@ export function ContractObligationsPage() {
           <label className="label" htmlFor="ob-f-status">
             Status
           </label>
-          <select id="ob-f-status" className="input" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-            <option value="">Todos</option>
-            {OBLIGATION_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="ob-f-status"
+            ariaLabel="Status"
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos' },
+              ...OBLIGATION_STATUSES.map((s) => ({ value: s, label: statusLabel(s) })),
+            ]}
+          />
         </div>
         <div className="lg:col-span-2">
           <label className="label" htmlFor="ob-f-contract">
             Contrato
           </label>
-          <select id="ob-f-contract" className="input" value={contractId} onChange={(e) => { setContractId(e.target.value); setPage(1); }}>
-            <option value="">Todos</option>
-            {contracts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.number} — {c.title}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="ob-f-contract"
+            ariaLabel="Contrato"
+            value={contractId}
+            loading={contractsQ.isLoading}
+            onChange={(v) => {
+              setContractId(v);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos' },
+              ...contracts.map((c) => ({ value: c.id, label: `${c.number} — ${c.title}` })),
+            ]}
+          />
         </div>
         <div className="flex items-end">
           <KpiCard label="Atrasadas nesta página" value={overdueCount} emphasis={overdueCount > 0} />

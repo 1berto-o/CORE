@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type Quotation = {
   id: string;
@@ -24,7 +25,7 @@ export function QuotationsPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { register, handleSubmit, reset } = useForm<Form>({ defaultValues: { quantity: 1 } });
+  const { register, control, handleSubmit, reset } = useForm<Form>({ defaultValues: { quantity: 1 } });
 
   const list = useQuery({
     queryKey: ['quotations'],
@@ -127,27 +128,38 @@ export function QuotationsPage() {
             <label className="label" htmlFor="q-partner">
               Cliente
             </label>
-            <select id="q-partner" className="input" {...register('partnerId', { required: true })}>
-              <option value="">Selecione</option>
-              {(customers.data?.data || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.legalName}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="q-partner"
+              control={control}
+              name="partnerId"
+              rules={{ required: true }}
+              ariaLabel="Cliente"
+              loading={customers.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(customers.data?.data || []).map((c) => ({ value: c.id, label: c.legalName })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="q-item">
               Item
             </label>
-            <select id="q-item" className="input" {...register('catalogItemId', { required: true })}>
-              <option value="">Selecione</option>
-              {(products.data?.data || []).map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.code} — {i.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="q-item"
+              control={control}
+              name="catalogItemId"
+              rules={{ required: true }}
+              ariaLabel="Item"
+              loading={products.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(products.data?.data || []).map((i) => ({
+                  value: i.id,
+                  label: `${i.code} — ${i.name}`,
+                })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="q-qty">
@@ -165,14 +177,17 @@ export function QuotationsPage() {
             <label className="label" htmlFor="q-term">
               Condição de pagamento
             </label>
-            <select id="q-term" className="input" {...register('paymentTermId')}>
-              <option value="">Nenhuma</option>
-              {(terms.data?.data || []).map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="q-term"
+              control={control}
+              name="paymentTermId"
+              ariaLabel="Condição de pagamento"
+              loading={terms.isLoading}
+              options={[
+                { value: '', label: 'Nenhuma' },
+                ...(terms.data?.data || []).map((t) => ({ value: t.id, label: t.name })),
+              ]}
+            />
           </div>
           <button className="btn-primary w-full" disabled={create.isPending} type="submit">
             Criar

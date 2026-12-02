@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect, Select } from '../../components/Select';
 import type { CrmOpportunity, CrmPipeline, CrmPipelineStage, Paginated } from './crm-types';
 
 type OppForm = {
@@ -122,17 +123,15 @@ export function PipelineKanbanPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {pipelines.length > 1 ? (
-              <select
-                className="input py-1.5 text-sm"
-                value={activePipelineId}
-                onChange={(e) => setPipelineId(e.target.value)}
-              >
-                {pipelines.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
+              <div className="min-w-[12rem]">
+                <Select
+                  size="sm"
+                  ariaLabel="Pipeline"
+                  value={activePipelineId}
+                  onChange={setPipelineId}
+                  options={pipelines.map((p) => ({ value: p.id, label: p.name }))}
+                />
+              </div>
             ) : null}
             {hasPermission('crm.opportunities.create') ? (
               <button
@@ -217,14 +216,16 @@ export function PipelineKanbanPage() {
               <label className="label" htmlFor="opp-stage">
                 Estágio inicial
               </label>
-              <select id="opp-stage" className="input" {...form.register('stageId')}>
-                <option value="">Primeiro estágio</option>
-                {stages.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="opp-stage"
+                control={form.control}
+                name="stageId"
+                ariaLabel="Estágio inicial"
+                options={[
+                  { value: '', label: 'Primeiro estágio' },
+                  ...stages.map((s) => ({ value: s.id, label: s.name })),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="opp-amt">
@@ -269,27 +270,36 @@ export function PipelineKanbanPage() {
               <label className="label" htmlFor="opp-lead">
                 Lead (opcional)
               </label>
-              <select id="opp-lead" className="input" {...form.register('leadId')}>
-                <option value="">—</option>
-                {(leadsQ.data?.data || []).map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.number || l.name}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="opp-lead"
+                control={form.control}
+                name="leadId"
+                ariaLabel="Lead (opcional)"
+                loading={leadsQ.isLoading}
+                options={[
+                  { value: '', label: '—' },
+                  ...(leadsQ.data?.data || []).map((l) => ({ value: l.id, label: l.number || l.name })),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="opp-partner">
                 Cliente (opcional)
               </label>
-              <select id="opp-partner" className="input" {...form.register('partnerId')}>
-                <option value="">—</option>
-                {(customersQ.data?.data || []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.tradeName || c.legalName}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="opp-partner"
+                control={form.control}
+                name="partnerId"
+                ariaLabel="Cliente (opcional)"
+                loading={customersQ.isLoading}
+                options={[
+                  { value: '', label: '—' },
+                  ...(customersQ.data?.data || []).map((c) => ({
+                    value: c.id,
+                    label: c.tradeName || c.legalName || c.id,
+                  })),
+                ]}
+              />
             </div>
           </div>
           <button className="btn-primary" type="submit" disabled={create.isPending}>

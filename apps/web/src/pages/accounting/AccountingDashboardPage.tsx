@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, KpiCard, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtMoney, Section } from '../../components/module-ui';
 import {
   AccountingPeriodItem,
@@ -109,19 +110,22 @@ export function AccountingDashboardPage() {
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-3">
-        <select
-          className="input max-w-[15rem] py-1.5 text-xs"
-          value={periodId}
-          onChange={(e) => setPeriodId(e.target.value)}
-          aria-label="Período contábil"
-        >
-          <option value="">Período atual automático</option>
-          {(periodsQ.data || []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.code} — {p.name} ({p.status === 'OPEN' ? 'Aberto' : 'Fechado'})
-            </option>
-          ))}
-        </select>
+        <div className="w-[16rem]">
+          <Select
+            size="sm"
+            ariaLabel="Período contábil"
+            value={periodId}
+            loading={periodsQ.isLoading}
+            onChange={setPeriodId}
+            options={[
+              { value: '', label: 'Período atual automático' },
+              ...(periodsQ.data || []).map((p) => ({
+                value: p.id,
+                label: `${p.code} — ${p.name} (${p.status === 'OPEN' ? 'Aberto' : 'Fechado'})`,
+              })),
+            ]}
+          />
+        </div>
 
         {hasPermission('accounting.reports.read') ? (
           <button

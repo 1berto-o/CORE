@@ -190,7 +190,7 @@ export function WorkflowInstanceDetailPage() {
                     </td>
                     <td className="px-4 py-2.5 text-xs text-ink-muted">
                       {fmtDateTime(t.dueAt)}
-                      {t.escalatedAt ? <div className="text-[10px] text-amber-400">Escalonada em {fmtDateTime(t.escalatedAt)}</div> : null}
+                      {t.escalatedAt ? <div className="text-[10px] text-warn">Escalonada em {fmtDateTime(t.escalatedAt)}</div> : null}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-ink-muted">
                       {t.outcome || '—'}

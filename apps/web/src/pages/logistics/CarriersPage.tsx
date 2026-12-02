@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 
 type Carrier = {
   id: string;
@@ -33,7 +34,7 @@ export function CarriersPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { register, handleSubmit, reset } = useForm<Form>({
+  const { register, control, handleSubmit, reset } = useForm<Form>({
     defaultValues: { ownership: 'THIRD_PARTY', leadTimeDays: 0 },
   });
   const q = useQuery({
@@ -142,14 +143,18 @@ export function CarriersPage() {
             <label className="label" htmlFor="c-partner">
               Fornecedor / parceiro
             </label>
-            <select id="c-partner" className="input" {...register('partnerId', { required: true })}>
-              <option value="">Selecione</option>
-              {(partners.data?.data || []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.tradeName || p.legalName}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="c-partner"
+              control={control}
+              name="partnerId"
+              rules={{ required: true }}
+              ariaLabel="Fornecedor / parceiro"
+              loading={partners.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(partners.data?.data || []).map((p) => ({ value: p.id, label: p.tradeName || p.legalName })),
+              ]}
+            />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
@@ -162,10 +167,16 @@ export function CarriersPage() {
               <label className="label" htmlFor="c-own">
                 Tipo
               </label>
-              <select id="c-own" className="input" {...register('ownership')}>
-                <option value="THIRD_PARTY">Terceirizada</option>
-                <option value="OWN">Própria</option>
-              </select>
+              <FormSelect
+                id="c-own"
+                control={control}
+                name="ownership"
+                ariaLabel="Tipo"
+                options={[
+                  { value: 'THIRD_PARTY', label: 'Terceirizada' },
+                  { value: 'OWN', label: 'Própria' },
+                ]}
+              />
             </div>
           </div>
           <div>

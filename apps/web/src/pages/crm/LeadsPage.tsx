@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../../components/ui';
+import { FormSelect } from '../../components/Select';
 import type { CrmLead, Paginated } from './crm-types';
 
 type LeadForm = {
@@ -27,7 +28,7 @@ export function LeadsPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { register, handleSubmit, reset, watch } = useForm<LeadForm>({
+  const { register, control, handleSubmit, reset, watch } = useForm<LeadForm>({
     defaultValues: { personType: 'INDIVIDUAL', priority: 'MEDIUM' },
   });
   const personType = watch('personType');
@@ -135,20 +136,32 @@ export function LeadsPage() {
               <label className="label" htmlFor="ld-pt">
                 Tipo de pessoa
               </label>
-              <select id="ld-pt" className="input" {...register('personType')}>
-                <option value="INDIVIDUAL">Pessoa física</option>
-                <option value="ORGANIZATION">Empresa</option>
-              </select>
+              <FormSelect
+                id="ld-pt"
+                control={control}
+                name="personType"
+                ariaLabel="Tipo de pessoa"
+                options={[
+                  { value: 'INDIVIDUAL', label: 'Pessoa física' },
+                  { value: 'ORGANIZATION', label: 'Empresa' },
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="ld-pri">
                 Prioridade
               </label>
-              <select id="ld-pri" className="input" {...register('priority')}>
-                <option value="LOW">Baixa</option>
-                <option value="MEDIUM">Média</option>
-                <option value="HIGH">Alta</option>
-              </select>
+              <FormSelect
+                id="ld-pri"
+                control={control}
+                name="priority"
+                ariaLabel="Prioridade"
+                options={[
+                  { value: 'LOW', label: 'Baixa' },
+                  { value: 'MEDIUM', label: 'Média' },
+                  { value: 'HIGH', label: 'Alta' },
+                ]}
+              />
             </div>
           </div>
           <div>

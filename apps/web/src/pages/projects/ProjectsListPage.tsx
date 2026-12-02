@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import {
   FormModal,
   fmtDate,
@@ -152,40 +153,48 @@ export function ProjectsListPage() {
           <label className="label" htmlFor="pj-f-status">
             Status
           </label>
-          <select id="pj-f-status" className="input" value={status} onChange={(e) => setFilter('status', e.target.value)}>
-            <option value="">Todos</option>
-            {PROJECT_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {statusLabel(s)}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="pj-f-status"
+            ariaLabel="Status"
+            value={status}
+            onChange={(v) => setFilter('status', v)}
+            options={[
+              { value: '', label: 'Todos' },
+              ...PROJECT_STATUSES.map((s) => ({ value: s, label: statusLabel(s) })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="pj-f-pf">
             Portfólio
           </label>
-          <select id="pj-f-pf" className="input" value={portfolioId} onChange={(e) => setFilter('portfolioId', e.target.value)}>
-            <option value="">Todos</option>
-            {portfolios.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} — {p.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="pj-f-pf"
+            ariaLabel="Portfólio"
+            value={portfolioId}
+            onChange={(v) => setFilter('portfolioId', v)}
+            loading={portfoliosQ.isLoading}
+            options={[
+              { value: '', label: 'Todos' },
+              ...portfolios.map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+            ]}
+          />
         </div>
         <div>
           <label className="label" htmlFor="pj-f-pg">
             Programa
           </label>
-          <select id="pj-f-pg" className="input" value={programId} onChange={(e) => setFilter('programId', e.target.value)}>
-            <option value="">Todos</option>
-            {programs.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.code} — {p.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="pj-f-pg"
+            ariaLabel="Programa"
+            value={programId}
+            onChange={(v) => setFilter('programId', v)}
+            loading={programsQ.isLoading}
+            options={[
+              { value: '', label: 'Todos' },
+              ...programs.map((p) => ({ value: p.id, label: `${p.code} — ${p.name}` })),
+            ]}
+          />
         </div>
       </div>
 

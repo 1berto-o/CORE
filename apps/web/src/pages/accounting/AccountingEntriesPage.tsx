@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate, fmtMoney, Pagination, StatusPill } from '../../components/module-ui';
 import {
   AccountingEntrySummary,
@@ -89,70 +90,76 @@ export function AccountingEntriesPage() {
       />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <select
-          className="input max-w-[11rem] py-1.5 text-xs"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Todos os status</option>
-          {Object.entries(ENTRY_STATUS_LABELS).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+        <div className="w-[11rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar status"
+            value={status}
+            onChange={(val) => {
+              setStatus(val);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos os status' },
+              ...Object.entries(ENTRY_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v })),
+            ]}
+          />
+        </div>
 
-        <select
-          className="input max-w-[12rem] py-1.5 text-xs"
-          value={periodId}
-          onChange={(e) => {
-            setPeriodId(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Todos os períodos</option>
-          {(periodsQ.data || []).map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.code}
-            </option>
-          ))}
-        </select>
+        <div className="w-[12rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar período"
+            value={periodId}
+            loading={periodsQ.isLoading}
+            onChange={(val) => {
+              setPeriodId(val);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos os períodos' },
+              ...(periodsQ.data || []).map((p) => ({ value: p.id, label: p.code })),
+            ]}
+          />
+        </div>
 
-        <select
-          className="input max-w-[12rem] py-1.5 text-xs"
-          value={journalId}
-          onChange={(e) => {
-            setJournalId(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Todos os diários</option>
-          {(journalsQ.data || []).map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.code} — {j.name}
-            </option>
-          ))}
-        </select>
+        <div className="w-[13rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar diário"
+            value={journalId}
+            loading={journalsQ.isLoading}
+            onChange={(val) => {
+              setJournalId(val);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todos os diários' },
+              ...(journalsQ.data || []).map((j) => ({ value: j.id, label: `${j.code} — ${j.name}` })),
+            ]}
+          />
+        </div>
 
-        <select
-          className="input max-w-[11rem] py-1.5 text-xs"
-          value={originModule}
-          onChange={(e) => {
-            setOriginModule(e.target.value);
-            setPage(1);
-          }}
-        >
-          <option value="">Todas as origens</option>
-          <option value="ACCOUNTING">Contabilidade</option>
-          <option value="FINANCE">Financeiro</option>
-          <option value="INVENTORY">Estoque</option>
-          <option value="FULFILLMENT">Expedição/Vendas</option>
-          <option value="PRODUCTION">Produção</option>
-          <option value="LOGISTICS">Logística</option>
-        </select>
+        <div className="w-[12rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar origem"
+            value={originModule}
+            onChange={(val) => {
+              setOriginModule(val);
+              setPage(1);
+            }}
+            options={[
+              { value: '', label: 'Todas as origens' },
+              { value: 'ACCOUNTING', label: 'Contabilidade' },
+              { value: 'FINANCE', label: 'Financeiro' },
+              { value: 'INVENTORY', label: 'Estoque' },
+              { value: 'FULFILLMENT', label: 'Expedição/Vendas' },
+              { value: 'PRODUCTION', label: 'Produção' },
+              { value: 'LOGISTICS', label: 'Logística' },
+            ]}
+          />
+        </div>
 
         <input
           type="search"

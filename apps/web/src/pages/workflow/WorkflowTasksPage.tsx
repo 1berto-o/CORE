@@ -6,6 +6,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDateTime, FormModal, Pagination, Tabs } from '../../components/module-ui';
 import { WorkflowStatusPill } from './workflow-ui';
 import type { WorkflowTaskItem } from './workflow-types';
@@ -144,23 +145,26 @@ export function WorkflowTasksPage() {
             setSearch(e.target.value);
           }}
         />
-        <select
-          className="input max-w-[12rem] text-xs"
-          value={statusFilter}
-          aria-label="Filtrar estado da tarefa"
-          onChange={(e) => {
-            setPage(1);
-            setStatusFilter(e.target.value);
-          }}
-        >
-          <option value="">Todos os estados</option>
-          <option value="PENDING">Pendente</option>
-          <option value="CLAIMED">Assumida</option>
-          <option value="COMPLETED">Concluída</option>
-          <option value="REJECTED">Rejeitada</option>
-          <option value="CANCELLED">Cancelada</option>
-          <option value="EXPIRED">Expirada</option>
-        </select>
+        <div className="w-[12rem]">
+          <Select
+            size="sm"
+            ariaLabel="Filtrar estado da tarefa"
+            value={statusFilter}
+            onChange={(val) => {
+              setPage(1);
+              setStatusFilter(val);
+            }}
+            options={[
+              { value: '', label: 'Todos os estados' },
+              { value: 'PENDING', label: 'Pendente' },
+              { value: 'CLAIMED', label: 'Assumida' },
+              { value: 'COMPLETED', label: 'Concluída' },
+              { value: 'REJECTED', label: 'Rejeitada' },
+              { value: 'CANCELLED', label: 'Cancelada' },
+              { value: 'EXPIRED', label: 'Expirada' },
+            ]}
+          />
+        </div>
         <label className="flex items-center gap-2 text-ink">
           <input
             type="checkbox"
@@ -218,7 +222,7 @@ export function WorkflowTasksPage() {
                       <span className={isOverdue ? 'font-semibold text-danger' : 'text-ink-muted'}>
                         {fmtDateTime(task.dueAt)}
                       </span>
-                      {task.escalatedAt ? <div className="text-[10px] text-amber-400">Escalonada</div> : null}
+                      {task.escalatedAt ? <div className="text-[10px] text-warn">Escalonada</div> : null}
                     </td>
                     <td className="px-4 py-3">
                       <WorkflowStatusPill status={task.status} />

@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDate } from '../../components/module-ui';
 import { FiscalCompanySelect } from './FiscalCompanySelect';
 import {
@@ -312,30 +313,33 @@ export function FiscalRegistersPage() {
             <div className="grid gap-4 md:grid-cols-3">
               <div>
                 <label className="label">Regime Tributário</label>
-                <select className="input" value={taxRegime} onChange={(e) => setTaxRegime(e.target.value)}>
-                  {Object.entries(REGIME_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  ariaLabel="Regime Tributário"
+                  value={taxRegime}
+                  onChange={setTaxRegime}
+                  options={Object.entries(REGIME_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+                />
               </div>
               <div>
                 <label className="label">Modo Reforma Tributária</label>
-                <select className="input" value={taxReformMode} onChange={(e) => setTaxReformMode(e.target.value)}>
-                  {Object.entries(REFORM_MODE_LABELS).map(([k, v]) => (
-                    <option key={k} value={k}>
-                      {v}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  ariaLabel="Modo Reforma Tributária"
+                  value={taxReformMode}
+                  onChange={setTaxReformMode}
+                  options={Object.entries(REFORM_MODE_LABELS).map(([k, v]) => ({ value: k, label: v }))}
+                />
               </div>
               <div>
                 <label className="label">Ambiente Preparatório</label>
-                <select className="input" value={environment} onChange={(e) => setEnvironment(e.target.value)}>
-                  <option value="HOMOLOGATION">Homologação (Interno)</option>
-                  <option value="PRODUCTION">Produção (Requer certificado externo)</option>
-                </select>
+                <Select
+                  ariaLabel="Ambiente Preparatório"
+                  value={environment}
+                  onChange={setEnvironment}
+                  options={[
+                    { value: 'HOMOLOGATION', label: 'Homologação (Interno)' },
+                    { value: 'PRODUCTION', label: 'Produção (Requer certificado externo)' },
+                  ]}
+                />
               </div>
               <div>
                 <label className="label">UF Sede</label>
@@ -363,18 +367,19 @@ export function FiscalRegistersPage() {
               </div>
               <div className="md:col-span-2">
                 <label className="label">Parceiro Fazendário Padrão (Contas a Pagar / Guias)</label>
-                <select
-                  className="input"
+                <Select
+                  ariaLabel="Parceiro Fazendário Padrão"
                   value={taxAuthorityPartnerId}
-                  onChange={(e) => setTaxAuthorityPartnerId(e.target.value)}
-                >
-                  <option value="">Selecione um fornecedor fazendário (SEFAZ/RFB/Prefeitura)</option>
-                  {(suppliersQ.data?.data || []).map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.legalName} ({s.document})
-                    </option>
-                  ))}
-                </select>
+                  loading={suppliersQ.isLoading}
+                  onChange={setTaxAuthorityPartnerId}
+                  options={[
+                    { value: '', label: 'Selecione um fornecedor fazendário (SEFAZ/RFB/Prefeitura)' },
+                    ...(suppliersQ.data?.data || []).map((s) => ({
+                      value: s.id,
+                      label: `${s.legalName} (${s.document})`,
+                    })),
+                  ]}
+                />
               </div>
             </div>
             <div className="mt-6 flex items-center justify-between gap-4 border-t border-line pt-4">
@@ -534,18 +539,14 @@ export function FiscalRegistersPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-2">
-              <select
-                className="input w-auto"
-                value={tableTypeFilter}
-                onChange={(e) => setTableTypeFilter(e.target.value)}
-                aria-label="Tipo de tabela fiscal"
-              >
-                {TABLE_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
+              <div className="w-44">
+                <Select
+                  ariaLabel="Tipo de tabela fiscal"
+                  value={tableTypeFilter}
+                  onChange={setTableTypeFilter}
+                  options={TABLE_TYPES.map((t) => ({ value: t, label: t }))}
+                />
+              </div>
               <input
                 className="input w-64"
                 placeholder="Filtrar código ou descrição..."
@@ -607,17 +608,12 @@ export function FiscalRegistersPage() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className="label">Tipo de Tabela</label>
-                    <select
-                      className="input"
+                    <Select
+                      ariaLabel="Tipo de Tabela"
                       value={importForm.tableType}
-                      onChange={(e) => setImportForm({ ...importForm, tableType: e.target.value })}
-                    >
-                      {TABLE_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(val) => setImportForm({ ...importForm, tableType: val })}
+                      options={TABLE_TYPES.map((t) => ({ value: t, label: t }))}
+                    />
                   </div>
                   <div>
                     <label className="label">Versão</label>

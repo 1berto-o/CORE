@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader, StatusBadge } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type Branch = {
   id: string;
@@ -30,7 +31,7 @@ export function BranchesPage() {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const { register, handleSubmit, reset } = useForm<Form>();
+  const { register, control, handleSubmit, reset } = useForm<Form>();
 
   const branches = useQuery({
     queryKey: ['branches', search, page],
@@ -154,14 +155,21 @@ export function BranchesPage() {
         >
           <div>
             <label className="label" htmlFor="branch-companyId">Empresa</label>
-            <select id="branch-companyId" className="input" {...register('companyId', { required: true })}>
-              <option value="">Selecione</option>
-              {(companies.data?.data || []).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.tradeName || c.legalName}
-                </option>
-              ))}
-            </select>
+            <FormSelect
+              id="branch-companyId"
+              control={control}
+              name="companyId"
+              rules={{ required: true }}
+              ariaLabel="Empresa"
+              loading={companies.isLoading}
+              options={[
+                { value: '', label: 'Selecione' },
+                ...(companies.data?.data || []).map((c) => ({
+                  value: c.id,
+                  label: c.tradeName || c.legalName,
+                })),
+              ]}
+            />
           </div>
           <div>
             <label className="label" htmlFor="branch-code">Código</label>

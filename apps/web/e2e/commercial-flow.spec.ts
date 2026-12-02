@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { countSelectOptions, pickSelect } from './select-helper';
 
 test.describe('CORE commercial flow', () => {
   test('customer, product, quotation approve/convert, order confirm, audit', async ({ page }) => {
@@ -9,17 +10,16 @@ test.describe('CORE commercial flow', () => {
     await page.getByRole('button', { name: 'Entrar' }).click();
     await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 20_000 });
 
-    const companySelect = page.getByLabel('Empresa');
-    if ((await companySelect.inputValue()) === '') {
-      await companySelect.selectOption({ label: 'ACME SP' });
+    const companySelect = page.getByRole('combobox', { name: 'Empresa', exact: true });
+    if (!(await companySelect.getAttribute('data-value'))) {
+      await pickSelect(page, companySelect, 'ACME SP');
       await page.waitForTimeout(500);
     }
-    const branchSelect = page.getByLabel('Filial');
-    if ((await branchSelect.inputValue()) === '') {
-      const options = branchSelect.locator('option');
-      const count = await options.count();
+    const branchSelect = page.getByRole('combobox', { name: 'Filial', exact: true });
+    if (!(await branchSelect.getAttribute('data-value'))) {
+      const count = await countSelectOptions(page, branchSelect);
       if (count > 1) {
-        await branchSelect.selectOption({ index: 1 });
+        await pickSelect(page, branchSelect, { index: 1 });
         await page.waitForTimeout(500);
       }
     }
@@ -37,9 +37,7 @@ test.describe('CORE commercial flow', () => {
     const suffix = Date.now().toString().slice(-6);
     await page.locator('#p-code').fill(`E2E-${suffix}`);
     await page.locator('#p-name').fill(`Produto E2E ${suffix}`);
-    await expect(page.locator('#p-unit option').nth(1)).toBeAttached({ timeout: 10_000 });
-    const unitValue = await page.locator('#p-unit option').nth(1).getAttribute('value');
-    await page.locator('#p-unit').selectOption(unitValue || { index: 1 });
+    await pickSelect(page, page.locator('#p-unit'), { index: 1 });
     await page.locator('#p-price').fill('25.5');
     const createResp = page.waitForResponse(
       (r) => r.url().includes('/catalog-items') && r.request().method() === 'POST',
@@ -58,10 +56,8 @@ test.describe('CORE commercial flow', () => {
 
     await page.getByRole('link', { name: 'Orçamentos' }).click();
     await page.getByRole('button', { name: 'Novo orçamento' }).click();
-    await expect(page.locator('#q-partner option').nth(1)).toBeAttached({ timeout: 15_000 });
-    await expect(page.locator('#q-item option').nth(1)).toBeAttached({ timeout: 15_000 });
-    await page.locator('#q-partner').selectOption({ index: 1 });
-    await page.locator('#q-item').selectOption({ index: 1 });
+    await pickSelect(page, page.locator('#q-partner'), { index: 1 });
+    await pickSelect(page, page.locator('#q-item'), { index: 1 });
     await page.locator('#q-qty').fill('1');
     await page.getByRole('button', { name: 'Criar' }).click();
 

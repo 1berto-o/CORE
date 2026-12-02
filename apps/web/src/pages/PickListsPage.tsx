@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { Select } from '../components/Select';
 
 type Pick = { id: string; number: string; status: string; salesOrder?: { number: string }; warehouse?: { code: string } };
 type Order = { id: string; number: string; status: string };
@@ -42,8 +43,8 @@ export function PickListsPage() {
       <Modal open={open} title="Nova separação" onClose={() => setOpen(false)}>
         <ErrorBanner message={error} />
         <div className="space-y-3">
-          <div><label className="label">Pedido</label><select className="input" value={orderId} onChange={(e) => setOrderId(e.target.value)}><option value="">Selecione</option>{(openOrders.data||[]).map(o => <option key={o.id} value={o.id}>{o.number} · {o.status}</option>)}</select></div>
-          <div><label className="label">Armazém</label><select className="input" value={whId} onChange={(e) => setWhId(e.target.value)}><option value="">Selecione</option>{(warehouses.data||[]).map(w => <option key={w.id} value={w.id}>{w.code}</option>)}</select></div>
+          <div><label className="label">Pedido</label><Select ariaLabel="Pedido" value={orderId} onChange={setOrderId} loading={openOrders.isLoading} options={[{ value: '', label: 'Selecione' }, ...(openOrders.data || []).map((o) => ({ value: o.id, label: `${o.number} · ${o.status}` }))]} /></div>
+          <div><label className="label">Armazém</label><Select ariaLabel="Armazém" value={whId} onChange={setWhId} loading={warehouses.isLoading} options={[{ value: '', label: 'Selecione' }, ...(warehouses.data || []).map((w) => ({ value: w.id, label: w.code }))]} /></div>
           <button className="btn-primary w-full" type="button" onClick={() => { setError(null); create.mutate(); }}>Criar</button>
         </div>
       </Modal>

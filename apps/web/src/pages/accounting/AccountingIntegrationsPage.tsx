@@ -5,6 +5,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { fmtDateTime, fmtMoney, Pagination, StatusPill, Tabs } from '../../components/module-ui';
 import {
   AccountingAccountItem,
@@ -243,21 +244,25 @@ export function AccountingIntegrationsPage() {
       {tab === 'integrations' ? (
         <>
           <div className="mb-4 flex gap-2">
-            <select
-              className="input max-w-[13rem] py-1.5 text-xs"
-              value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setPage(1);
-              }}
-            >
-              <option value="">Todos os status</option>
-              <option value="FAILED">Com falha</option>
-              <option value="PENDING">Pendente</option>
-              <option value="RETRY">Aguardando retry</option>
-              <option value="PROCESSED">Processado</option>
-              <option value="IGNORED">Ignorado</option>
-            </select>
+            <div className="w-[13rem]">
+              <Select
+                size="sm"
+                ariaLabel="Filtrar status de integração"
+                value={statusFilter}
+                onChange={(val) => {
+                  setStatusFilter(val);
+                  setPage(1);
+                }}
+                options={[
+                  { value: '', label: 'Todos os status' },
+                  { value: 'FAILED', label: 'Com falha' },
+                  { value: 'PENDING', label: 'Pendente' },
+                  { value: 'RETRY', label: 'Aguardando retry' },
+                  { value: 'PROCESSED', label: 'Processado' },
+                  { value: 'IGNORED', label: 'Ignorado' },
+                ]}
+              />
+            </div>
           </div>
 
           <ErrorBanner message={integrationsQ.isError ? queryErrorMessage(integrationsQ.error) : null} />
@@ -464,18 +469,13 @@ export function AccountingIntegrationsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Diário</label>
-              <select
-                className="input"
-                required
+              <Select
+                ariaLabel="Diário"
                 value={ruleForm.journalId}
-                onChange={(e) => setRuleForm((f) => ({ ...f, journalId: e.target.value }))}
-              >
-                {(journalsQ.data || []).map((j) => (
-                  <option key={j.id} value={j.id}>
-                    {j.code} — {j.name}
-                  </option>
-                ))}
-              </select>
+                loading={journalsQ.isLoading}
+                onChange={(val) => setRuleForm((f) => ({ ...f, journalId: val }))}
+                options={(journalsQ.data || []).map((j) => ({ value: j.id, label: `${j.code} — ${j.name}` }))}
+              />
             </div>
             <div>
               <label className="label">Prioridade</label>
@@ -489,33 +489,23 @@ export function AccountingIntegrationsPage() {
           </div>
           <div>
             <label className="label">Conta de Débito (Analítica)</label>
-            <select
-              className="input"
-              required
+            <Select
+              ariaLabel="Conta de Débito (Analítica)"
               value={ruleForm.debitAccountId}
-              onChange={(e) => setRuleForm((f) => ({ ...f, debitAccountId: e.target.value }))}
-            >
-              {analyticalAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
+              loading={accountsQ.isLoading}
+              onChange={(val) => setRuleForm((f) => ({ ...f, debitAccountId: val }))}
+              options={analyticalAccounts.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+            />
           </div>
           <div>
             <label className="label">Conta de Crédito (Analítica)</label>
-            <select
-              className="input"
-              required
+            <Select
+              ariaLabel="Conta de Crédito (Analítica)"
               value={ruleForm.creditAccountId}
-              onChange={(e) => setRuleForm((f) => ({ ...f, creditAccountId: e.target.value }))}
-            >
-              {analyticalAccounts.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.code} — {a.name}
-                </option>
-              ))}
-            </select>
+              loading={accountsQ.isLoading}
+              onChange={(val) => setRuleForm((f) => ({ ...f, creditAccountId: val }))}
+              options={analyticalAccounts.map((a) => ({ value: a.id, label: `${a.code} — ${a.name}` }))}
+            />
           </div>
           <div>
             <label className="label">Modelo de Histórico</label>

@@ -147,6 +147,14 @@ model Organization {
   fiscalDivergences        FiscalDivergence[]
   fiscalIntegrations       FiscalIntegration[]
   fiscalObligationReports  FiscalObligationReport[]
+  integrationApps          IntegrationApp[]
+  integrationCredentials   IntegrationCredential[]
+  integrationWebhooks      IntegrationWebhookEndpoint[]
+  integrationDeliveries    IntegrationWebhookDelivery[]
+  integrationAttempts      IntegrationWebhookAttempt[]
+  integrationInboundEvents IntegrationInboundEvent[]
+  integrationRequestLogs   IntegrationApiRequestLog[]
+  integrationConnectors    IntegrationConnector[]
 
   @@index([status])
   @@index([deletedAt])
@@ -6161,4 +6169,288 @@ model FiscalObligationReport {
 
   @@index([organizationId, companyId, periodId, obligationType])
   @@map("fiscal_obligation_reports")
+}
+
+// =============================================================================
+// INTEGRATIONS & ECOSYSTEM PLATFORM (Execução 13)
+// =============================================================================
+
+enum IntegrationAppStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum IntegrationCredentialStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+  EXPIRED
+}
+
+enum IntegrationClientType {
+  SERVER_TO_SERVER
+  PARTNER_CONNECTOR
+  INTERNAL_EXTENSION
+}
+
+enum IntegrationWebhookStatus {
+  ACTIVE
+  PAUSED
+  SUSPENDED
+  DISABLED
+}
+
+enum IntegrationDeliveryStatus {
+  PENDING
+  DELIVERING
+  SUCCEEDED
+  RETRY_SCHEDULED
+  DEAD_LETTER
+}
+
+enum IntegrationInboundStatus {
+  RECEIVED
+  PROCESSED
+  DUPLICATE
+  REJECTED
+}
+
+enum IntegrationConnectorType {
+  ERP
+  CRM
+  ECOMMERCE
+  PAYMENT_GATEWAY
+  LOGISTICS
+  FISCAL
+  HR
+  BI
+}
+
+enum IntegrationConnectorStatus {
+  CONFIGURED
+  ACTIVE
+  PAUSED
+  ERROR
+}
+
+model IntegrationApp {
+  id                 String                @id @default(uuid()) @db.Uuid
+  organizationId     String                @map("organization_id") @db.Uuid
+  name               String                @db.VarChar(160)
+  slug               String                @db.VarChar(100)
+  description        String?               @db.VarChar(500)
+  clientType         IntegrationClientType @default(SERVER_TO_SERVER) @map("client_type")
+  status             IntegrationAppStatus  @default(ACTIVE)
+  rateLimitPerMinute Int                   @default(120) @map("rate_limit_per_minute")
+  allowedScopes      String[]              @map("allowed_scopes")
+  metadataJson       Json                  @default("{}") @map("metadata_json")
+  lastUsedAt         DateTime?             @map("last_used_at") @db.Timestamptz(3)
+  createdById        String?               @map("created_by_id") @db.Uuid
+  createdAt          DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization                 @relation(fields: [organizationId], references: [id])
+  credentials  IntegrationCredential[]
+  webhooks     IntegrationWebhookEndpoint[]
+  inbound      IntegrationInboundEvent[]
+  requestLogs  IntegrationApiRequestLog[]
+  connectors   IntegrationConnector[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, status])
+  @@map("integration_apps")
+}
+
+model IntegrationCredential {
+  id            String                      @id @default(uuid()) @db.Uuid
+  organizationId String                     @map("organization_id") @db.Uuid
+  appId         String                      @map("app_id") @db.Uuid
+  label         String                      @db.VarChar(120)
+  clientId      String                      @unique @map("client_id") @db.VarChar(80)
+  secretHash    String                      @map("secret_hash") @db.VarChar(128)
+  secretPrefix  String                      @map("secret_prefix") @db.VarChar(24)
+  scopes        String[]
+  status        IntegrationCredentialStatus @default(ACTIVE)
+  expiresAt     DateTime?                   @map("expires_at") @db.Timestamptz(3)
+  lastUsedAt    DateTime?                   @map("last_used_at") @db.Timestamptz(3)
+  rotatedFromId String?                     @map("rotated_from_id") @db.Uuid
+  revokedAt     DateTime?                   @map("revoked_at") @db.Timestamptz(3)
+  revokedReason String?                     @map("revoked_reason") @db.VarChar(255)
+  createdById   String?                     @map("created_by_id") @db.Uuid
+  createdAt     DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization               @relation(fields: [organizationId], references: [id])
+  app          IntegrationApp             @relation(fields: [appId], references: [id])
+  requestLogs  IntegrationApiRequestLog[]
+
+  @@index([organizationId, appId, status])
+  @@map("integration_credentials")
+}
+
+model IntegrationWebhookEndpoint {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  organizationId      String                   @map("organization_id") @db.Uuid
+  appId               String?                  @map("app_id") @db.Uuid
+  name                String                   @db.VarChar(160)
+  url                 String                   @db.VarChar(500)
+  secretCiphertext    String                   @map("secret_ciphertext") @db.Text
+  secretPrefix        String                   @map("secret_prefix") @db.VarChar(24)
+  subscribedEvents    String[]                 @map("subscribed_events")
+  timeoutMs           Int                      @default(5000) @map("timeout_ms")
+  maxRetries          Int                      @default(5) @map("max_retries")
+  failureThreshold    Int                      @default(5) @map("failure_threshold")
+  consecutiveFailures Int                      @default(0) @map("consecutive_failures")
+  status              IntegrationWebhookStatus @default(ACTIVE)
+  customHeadersJson   Json                     @default("{}") @map("custom_headers_json")
+  lastSuccessAt       DateTime?                @map("last_success_at") @db.Timestamptz(3)
+  lastFailureAt       DateTime?                @map("last_failure_at") @db.Timestamptz(3)
+  lastFailureMessage  String?                  @map("last_failure_message") @db.VarChar(500)
+  suspendedAt         DateTime?                @map("suspended_at") @db.Timestamptz(3)
+  createdById         String?                  @map("created_by_id") @db.Uuid
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization                 @relation(fields: [organizationId], references: [id])
+  app          IntegrationApp?              @relation(fields: [appId], references: [id])
+  deliveries   IntegrationWebhookDelivery[]
+  attempts     IntegrationWebhookAttempt[]
+
+  @@index([organizationId, status])
+  @@map("integration_webhook_endpoints")
+}
+
+model IntegrationWebhookDelivery {
+  id               String                    @id @default(uuid()) @db.Uuid
+  organizationId   String                    @map("organization_id") @db.Uuid
+  endpointId       String                    @map("endpoint_id") @db.Uuid
+  outboxEventId    String?                   @map("outbox_event_id") @db.Uuid
+  eventId          String                    @map("event_id") @db.VarChar(120)
+  eventType        String                    @map("event_type") @db.VarChar(160)
+  eventVersion     String                    @default("v1") @map("event_version") @db.VarChar(16)
+  correlationId    String?                   @map("correlation_id") @db.VarChar(120)
+  payloadJson      Json                      @map("payload_json")
+  status           IntegrationDeliveryStatus @default(PENDING)
+  attemptCount     Int                       @default(0) @map("attempt_count")
+  maxRetries       Int                       @default(5) @map("max_retries")
+  nextAttemptAt    DateTime?                 @map("next_attempt_at") @db.Timestamptz(3)
+  deliveredAt      DateTime?                 @map("delivered_at") @db.Timestamptz(3)
+  dlqMovedAt       DateTime?                 @map("dlq_moved_at") @db.Timestamptz(3)
+  lastHttpStatus   Int?                      @map("last_http_status")
+  lastLatencyMs    Int?                      @map("last_latency_ms")
+  lastErrorMessage String?                   @map("last_error_message") @db.VarChar(500)
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization                @relation(fields: [organizationId], references: [id])
+  endpoint     IntegrationWebhookEndpoint  @relation(fields: [endpointId], references: [id])
+  attempts     IntegrationWebhookAttempt[]
+
+  @@unique([endpointId, eventId])
+  @@index([organizationId, status, nextAttemptAt])
+  @@index([organizationId, eventType, createdAt])
+  @@map("integration_webhook_deliveries")
+}
+
+model IntegrationWebhookAttempt {
+  id                  String   @id @default(uuid()) @db.Uuid
+  organizationId      String   @map("organization_id") @db.Uuid
+  deliveryId          String   @map("delivery_id") @db.Uuid
+  endpointId          String   @map("endpoint_id") @db.Uuid
+  attemptNumber       Int      @map("attempt_number")
+  requestHeadersJson  Json     @default("{}") @map("request_headers_json")
+  httpStatus          Int?     @map("http_status")
+  latencyMs           Int      @default(0) @map("latency_ms")
+  responseBodySnippet String?  @map("response_body_snippet") @db.VarChar(1000)
+  errorCode           String?  @map("error_code") @db.VarChar(80)
+  errorMessage        String?  @map("error_message") @db.VarChar(500)
+  succeeded           Boolean  @default(false)
+  attemptedAt         DateTime @default(now()) @map("attempted_at") @db.Timestamptz(3)
+
+  organization Organization               @relation(fields: [organizationId], references: [id])
+  delivery     IntegrationWebhookDelivery @relation(fields: [deliveryId], references: [id])
+  endpoint     IntegrationWebhookEndpoint @relation(fields: [endpointId], references: [id])
+
+  @@index([organizationId, deliveryId, attemptNumber])
+  @@index([endpointId, attemptedAt])
+  @@map("integration_webhook_attempts")
+}
+
+model IntegrationInboundEvent {
+  id                String                   @id @default(uuid()) @db.Uuid
+  organizationId    String                   @map("organization_id") @db.Uuid
+  appId             String?                  @map("app_id") @db.Uuid
+  sourceSystem      String                   @map("source_system") @db.VarChar(100)
+  externalEventId   String                   @map("external_event_id") @db.VarChar(160)
+  eventType         String                   @map("event_type") @db.VarChar(160)
+  correlationId     String?                  @map("correlation_id") @db.VarChar(120)
+  signatureVerified Boolean                  @default(false) @map("signature_verified")
+  timestampHeader   DateTime?                @map("timestamp_header") @db.Timestamptz(3)
+  payloadJson       Json                     @map("payload_json")
+  status            IntegrationInboundStatus @default(RECEIVED)
+  resultJson        Json?                    @map("result_json")
+  errorMessage      String?                  @map("error_message") @db.VarChar(500)
+  processedAt       DateTime?                @map("processed_at") @db.Timestamptz(3)
+  createdAt         DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  app          IntegrationApp? @relation(fields: [appId], references: [id])
+
+  @@unique([organizationId, sourceSystem, externalEventId])
+  @@index([organizationId, status, createdAt])
+  @@map("integration_inbound_events")
+}
+
+model IntegrationApiRequestLog {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  appId           String?  @map("app_id") @db.Uuid
+  credentialId    String?  @map("credential_id") @db.Uuid
+  correlationId   String   @map("correlation_id") @db.VarChar(120)
+  method          String   @db.VarChar(12)
+  path            String   @db.VarChar(300)
+  statusCode      Int      @map("status_code")
+  latencyMs       Int      @default(0) @map("latency_ms")
+  scopesEvaluated String[] @map("scopes_evaluated")
+  ipAddress       String?  @map("ip_address") @db.VarChar(64)
+  userAgent       String?  @map("user_agent") @db.VarChar(255)
+  errorCode       String?  @map("error_code") @db.VarChar(80)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization           @relation(fields: [organizationId], references: [id])
+  app          IntegrationApp?        @relation(fields: [appId], references: [id])
+  credential   IntegrationCredential? @relation(fields: [credentialId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([appId, createdAt])
+  @@map("integration_api_request_logs")
+}
+
+model IntegrationConnector {
+  id                 String                     @id @default(uuid()) @db.Uuid
+  organizationId     String                     @map("organization_id") @db.Uuid
+  appId              String?                    @map("app_id") @db.Uuid
+  name               String                     @db.VarChar(160)
+  code               String                     @db.VarChar(80)
+  connectorType      IntegrationConnectorType   @map("connector_type")
+  providerCode       String                     @map("provider_code") @db.VarChar(80)
+  direction          String                     @default("BIDIRECTIONAL") @db.VarChar(32)
+  status             IntegrationConnectorStatus @default(CONFIGURED)
+  isDemonstrable     Boolean                    @default(false) @map("is_demonstrable")
+  capabilitiesJson   Json                       @default("[]") @map("capabilities_json")
+  configJson         Json                       @default("{}") @map("config_json")
+  lastSyncedAt       DateTime?                  @map("last_synced_at") @db.Timestamptz(3)
+  lastRunStatus      String?                    @map("last_run_status") @db.VarChar(40)
+  lastRunSummaryJson Json?                      @map("last_run_summary_json")
+  createdById        String?                    @map("created_by_id") @db.Uuid
+  createdAt          DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  app          IntegrationApp? @relation(fields: [appId], references: [id])
+
+  @@unique([organizationId, code])
+  @@index([organizationId, connectorType, status])
+  @@map("integration_connectors")
 }

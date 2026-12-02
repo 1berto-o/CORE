@@ -42,6 +42,13 @@ export default () => ({
     internalSecret: process.env.WORKER_INTERNAL_SECRET?.trim() || '',
     allowLegacyJwtHmacFallback: process.env.WORKER_HMAC_LEGACY_FALLBACK === 'true',
   },
+  integrations: {
+    encryptionKey: process.env.INTEGRATION_ENCRYPTION_KEY?.trim() || '',
+    tokenSecret: process.env.INTEGRATION_TOKEN_SECRET?.trim() || '',
+    tokenTtlSeconds: parseInt(process.env.INTEGRATION_TOKEN_TTL_SECONDS || '900', 10),
+    allowPrivateWebhooks: process.env.INTEGRATION_ALLOW_PRIVATE_WEBHOOKS === 'true',
+    webhookTimeoutMaxMs: parseInt(process.env.INTEGRATION_WEBHOOK_TIMEOUT_MAX_MS || '15000', 10),
+  },
   logging: {
     level: process.env.LOG_LEVEL || 'info',
     format: process.env.LOG_FORMAT || 'pretty',

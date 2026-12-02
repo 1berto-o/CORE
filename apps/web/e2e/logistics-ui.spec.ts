@@ -1,4 +1,5 @@
 import { expect, request, test, type APIRequestContext, type Page } from '@playwright/test';
+import { countSelectOptions, pickSelect } from './select-helper';
 
 const API_BASE = process.env.PLAYWRIGHT_API_URL || 'http://localhost:3000';
 
@@ -60,10 +61,9 @@ test.describe('Logistics UI', () => {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       const partner = dialog.locator('#c-partner');
-      await partner.locator('option').nth(1).waitFor({ state: 'attached', timeout: 10_000 }).catch(() => undefined);
-      const count = await partner.locator('option').count();
+      const count = await countSelectOptions(page, partner);
       if (count > 1) {
-        await partner.selectOption({ index: 1 });
+        await pickSelect(page, partner, { index: 1 });
       }
       await dialog.locator('#c-code').fill(`UI-C-${suffix}`);
       await dialog.locator('#c-name').fill(`Carrier UI ${suffix}`);

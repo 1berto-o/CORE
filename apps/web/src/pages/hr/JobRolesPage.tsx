@@ -4,6 +4,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../lib/auth';
 import { queryErrorMessage } from '../../lib/query-errors';
 import { ErrorBanner, LoadingBlock, Modal, PageHeader } from '../../components/ui';
+import { Select } from '../../components/Select';
 import { ConfirmModal, FormModal, fmtMoney, InlineEmpty, optStr, Pagination, type FormValues } from '../../components/module-ui';
 import {
   CURRENCY_PATTERN,
@@ -115,16 +116,16 @@ function JobRoleCompetenciesModal({ role, canManage, onClose }: { role: JobRole;
               <label className="label" htmlFor="jr-comp">
                 Adicionar competência
               </label>
-              <select id="jr-comp" className="input" value={newComp} onChange={(e) => setNewComp(e.target.value)}>
-                <option value="">Selecione...</option>
-                {competencies.options
-                  .filter((o) => !items.some((i) => i.competencyId === o.value))
-                  .map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-              </select>
+              <Select
+                id="jr-comp"
+                ariaLabel="Adicionar competência"
+                value={newComp}
+                onChange={setNewComp}
+                options={[
+                  { value: '', label: 'Selecione...' },
+                  ...competencies.options.filter((o) => !items.some((i) => i.competencyId === o.value)),
+                ]}
+              />
             </div>
             <div>
               <label className="label" htmlFor="jr-level">

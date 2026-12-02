@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { EmptyState, ErrorBanner, LoadingBlock, Modal, PageHeader } from '../components/ui';
+import { FormSelect } from '../components/Select';
 
 type Count = { id: string; number: string; status: string; warehouse?: { code: string } };
 type Wh = { id: string; code: string; locations?: Array<{ id: string; code: string }> };
@@ -16,7 +17,7 @@ export function InventoryCountsPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string|null>(null);
-  const { register, handleSubmit, reset, watch } = useForm<Form>({ defaultValues: { countedQty: 0 } });
+  const { register, control, handleSubmit, reset, watch } = useForm<Form>({ defaultValues: { countedQty: 0 } });
   const list = useQuery({ queryKey: ['counts'], queryFn: () => api<Count[]>('/inventory-counts') });
   const warehouses = useQuery({ queryKey: ['warehouses'], queryFn: () => api<Wh[]>('/warehouses'), enabled: open });
   const products = useQuery({ queryKey: ['products'], queryFn: () => api<{ data: Item[] }>('/products?pageSize=100'), enabled: open });
@@ -49,9 +50,9 @@ export function InventoryCountsPage() {
       <Modal open={open} title="Novo inventário" onClose={() => setOpen(false)}>
         <ErrorBanner message={error} />
         <form className="space-y-3" onSubmit={handleSubmit((v) => { setError(null); create.mutate(v); })}>
-          <div><label className="label">Armazém</label><select className="input" {...register('warehouseId', { required: true })}><option value="">Selecione</option>{(warehouses.data||[]).map(w => <option key={w.id} value={w.id}>{w.code}</option>)}</select></div>
-          <div><label className="label">Local</label><select className="input" {...register('locationId', { required: true })}><option value="">Selecione</option>{locs.map(l => <option key={l.id} value={l.id}>{l.code}</option>)}</select></div>
-          <div><label className="label">Produto</label><select className="input" {...register('catalogItemId', { required: true })}><option value="">Selecione</option>{(products.data?.data||[]).map(i => <option key={i.id} value={i.id}>{i.code}</option>)}</select></div>
+          <div><label className="label">Armazém</label><FormSelect control={control} name="warehouseId" rules={{ required: true }} ariaLabel="Armazém" loading={warehouses.isLoading} options={[{ value: '', label: 'Selecione' }, ...(warehouses.data || []).map((w) => ({ value: w.id, label: w.code }))]} /></div>
+          <div><label className="label">Local</label><FormSelect control={control} name="locationId" rules={{ required: true }} ariaLabel="Local" disabled={!whId} options={[{ value: '', label: 'Selecione' }, ...locs.map((l) => ({ value: l.id, label: l.code }))]} /></div>
+          <div><label className="label">Produto</label><FormSelect control={control} name="catalogItemId" rules={{ required: true }} ariaLabel="Produto" loading={products.isLoading} options={[{ value: '', label: 'Selecione' }, ...(products.data?.data || []).map((i) => ({ value: i.id, label: i.code }))]} /></div>
           <div><label className="label">Qtd contada</label><input className="input" type="number" step="0.0001" {...register('countedQty', { valueAsNumber: true })} /></div>
           <button className="btn-primary w-full" type="submit">Criar</button>
         </form>
