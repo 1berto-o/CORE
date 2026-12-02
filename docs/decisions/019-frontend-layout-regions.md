@@ -14,4 +14,4 @@ Shell `h-screen overflow-hidden` com sidebar e main com `overflow-y-auto` própr
 
 ## Consequências
 
-Navegação estável em ERP denso; assets de marca em `/brand` e `imagens/`.
+Navegação estável em ERP denso; assets de marca padronizados em `apps/web/public/assets/brand/` (servidos em `/assets/brand/`), conforme `docs/architecture/assets.md`.

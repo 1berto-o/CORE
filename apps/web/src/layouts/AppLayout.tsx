@@ -355,12 +355,16 @@ export function AppLayout() {
         )}
       >
         <img
-          src="/brand/icon_badge.jpeg"
-          alt=""
-          className="h-9 w-9 shrink-0 rounded-md object-cover"
+          src="/assets/brand/core-badge.png"
+          alt={collapsed ? 'CORE' : ''}
+          className="h-9 w-9 shrink-0 object-contain"
         />
         {!collapsed ? (
-          <img src="/brand/wordmark.jpeg" alt="CORE" className="h-6 max-w-[7rem] object-contain object-left" />
+          <img
+            src="/assets/brand/core-wordmark.png"
+            alt="CORE"
+            className="h-5 max-w-[5.5rem] object-contain object-left"
+          />
         ) : null}
       </div>
       {sidebarNav}
@@ -403,9 +407,13 @@ export function AppLayout() {
           />
           <aside className="relative z-10 flex h-full w-[min(18rem,88vw)] flex-col overflow-hidden border-r border-line bg-canvas-raised shadow-panel">
             <div className="flex h-[var(--header-height)] shrink-0 items-center justify-between gap-2 border-b border-line px-3">
-              <div className="flex items-center gap-2">
-                <img src="/brand/icon_badge.jpeg" alt="" className="h-8 w-8 rounded-md object-cover" />
-                <img src="/brand/wordmark.jpeg" alt="CORE" className="h-5 max-w-[6rem] object-contain" />
+              <div className="flex items-center gap-2.5">
+                <img src="/assets/brand/core-badge.png" alt="" className="h-8 w-8 shrink-0 object-contain" />
+                <img
+                  src="/assets/brand/core-wordmark.png"
+                  alt="CORE"
+                  className="h-[18px] max-w-[5rem] object-contain object-left"
+                />
               </div>
               <button type="button" className="btn-ghost px-2 py-1" onClick={() => setMobileOpen(false)} aria-label="Fechar">
                 <X size={18} />

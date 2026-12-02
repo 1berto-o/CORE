@@ -81,6 +81,7 @@ pnpm test:e2e          # Playwright (requer API + Web)
 ## Documentação
 
 - [Arquitetura](docs/architecture/overview.md)
+- [Assets e Identidade Visual](docs/architecture/assets.md)
 - [Multi-tenancy](docs/architecture/multi-tenancy.md)
 - [Autenticação e autorização](docs/security/auth.md)
 - [Modelo de dados](docs/database/model.md)
@@ -97,7 +98,7 @@ pnpm docker:down
 
 ## Produção e MRP (Execução 05)
 
-Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual de `imagens/`.
+Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual padronizada em `/assets/brand/` (`docs/architecture/assets.md`).
 
 ## Contabilidade e Razão Geral (Execução 11)
 

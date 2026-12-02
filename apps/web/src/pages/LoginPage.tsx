@@ -50,14 +50,14 @@ export function LoginPage() {
         />
         <div className="relative z-10 flex max-w-md flex-col items-center text-center lg:items-start lg:text-left">
           <img
-            src="/brand/vertical_lookup.jpeg"
+            src="/assets/brand/core-lockup-vertical.png"
             alt="CORE ERP"
-            className="mb-6 hidden h-auto max-h-[min(42vh,22rem)] w-full max-w-xs object-contain object-center lg:block"
+            className="mb-6 hidden h-auto max-h-[min(36vh,17rem)] w-auto max-w-[240px] object-contain object-center lg:block lg:object-left"
           />
           <img
-            src="/brand/horizontal_lookup.jpeg"
+            src="/assets/brand/core-lockup-horizontal.png"
             alt="CORE ERP"
-            className="mb-4 block h-auto max-h-24 w-full max-w-[280px] object-contain lg:hidden"
+            className="mb-4 block h-auto max-h-16 w-auto max-w-[230px] object-contain lg:hidden"
           />
           <h2 className="font-display text-xl font-semibold text-ink lg:text-2xl">Plataforma empresarial CORE</h2>
           <p className="mt-2 text-sm leading-relaxed text-ink-muted">
