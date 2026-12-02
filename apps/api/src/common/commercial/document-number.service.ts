@@ -38,7 +38,10 @@ export type DocType =
   | 'HR_REQUISITION'
   | 'HR_CANDIDATE'
   | 'WORKFLOW_INSTANCE'
-  | 'WORKFLOW_TASK';
+  | 'WORKFLOW_TASK'
+  | 'ACCOUNTING_ENTRY'
+  | 'ACCOUNTING_REVERSAL'
+  | 'ACCOUNTING_CLOSING';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -77,6 +80,9 @@ const PREFIX: Record<DocType, string> = {
   HR_CANDIDATE: 'CND',
   WORKFLOW_INSTANCE: 'WF',
   WORKFLOW_TASK: 'WT',
+  ACCOUNTING_ENTRY: 'LCT',
+  ACCOUNTING_REVERSAL: 'EST',
+  ACCOUNTING_CLOSING: 'ENC',
 };
 
 @Injectable()

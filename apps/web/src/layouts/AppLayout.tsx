@@ -244,6 +244,18 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/workflow/reports', label: 'Monitoramento & SLA', icon: BarChart3, perm: 'workflow.reports.read' },
     ],
   },
+  {
+    title: 'Contabilidade',
+    items: [
+      { to: '/accounting', label: 'Dashboard contábil', icon: Calculator, perm: 'accounting.dashboard.read', end: true },
+      { to: '/accounting/charts', label: 'Plano de contas', icon: ListTree, perm: 'accounting.charts.read' },
+      { to: '/accounting/periods', label: 'Exercícios & períodos', icon: CalendarDays, perm: 'accounting.periods.read' },
+      { to: '/accounting/journals', label: 'Diários contábeis', icon: FileText, perm: 'accounting.journals.read' },
+      { to: '/accounting/entries', label: 'Lançamentos', icon: ClipboardCheck, perm: 'accounting.entries.read' },
+      { to: '/accounting/reports', label: 'Razão, Balancete & DRE', icon: BarChart3, perm: 'accounting.reports.read' },
+      { to: '/accounting/integrations', label: 'Regras & integrações', icon: Workflow, perm: 'accounting.integrations.read' },
+    ],
+  },
 ];
 
 const SIDEBAR_KEY = 'core.sidebar.collapsed';

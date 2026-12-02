@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { ALL_PERMISSIONS, PERMISSIONS, SYSTEM_ROLES } from '@core/contracts';
+import { ALL_PERMISSIONS, EVENT_TYPES, PERMISSIONS, SYSTEM_ROLES } from '@core/contracts';
 
 const prisma = new PrismaClient();
 
@@ -1275,6 +1275,307 @@ async function main() {
     'PURCHASING',
     'purchasing.approve_order',
   );
+
+  // --- Accounting & General Ledger (EXECUÇÃO 11) ---
+  type SeedAccDef = {
+    code: string;
+    name: string;
+    parentCode?: string;
+    accountType: 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'DEDUCTION' | 'COST' | 'EXPENSE' | 'RESULT';
+    nature: 'DEBIT' | 'CREDIT';
+    isAnalytical: boolean;
+    level: number;
+    allowsCostCenter?: boolean;
+    allowsProject?: boolean;
+    dreGroup?: string;
+    balanceGroup?: string;
+  };
+
+  const STANDARD_ACCOUNTS: SeedAccDef[] = [
+    { code: '1', name: 'ATIVO', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: false, level: 1, balanceGroup: 'ASSET' },
+    { code: '1.1', name: 'ATIVO CIRCULANTE', parentCode: '1', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: false, level: 2, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.01', name: 'Disponibilidades', parentCode: '1.1', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.01.001', name: 'Caixa Geral', parentCode: '1.1.01', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.01.002', name: 'Bancos Conta Movimento', parentCode: '1.1.01', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.02', name: 'Adiantamentos e Créditos', parentCode: '1.1', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.02.001', name: 'Adiantamentos a Fornecedores', parentCode: '1.1.02', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.03', name: 'Contas a Receber', parentCode: '1.1', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.03.001', name: 'Clientes a Receber', parentCode: '1.1.03', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, allowsProject: true, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.04', name: 'Estoques', parentCode: '1.1', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.04.001', name: 'Estoque de Mercadorias e Insumos', parentCode: '1.1.04', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.04.002', name: 'Produtos em Elaboração (WIP)', parentCode: '1.1.04', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, balanceGroup: 'CURRENT_ASSET' },
+    { code: '1.1.04.003', name: 'Estoque de Produtos Acabados', parentCode: '1.1.04', accountType: 'ASSET', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, balanceGroup: 'CURRENT_ASSET' },
+
+    { code: '2', name: 'PASSIVO E PATRIMÔNIO LÍQUIDO', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: false, level: 1, balanceGroup: 'LIABILITY_EQUITY' },
+    { code: '2.1', name: 'PASSIVO CIRCULANTE', parentCode: '2', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: false, level: 2, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.01', name: 'Fornecedores e Obrigações', parentCode: '2.1', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.01.001', name: 'Fornecedores a Pagar', parentCode: '2.1.01', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: true, level: 4, allowsCostCenter: true, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.01.002', name: 'Obrigações por Recebimento (GR/IR)', parentCode: '2.1.01', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.01.003', name: 'Fretes a Pagar', parentCode: '2.1.01', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.02', name: 'Adiantamentos de Clientes', parentCode: '2.1', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.02.001', name: 'Adiantamentos Recebidos de Clientes', parentCode: '2.1.02', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.03', name: 'Obrigações Trabalhistas e Provisões', parentCode: '2.1', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: false, level: 3, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.1.03.001', name: 'Obrigações de Pessoal a Pagar', parentCode: '2.1.03', accountType: 'LIABILITY', nature: 'CREDIT', isAnalytical: true, level: 4, balanceGroup: 'CURRENT_LIABILITY' },
+    { code: '2.3', name: 'PATRIMÔNIO LÍQUIDO', parentCode: '2', accountType: 'EQUITY', nature: 'CREDIT', isAnalytical: false, level: 2, balanceGroup: 'EQUITY' },
+    { code: '2.3.01', name: 'Capital Social', parentCode: '2.3', accountType: 'EQUITY', nature: 'CREDIT', isAnalytical: false, level: 3, balanceGroup: 'EQUITY' },
+    { code: '2.3.01.001', name: 'Capital Social Integralizado', parentCode: '2.3.01', accountType: 'EQUITY', nature: 'CREDIT', isAnalytical: true, level: 4, balanceGroup: 'EQUITY' },
+    { code: '2.3.02', name: 'Reservas e Resultados Acumulados', parentCode: '2.3', accountType: 'EQUITY', nature: 'CREDIT', isAnalytical: false, level: 3, balanceGroup: 'EQUITY' },
+    { code: '2.3.02.001', name: 'Lucros ou Prejuízos Acumulados', parentCode: '2.3.02', accountType: 'EQUITY', nature: 'CREDIT', isAnalytical: true, level: 4, balanceGroup: 'EQUITY' },
+
+    { code: '3', name: 'RECEITAS', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: false, level: 1, dreGroup: 'REVENUE' },
+    { code: '3.1', name: 'RECEITA OPERACIONAL', parentCode: '3', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: false, level: 2, dreGroup: 'REVENUE' },
+    { code: '3.1.01', name: 'Receita Bruta de Vendas e Serviços', parentCode: '3.1', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: false, level: 3, dreGroup: 'GROSS_REVENUE' },
+    { code: '3.1.01.001', name: 'Receita de Vendas de Mercadorias', parentCode: '3.1.01', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: true, level: 4, allowsCostCenter: true, allowsProject: true, dreGroup: 'GROSS_REVENUE' },
+    { code: '3.1.01.002', name: 'Receita de Prestação de Serviços', parentCode: '3.1.01', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: true, level: 4, allowsCostCenter: true, allowsProject: true, dreGroup: 'GROSS_REVENUE' },
+    { code: '3.1.02', name: 'Deduções de Receita', parentCode: '3.1', accountType: 'DEDUCTION', nature: 'DEBIT', isAnalytical: false, level: 3, dreGroup: 'DEDUCTIONS' },
+    { code: '3.1.02.001', name: 'Devoluções e Abatimentos de Vendas', parentCode: '3.1.02', accountType: 'DEDUCTION', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'DEDUCTIONS' },
+    { code: '3.1.02.002', name: 'Descontos Incondicionais Concedidos', parentCode: '3.1.02', accountType: 'DEDUCTION', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'DEDUCTIONS' },
+    { code: '3.2', name: 'OUTRAS RECEITAS E FINANCEIRAS', parentCode: '3', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: false, level: 2, dreGroup: 'OTHER_REVENUE' },
+    { code: '3.2.01.001', name: 'Receitas Financeiras e Descontos Obtidos', parentCode: '3.2', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'FINANCIAL_REVENUE' },
+    { code: '3.2.01.002', name: 'Ganhos e Sobras de Inventário', parentCode: '3.2', accountType: 'REVENUE', nature: 'CREDIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'OTHER_REVENUE' },
+
+    { code: '4', name: 'CUSTOS E DESPESAS', accountType: 'EXPENSE', nature: 'DEBIT', isAnalytical: false, level: 1, dreGroup: 'EXPENSE' },
+    { code: '4.1', name: 'CUSTOS OPERACIONAIS', parentCode: '4', accountType: 'COST', nature: 'DEBIT', isAnalytical: false, level: 2, dreGroup: 'COST' },
+    { code: '4.1.01.001', name: 'Custo das Mercadorias Vendidas (CMV)', parentCode: '4.1', accountType: 'COST', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, allowsProject: true, dreGroup: 'COGS' },
+    { code: '4.1.02.001', name: 'Perdas e Refugos de Produção', parentCode: '4.1', accountType: 'COST', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'COGS' },
+    { code: '4.1.03.001', name: 'Custos com Fretes e Transportes', parentCode: '4.1', accountType: 'COST', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'COGS' },
+    { code: '4.1.04.001', name: 'Perdas e Ajustes Negativos de Inventário', parentCode: '4.1', accountType: 'COST', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'COGS' },
+    { code: '4.2', name: 'DESPESAS OPERACIONAIS E DE PESSOAL', parentCode: '4', accountType: 'EXPENSE', nature: 'DEBIT', isAnalytical: false, level: 2, dreGroup: 'OPERATING_EXPENSE' },
+    { code: '4.2.01.001', name: 'Despesas com Pessoal e Benefícios', parentCode: '4.2', accountType: 'EXPENSE', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'OPERATING_EXPENSE' },
+    { code: '4.2.02.001', name: 'Despesas Administrativas e Gerais', parentCode: '4.2', accountType: 'EXPENSE', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, allowsProject: true, dreGroup: 'OPERATING_EXPENSE' },
+    { code: '4.3', name: 'DESPESAS FINANCEIRAS', parentCode: '4', accountType: 'EXPENSE', nature: 'DEBIT', isAnalytical: false, level: 2, dreGroup: 'FINANCIAL_EXPENSE' },
+    { code: '4.3.01.001', name: 'Despesas, Juros e Tarifas Financeiras', parentCode: '4.3', accountType: 'EXPENSE', nature: 'DEBIT', isAnalytical: true, level: 4, allowsCostCenter: true, dreGroup: 'FINANCIAL_EXPENSE' },
+
+    { code: '5', name: 'APURAÇÃO DO RESULTADO', accountType: 'RESULT', nature: 'CREDIT', isAnalytical: false, level: 1, dreGroup: 'RESULT' },
+    { code: '5.1', name: 'ENCERRAMENTO DO EXERCÍCIO', parentCode: '5', accountType: 'RESULT', nature: 'CREDIT', isAnalytical: false, level: 2, dreGroup: 'RESULT' },
+    { code: '5.1.01.001', name: 'Apuração do Resultado do Exercício (ARE)', parentCode: '5.1', accountType: 'RESULT', nature: 'CREDIT', isAnalytical: true, level: 4, dreGroup: 'RESULT' },
+  ];
+
+  async function ensureChartWithAccounts(
+    organizationId: string,
+    companyId: string | null,
+    code: string,
+    name: string,
+    isTemplate: boolean,
+    isDefault: boolean,
+    createdById: string,
+    sourceTemplateId?: string,
+  ) {
+    const chart = await prisma.accountingChart.upsert({
+      where: { organizationId_code: { organizationId, code } },
+      update: { name, isDefault, status: 'ACTIVE' },
+      create: {
+        organizationId,
+        companyId,
+        code,
+        name,
+        description: 'Plano de contas padrão CORE preparado para futura camada fiscal brasileira',
+        isTemplate,
+        isDefault,
+        sourceTemplateId,
+        createdById,
+      },
+    });
+
+    const accByCode = new Map<string, string>();
+    for (const def of STANDARD_ACCOUNTS) {
+      const parentId = def.parentCode ? accByCode.get(def.parentCode) ?? null : null;
+      const acc = await prisma.accountingAccount.upsert({
+        where: { chartId_code: { chartId: chart.id, code: def.code } },
+        update: {
+          name: def.name,
+          parentId,
+          accountType: def.accountType,
+          nature: def.nature,
+          isAnalytical: def.isAnalytical,
+          level: def.level,
+          allowsCostCenter: Boolean(def.allowsCostCenter),
+          allowsProject: Boolean(def.allowsProject),
+          dreGroup: def.dreGroup ?? null,
+          balanceGroup: def.balanceGroup ?? null,
+        },
+        create: {
+          organizationId,
+          chartId: chart.id,
+          parentId,
+          code: def.code,
+          name: def.name,
+          accountType: def.accountType,
+          nature: def.nature,
+          isAnalytical: def.isAnalytical,
+          level: def.level,
+          allowsCostCenter: Boolean(def.allowsCostCenter),
+          allowsProject: Boolean(def.allowsProject),
+          dreGroup: def.dreGroup ?? null,
+          balanceGroup: def.balanceGroup ?? null,
+        },
+      });
+      accByCode.set(def.code, acc.id);
+    }
+
+    return { chart, accByCode };
+  }
+
+  async function ensureSeedAccountingForCompany(
+    organizationId: string,
+    companyId: string,
+    chartCode: string,
+    chartName: string,
+    templateId: string,
+    actorId: string,
+  ) {
+    const { chart, accByCode } = await ensureChartWithAccounts(
+      organizationId,
+      companyId,
+      chartCode,
+      chartName,
+      false,
+      true,
+      actorId,
+      templateId,
+    );
+
+    const fy = await prisma.accountingFiscalYear.upsert({
+      where: { organizationId_companyId_code: { organizationId, companyId, code: 'FY-2026' } },
+      update: {},
+      create: {
+        organizationId,
+        companyId,
+        code: 'FY-2026',
+        name: 'Exercício 2026',
+        startDate: new Date('2026-01-01T00:00:00Z'),
+        endDate: new Date('2026-12-31T00:00:00Z'),
+        status: 'OPEN',
+        createdById: actorId,
+      },
+    });
+
+    const monthNames = [
+      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+    ];
+    for (let m = 1; m <= 12; m++) {
+      const mm = String(m).padStart(2, '0');
+      const startDate = new Date(Date.UTC(2026, m - 1, 1));
+      const endDate = new Date(Date.UTC(2026, m, 0));
+      const pCode = `2026-${mm}`;
+      const existingPeriod = await prisma.accountingPeriod.findUnique({
+        where: { organizationId_companyId_code: { organizationId, companyId, code: pCode } },
+      });
+      if (!existingPeriod) {
+        const createdPeriod = await prisma.accountingPeriod.create({
+          data: {
+            organizationId,
+            companyId,
+            fiscalYearId: fy.id,
+            periodNumber: m,
+            code: pCode,
+            name: `${monthNames[m - 1]}/2026`,
+            startDate,
+            endDate,
+            status: 'OPEN',
+          },
+        });
+        await prisma.accountingPeriodHistory.create({
+          data: {
+            organizationId,
+            periodId: createdPeriod.id,
+            action: 'OPENED',
+            toStatus: 'OPEN',
+            reason: 'Abertura inicial do exercício 2026',
+            actorUserId: actorId,
+          },
+        });
+      }
+    }
+
+    const journals = new Map<string, string>();
+    for (const [code, name, journalType] of [
+      ['DIARIO', 'Diário Geral', 'GENERAL'],
+      ['FIN', 'Diário Financeiro', 'FINANCE'],
+      ['COM', 'Diário Comercial e Faturamento', 'SALES'],
+      ['EST', 'Diário de Estoque e Compras', 'INVENTORY'],
+      ['PRD', 'Diário de Produção', 'PRODUCTION'],
+      ['ENC', 'Diário de Encerramento', 'CLOSING'],
+    ] as const) {
+      const j = await prisma.accountingJournal.upsert({
+        where: { organizationId_companyId_code: { organizationId, companyId, code } },
+        update: { name, journalType },
+        create: { organizationId, companyId, code, name, journalType },
+      });
+      journals.set(code, j.id);
+    }
+
+    const ruleSpecs = [
+      { code: 'RULE-STOCK-RECEIPT', name: 'Entrada em Estoque no Recebimento (GR)', eventType: EVENT_TYPES.INVENTORY_STOCK_RECEIVED, sourceDocType: 'GOODS_RECEIPT', journal: 'EST', debit: '1.1.04.001', credit: '2.1.01.002', memo: 'Entrada estoque recebimento {{docNumber}}' },
+      { code: 'RULE-AP-GOODS', name: 'Reconhecimento AP de Recebimento de Mercadorias', eventType: EVENT_TYPES.FINANCE_PAYABLE_RECOGNIZED, sourceDocType: 'GOODS_RECEIPT', journal: 'FIN', debit: '2.1.01.002', credit: '2.1.01.001', memo: 'Obrigação fornecedor {{docNumber}}' },
+      { code: 'RULE-AP-FREIGHT', name: 'Reconhecimento AP de Frete Logístico', eventType: EVENT_TYPES.FINANCE_PAYABLE_RECOGNIZED, sourceDocType: 'LOGISTICS_LOAD', journal: 'FIN', debit: '4.1.03.001', credit: '2.1.01.001', memo: 'Frete carga {{docNumber}}' },
+      { code: 'RULE-AP-MANUAL', name: 'Reconhecimento AP Manual / Despesa Geral', eventType: EVENT_TYPES.FINANCE_PAYABLE_RECOGNIZED, sourceDocType: 'MANUAL', journal: 'FIN', debit: '4.2.02.001', credit: '2.1.01.001', memo: 'Obrigação AP manual {{docNumber}}' },
+      { code: 'RULE-AP-CONTRACT', name: 'Reconhecimento AP de Contrato', eventType: EVENT_TYPES.FINANCE_PAYABLE_RECOGNIZED, sourceDocType: 'CONTRACT', journal: 'FIN', debit: '4.2.02.001', credit: '2.1.01.001', memo: 'Obrigação contrato {{docNumber}}' },
+      { code: 'RULE-AP-PAYMENT', name: 'Pagamento a Fornecedor', eventType: EVENT_TYPES.FINANCE_PAYMENT_POSTED, sourceDocType: 'PAYMENT', journal: 'FIN', debit: '2.1.01.001', credit: '1.1.01.002', memo: 'Pagamento {{docNumber}}' },
+      { code: 'RULE-AP-ADVANCE', name: 'Adiantamento a Fornecedor', eventType: EVENT_TYPES.FINANCE_PAYMENT_POSTED, sourceDocType: 'ADVANCE_PAYMENT', journal: 'FIN', debit: '1.1.02.001', credit: '1.1.01.002', memo: 'Adiantamento fornecedor {{docNumber}}' },
+      { code: 'RULE-AR-SHIPMENT', name: 'Reconhecimento de Receita na Expedição', eventType: EVENT_TYPES.FINANCE_RECEIVABLE_RECOGNIZED, sourceDocType: 'SHIPMENT', journal: 'COM', debit: '1.1.03.001', credit: '3.1.01.001', memo: 'Reconhecimento receita {{docNumber}}' },
+      { code: 'RULE-AR-MANUAL', name: 'Reconhecimento AR Manual / Serviços', eventType: EVENT_TYPES.FINANCE_RECEIVABLE_RECOGNIZED, sourceDocType: 'MANUAL', journal: 'COM', debit: '1.1.03.001', credit: '3.1.01.002', memo: 'Receita AR manual {{docNumber}}' },
+      { code: 'RULE-AR-CONTRACT', name: 'Reconhecimento AR de Contrato / Projeto', eventType: EVENT_TYPES.FINANCE_RECEIVABLE_RECOGNIZED, sourceDocType: 'CONTRACT', journal: 'COM', debit: '1.1.03.001', credit: '3.1.01.002', memo: 'Receita faturamento contrato {{docNumber}}' },
+      { code: 'RULE-AR-RECEIPT', name: 'Recebimento de Cliente', eventType: EVENT_TYPES.FINANCE_RECEIPT_POSTED, sourceDocType: 'RECEIPT', journal: 'FIN', debit: '1.1.01.002', credit: '1.1.03.001', memo: 'Recebimento {{docNumber}}' },
+      { code: 'RULE-AR-ADVANCE', name: 'Adiantamento Recebido de Cliente', eventType: EVENT_TYPES.FINANCE_RECEIPT_POSTED, sourceDocType: 'ADVANCE_RECEIPT', journal: 'FIN', debit: '1.1.01.002', credit: '2.1.02.001', memo: 'Adiantamento cliente {{docNumber}}' },
+      { code: 'RULE-FIN-TRANSFER', name: 'Transferência Entre Contas Financeiras', eventType: EVENT_TYPES.FINANCE_TRANSFER_POSTED, sourceDocType: 'FINANCE_TRANSFER', journal: 'FIN', debit: '1.1.01.002', credit: '1.1.01.001', memo: 'Transferência financeira {{docNumber}}' },
+      { code: 'RULE-FIN-REVERSAL', name: 'Estorno Automático de Liquidação Financeira', eventType: EVENT_TYPES.FINANCE_REVERSAL_POSTED, sourceDocType: 'FINANCE_REVERSAL', journal: 'FIN', debit: '1.1.01.002', credit: '2.1.01.001', memo: 'Estorno liquidação {{docNumber}}' },
+      { code: 'RULE-CMV-SHIPMENT', name: 'Baixa de Estoque e CMV na Expedição', eventType: EVENT_TYPES.INVENTORY_STOCK_DISPATCHED, sourceDocType: 'SHIPMENT', journal: 'EST', debit: '4.1.01.001', credit: '1.1.04.001', memo: 'Baixa CMV expedição {{docNumber}}' },
+      { code: 'RULE-INV-ADJ-POS', name: 'Ajuste Positivo / Sobra de Estoque', eventType: EVENT_TYPES.INVENTORY_STOCK_ADJUSTED, sourceDocType: 'ADJUST_POS', journal: 'EST', debit: '1.1.04.001', credit: '3.2.01.002', memo: 'Ajuste positivo inventário {{docNumber}}' },
+      { code: 'RULE-INV-ADJ-NEG', name: 'Perda / Ajuste Negativo de Estoque', eventType: EVENT_TYPES.INVENTORY_STOCK_ADJUSTED, sourceDocType: 'ADJUST_NEG', journal: 'EST', debit: '4.1.04.001', credit: '1.1.04.001', memo: 'Ajuste negativo inventário {{docNumber}}' },
+      { code: 'RULE-LOG-REVERSE', name: 'Devolução em Logística Reversa', eventType: EVENT_TYPES.LOGISTICS_REVERSE_RECEIVED, sourceDocType: 'REVERSE_LOGISTICS', journal: 'EST', debit: '1.1.04.001', credit: '4.1.01.001', memo: 'Retorno logística reversa {{docNumber}}' },
+      { code: 'RULE-PROD-ISSUE', name: 'Consumo de Matéria-Prima em Produção (WIP)', eventType: EVENT_TYPES.PRODUCTION_MATERIAL_ISSUED, sourceDocType: 'ISSUE', journal: 'PRD', debit: '1.1.04.002', credit: '1.1.04.001', memo: 'Requisição produção {{docNumber}}' },
+      { code: 'RULE-PROD-RETURN', name: 'Devolução de Material da Produção', eventType: EVENT_TYPES.PRODUCTION_MATERIAL_ISSUED, sourceDocType: 'RETURN', journal: 'PRD', debit: '1.1.04.001', credit: '1.1.04.002', memo: 'Devolução produção {{docNumber}}' },
+      { code: 'RULE-PROD-SCRAP', name: 'Perda e Refugo de Produção', eventType: EVENT_TYPES.PRODUCTION_MATERIAL_ISSUED, sourceDocType: 'SCRAP', journal: 'PRD', debit: '4.1.02.001', credit: '1.1.04.001', memo: 'Refugo produção {{docNumber}}' },
+      { code: 'RULE-PROD-FG', name: 'Transferência Produção para Acabados', eventType: EVENT_TYPES.PRODUCTION_FG_RECEIVED, sourceDocType: 'FG_RECEIPT', journal: 'PRD', debit: '1.1.04.003', credit: '1.1.04.002', memo: 'Produto acabado {{docNumber}}' },
+    ];
+
+    for (const r of ruleSpecs) {
+      const existingRule = await prisma.accountingPostingRule.findUnique({
+        where: { organizationId_companyId_code: { organizationId, companyId, code: r.code } },
+      });
+      if (!existingRule) {
+        const createdRule = await prisma.accountingPostingRule.create({
+          data: {
+            organizationId,
+            companyId,
+            chartId: chart.id,
+            journalId: journals.get(r.journal)!,
+            code: r.code,
+            name: r.name,
+            eventType: r.eventType,
+            sourceDocType: r.sourceDocType,
+            criteriaJson: {},
+            debitAccountId: accByCode.get(r.debit)!,
+            creditAccountId: accByCode.get(r.credit)!,
+            memoTemplate: r.memo,
+            priority: 10,
+            isActive: true,
+            createdById: actorId,
+            updatedById: actorId,
+          },
+        });
+        await prisma.accountingPostingRuleHistory.create({
+          data: {
+            organizationId,
+            ruleId: createdRule.id,
+            version: 1,
+            snapshotJson: { code: r.code, eventType: r.eventType, sourceDocType: r.sourceDocType, debit: r.debit, credit: r.credit },
+            changedById: actorId,
+            reason: 'Carga inicial de regras contábeis',
+          },
+        });
+      }
+    }
+  }
+
+  const tplA = await ensureChartWithAccounts(orgA.id, null, 'TEMPLATE-BR-PADRAO', 'Modelo Plano de Contas Padrão CORE', true, false, admin.id);
+  await ensureSeedAccountingForCompany(orgA.id, companyA1.id, 'PC-ACME-SP', 'Plano de Contas ACME SP', tplA.chart.id, admin.id);
+  await ensureSeedAccountingForCompany(orgA.id, companyA2.id, 'PC-ACME-RJ', 'Plano de Contas ACME RJ', tplA.chart.id, admin.id);
+
+  const tplB = await ensureChartWithAccounts(orgB.id, null, 'TEMPLATE-BR-PADRAO', 'Modelo Plano de Contas Padrão CORE', true, false, betaAdmin.id);
+  await ensureSeedAccountingForCompany(orgB.id, companyB1.id, 'PC-BETA', 'Plano de Contas Beta', tplB.chart.id, betaAdmin.id);
 
   console.log('Seed complete.');
   console.log('Demo credentials (development only):');

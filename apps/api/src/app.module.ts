@@ -43,6 +43,7 @@ import { ProjectsModule } from './modules/projects/projects.module';
 import { ContractsModule } from './modules/contracts/contracts.module';
 import { HrModule } from './modules/hr/hr.module';
 import { WorkflowModule } from './modules/workflow/workflow.module';
+import { AccountingModule } from './modules/accounting/accounting.module';
 
 @Module({
   imports: [
@@ -102,6 +103,7 @@ import { WorkflowModule } from './modules/workflow/workflow.module';
     ContractsModule,
     HrModule,
     WorkflowModule,
+    AccountingModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },

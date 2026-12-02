@@ -107,15 +107,22 @@ const STATUS_LABELS: Record<string, string> = {
   PLANNED: 'Planejado',
   RECEIVABLE: 'A receber',
   PAYABLE: 'A pagar',
+  // accounting
+  POSTED: 'Contabilizado',
+  REVERSED: 'Estornado',
+  PROCESSED: 'Processado',
+  FAILED: 'Com falha',
+  IGNORED: 'Ignorado',
+  RETRY: 'Reagendado',
 };
 
 export function statusLabel(status: string): string {
   return STATUS_LABELS[status] ?? status;
 }
 
-const GOOD = new Set(['ACTIVE', 'APPROVED', 'DONE', 'COMPLETED', 'FULFILLED', 'APPLIED', 'RESOLVED', 'IMPLEMENTED', 'IN_PROGRESS', 'ACCEPTED']);
-const BAD = new Set(['CANCELLED', 'OVERDUE', 'BREACHED', 'REJECTED', 'TERMINATED', 'EXPIRED', 'BLOCKED', 'CRITICAL', 'INACTIVE']);
-const WARN = new Set(['DRAFT', 'IN_REVIEW', 'ON_HOLD', 'PLANNING', 'SUBMITTED', 'PENDING', 'SUSPENDED', 'OPEN', 'MITIGATING', 'HIGH']);
+const GOOD = new Set(['ACTIVE', 'APPROVED', 'DONE', 'COMPLETED', 'FULFILLED', 'APPLIED', 'RESOLVED', 'IMPLEMENTED', 'IN_PROGRESS', 'ACCEPTED', 'POSTED', 'PROCESSED']);
+const BAD = new Set(['CANCELLED', 'OVERDUE', 'BREACHED', 'REJECTED', 'TERMINATED', 'EXPIRED', 'BLOCKED', 'CRITICAL', 'INACTIVE', 'FAILED']);
+const WARN = new Set(['DRAFT', 'IN_REVIEW', 'ON_HOLD', 'PLANNING', 'SUBMITTED', 'PENDING', 'SUSPENDED', 'OPEN', 'MITIGATING', 'HIGH', 'REVERSED', 'RETRY']);
 
 export function StatusPill({ status }: { status: string }) {
   const cls = GOOD.has(status) ? 'badge-active' : BAD.has(status) ? 'badge-inactive' : WARN.has(status) ? 'badge-warn' : 'badge-neutral';

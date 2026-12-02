@@ -293,6 +293,29 @@ export const PERMISSIONS = {
   WORKFLOW_NOTIFICATIONS_READ: 'workflow.notifications.read',
   WORKFLOW_REPORTS_READ: 'workflow.reports.read',
   WORKFLOW_ADMIN: 'workflow.admin',
+
+  // Accounting & General Ledger (Execução 11)
+  ACCOUNTING_DASHBOARD_READ: 'accounting.dashboard.read',
+  ACCOUNTING_CHARTS_READ: 'accounting.charts.read',
+  ACCOUNTING_CHARTS_MANAGE: 'accounting.charts.manage',
+  ACCOUNTING_ACCOUNTS_READ: 'accounting.accounts.read',
+  ACCOUNTING_ACCOUNTS_MANAGE: 'accounting.accounts.manage',
+  ACCOUNTING_PERIODS_READ: 'accounting.periods.read',
+  ACCOUNTING_PERIODS_MANAGE: 'accounting.periods.manage',
+  ACCOUNTING_JOURNALS_READ: 'accounting.journals.read',
+  ACCOUNTING_JOURNALS_MANAGE: 'accounting.journals.manage',
+  ACCOUNTING_ENTRIES_READ: 'accounting.entries.read',
+  ACCOUNTING_ENTRIES_CREATE: 'accounting.entries.create',
+  ACCOUNTING_ENTRIES_UPDATE: 'accounting.entries.update',
+  ACCOUNTING_ENTRIES_POST: 'accounting.entries.post',
+  ACCOUNTING_ENTRIES_REVERSE: 'accounting.entries.reverse',
+  ACCOUNTING_REPORTS_READ: 'accounting.reports.read',
+  ACCOUNTING_INTEGRATIONS_READ: 'accounting.integrations.read',
+  ACCOUNTING_INTEGRATIONS_MANAGE: 'accounting.integrations.manage',
+  ACCOUNTING_INTEGRATIONS_REPROCESS: 'accounting.integrations.reprocess',
+  ACCOUNTING_CLOSING_EXECUTE: 'accounting.closing.execute',
+  ACCOUNTING_CLOSING_REOPEN: 'accounting.closing.reopen',
+  ACCOUNTING_ADMIN: 'accounting.admin',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -412,6 +435,14 @@ export const EVENT_TYPES = {
   WORKFLOW_APPROVAL_DECIDED: 'workflow.approval_decided',
   WORKFLOW_TIMER_SCHEDULED: 'workflow.timer_scheduled',
   WORKFLOW_TIMER_FIRED: 'workflow.timer_fired',
+  ACCOUNTING_ENTRY_CREATED: 'accounting.entry.created',
+  ACCOUNTING_ENTRY_POSTED: 'accounting.entry.posted',
+  ACCOUNTING_ENTRY_REVERSED: 'accounting.entry.reversed',
+  ACCOUNTING_PERIOD_CLOSED: 'accounting.period.closed',
+  ACCOUNTING_PERIOD_REOPENED: 'accounting.period.reopened',
+  ACCOUNTING_INTEGRATION_FAILED: 'accounting.integration.failed',
+  ACCOUNTING_INTEGRATION_PROCESSED: 'accounting.integration.processed',
+  ACCOUNTING_FISCAL_YEAR_CLOSED: 'accounting.fiscal_year.closed',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -431,6 +462,7 @@ export const QUEUE_NAMES = {
   CONTRACTS: 'contracts',
   HR: 'hr',
   WORKFLOW: 'workflow',
+  ACCOUNTING: 'accounting',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -851,6 +883,30 @@ export const WORKFLOW_TASK_STATUSES = [
   'EXPIRED',
 ] as const;
 export type WorkflowTaskStatusCode = (typeof WORKFLOW_TASK_STATUSES)[number];
+
+export const ACCOUNTING_NATURES = ['DEBIT', 'CREDIT'] as const;
+export type AccountingNatureCode = (typeof ACCOUNTING_NATURES)[number];
+
+export const ACCOUNTING_ACCOUNT_TYPES = [
+  'ASSET',
+  'LIABILITY',
+  'EQUITY',
+  'REVENUE',
+  'DEDUCTION',
+  'COST',
+  'EXPENSE',
+  'RESULT',
+] as const;
+export type AccountingAccountTypeCode = (typeof ACCOUNTING_ACCOUNT_TYPES)[number];
+
+export const ACCOUNTING_ENTRY_STATUSES = ['DRAFT', 'POSTED', 'REVERSED'] as const;
+export type AccountingEntryStatusCode = (typeof ACCOUNTING_ENTRY_STATUSES)[number];
+
+export const ACCOUNTING_PERIOD_STATUSES = ['OPEN', 'CLOSED'] as const;
+export type AccountingPeriodStatusCode = (typeof ACCOUNTING_PERIOD_STATUSES)[number];
+
+export const ACCOUNTING_FISCAL_YEAR_STATUSES = ['OPEN', 'CLOSED'] as const;
+export type AccountingFiscalYearStatusCode = (typeof ACCOUNTING_FISCAL_YEAR_STATUSES)[number];
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

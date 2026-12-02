@@ -99,6 +99,10 @@ pnpm docker:down
 
 Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens de produção com apontamentos e consumo via ledger de estoque, custeio operacional e MRP com sugestões aprováveis. Layout com sidebar de scroll independente e login com identidade visual de `imagens/`.
 
+## Contabilidade e Razão Geral (Execução 11)
+
+Escrituração contábil oficial em partidas dobradas (`AccountingModule`), separada do ledger financeiro operacional: plano de contas hierárquico sintético/analítico, exercícios fiscais e períodos com fechamento e reabertura auditada, diários contábeis, lançamentos com imutabilidade pós-contabilização, estornos rastreáveis (`EST-...`), saldos materializados com conferência/reconstrução transacional, motor configurável de regras de contabilização automática via Outbox + worker BullMQ (`inventory`, `finance`, `purchasing`, `sales`, `production`, `logistics`, `contracts`, `projects`, `hr`), apuração de resultado/encerramento anual (`ARE` -> `ENC-...`) e demonstrações contábeis (Diário Geral, Razão Analítico, Balancete, Balanço Patrimonial, DRE e Dimensões). Docs: `docs/architecture/accounting.md`, ADR 029. Telas em `/accounting/*`.
+
 ## BPM e Workflows (Execução 10)
 
 Plataforma transversal de orquestração de processos empresariais (`WorkflowModule`) com versionamento imutável, editor visual interativo, parser seguro de expressões (sem `eval`), motor persistente em PostgreSQL com `FOR UPDATE` (nós `START`, `END`, `USER_TASK`, `APPROVAL`, `EXCLUSIVE_GATEWAY`, `PARALLEL_GATEWAY`, `TIMER`, `SERVICE_TASK`, `NOTIFICATION`), central de tarefas/aprovações com segregação de funções, SLA e escalonamento via BullMQ + recuperação em banco, notificações internas e integrações reais com Compras, RH, Contratos, Projetos e Financeiro. Docs: `docs/architecture/workflow.md`, ADR 028. Telas em `/workflow/*`.

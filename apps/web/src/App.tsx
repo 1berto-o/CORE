@@ -121,6 +121,15 @@ import { WorkflowInstanceDetailPage } from './pages/workflow/WorkflowInstanceDet
 import { WorkflowTasksPage } from './pages/workflow/WorkflowTasksPage';
 import { WorkflowNotificationsPage } from './pages/workflow/WorkflowNotificationsPage';
 import { WorkflowReportsPage } from './pages/workflow/WorkflowReportsPage';
+import { AccountingDashboardPage } from './pages/accounting/AccountingDashboardPage';
+import { AccountingChartsPage } from './pages/accounting/AccountingChartsPage';
+import { AccountingAccountDetailPage } from './pages/accounting/AccountingAccountDetailPage';
+import { AccountingPeriodsPage } from './pages/accounting/AccountingPeriodsPage';
+import { AccountingJournalsPage } from './pages/accounting/AccountingJournalsPage';
+import { AccountingEntriesPage } from './pages/accounting/AccountingEntriesPage';
+import { AccountingEntryEditorPage } from './pages/accounting/AccountingEntryEditorPage';
+import { AccountingReportsPage } from './pages/accounting/AccountingReportsPage';
+import { AccountingIntegrationsPage } from './pages/accounting/AccountingIntegrationsPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -252,6 +261,16 @@ export function App() {
         <Route path="workflow/tasks" element={<WorkflowTasksPage />} />
         <Route path="workflow/notifications" element={<WorkflowNotificationsPage />} />
         <Route path="workflow/reports" element={<WorkflowReportsPage />} />
+        <Route path="accounting" element={<AccountingDashboardPage />} />
+        <Route path="accounting/charts" element={<AccountingChartsPage />} />
+        <Route path="accounting/accounts/:id" element={<AccountingAccountDetailPage />} />
+        <Route path="accounting/periods" element={<AccountingPeriodsPage />} />
+        <Route path="accounting/journals" element={<AccountingJournalsPage />} />
+        <Route path="accounting/entries" element={<AccountingEntriesPage />} />
+        <Route path="accounting/entries/new" element={<AccountingEntryEditorPage />} />
+        <Route path="accounting/entries/:id" element={<AccountingEntryEditorPage />} />
+        <Route path="accounting/reports" element={<AccountingReportsPage />} />
+        <Route path="accounting/integrations" element={<AccountingIntegrationsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

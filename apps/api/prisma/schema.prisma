@@ -128,6 +128,13 @@ model Organization {
   workflowInstances        WorkflowInstance[]
   workflowTasks            WorkflowTask[]
   workflowNotifications    WorkflowNotification[]
+  accountingCharts         AccountingChart[]
+  accountingFiscalYears    AccountingFiscalYear[]
+  accountingPeriods        AccountingPeriod[]
+  accountingJournals       AccountingJournal[]
+  accountingEntries        AccountingEntry[]
+  accountingPostingRules   AccountingPostingRule[]
+  accountingIntegrations   AccountingIntegration[]
 
   @@index([status])
   @@index([deletedAt])
@@ -157,11 +164,17 @@ model Company {
   updatedAt             DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
   deletedAt             DateTime?    @map("deleted_at") @db.Timestamptz(3)
 
-  organization Organization        @relation(fields: [organizationId], references: [id])
-  branches     Branch[]
-  memberships  CompanyMembership[]
-  settings     Setting[]
-  warehouses   Warehouse[]
+  organization           Organization             @relation(fields: [organizationId], references: [id])
+  branches               Branch[]
+  memberships            CompanyMembership[]
+  settings               Setting[]
+  warehouses             Warehouse[]
+  accountingCharts       AccountingChart[]
+  accountingFiscalYears  AccountingFiscalYear[]
+  accountingPeriods      AccountingPeriod[]
+  accountingJournals     AccountingJournal[]
+  accountingEntries      AccountingEntry[]
+  accountingPostingRules AccountingPostingRule[]
 
   @@unique([organizationId, document])
   @@index([organizationId, status])
@@ -4945,3 +4958,447 @@ model WorkflowNotification {
   @@index([organizationId, userId, isRead, createdAt])
   @@map("workflow_notifications")
 }
+
+// =============================================================================
+// ACCOUNTING & GENERAL LEDGER DOMAIN (EXECUÇÃO 11)
+// =============================================================================
+
+enum AccountingNature {
+  DEBIT
+  CREDIT
+}
+
+enum AccountingAccountType {
+  ASSET
+  LIABILITY
+  EQUITY
+  REVENUE
+  DEDUCTION
+  COST
+  EXPENSE
+  RESULT
+}
+
+enum AccountingPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum AccountingFiscalYearStatus {
+  OPEN
+  CLOSED
+}
+
+enum AccountingEntryStatus {
+  DRAFT
+  POSTED
+  REVERSED
+}
+
+enum AccountingEntryOrigin {
+  MANUAL
+  AUTOMATIC
+  REVERSAL
+  CLOSING
+  OPENING
+}
+
+enum AccountingIntegrationStatus {
+  PENDING
+  RETRY
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+model AccountingChart {
+  id               String       @id @default(uuid()) @db.Uuid
+  organizationId   String       @map("organization_id") @db.Uuid
+  companyId        String?      @map("company_id") @db.Uuid
+  code             String       @db.VarChar(40)
+  name             String       @db.VarChar(200)
+  description      String?      @db.Text
+  isTemplate       Boolean      @default(false) @map("is_template")
+  isDefault        Boolean      @default(false) @map("is_default")
+  sourceTemplateId String?      @map("source_template_id") @db.Uuid
+  status           EntityStatus @default(ACTIVE)
+  version          Int          @default(1)
+  createdById      String?      @map("created_by_id") @db.Uuid
+  createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization            @relation(fields: [organizationId], references: [id])
+  company      Company?                @relation(fields: [companyId], references: [id])
+  accounts     AccountingAccount[]
+  postingRules AccountingPostingRule[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, companyId, status])
+  @@map("accounting_charts")
+}
+
+model AccountingAccount {
+  id               String                @id @default(uuid()) @db.Uuid
+  organizationId   String                @map("organization_id") @db.Uuid
+  chartId          String                @map("chart_id") @db.Uuid
+  parentId         String?               @map("parent_id") @db.Uuid
+  code             String                @db.VarChar(48)
+  name             String                @db.VarChar(200)
+  description      String?               @db.Text
+  accountType      AccountingAccountType @map("account_type")
+  nature           AccountingNature
+  isAnalytical     Boolean               @default(true) @map("is_analytical")
+  level            Int                   @default(1)
+  allowsCostCenter Boolean               @default(false) @map("allows_cost_center")
+  allowsProject    Boolean               @default(false) @map("allows_project")
+  dreGroup         String?               @map("dre_group") @db.VarChar(60)
+  balanceGroup     String?               @map("balance_group") @db.VarChar(60)
+  status           EntityStatus          @default(ACTIVE)
+  createdAt        DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  chart        AccountingChart            @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  parent       AccountingAccount?         @relation("AccAccountHierarchy", fields: [parentId], references: [id])
+  children     AccountingAccount[]        @relation("AccAccountHierarchy")
+  entryLines   AccountingEntryLine[]
+  balances     AccountingAccountBalance[]
+  debitRules   AccountingPostingRule[]    @relation("RuleDebitAccount")
+  creditRules  AccountingPostingRule[]    @relation("RuleCreditAccount")
+
+  @@unique([chartId, code])
+  @@index([organizationId, chartId, status])
+  @@index([parentId])
+  @@map("accounting_accounts")
+}
+
+model AccountingFiscalYear {
+  id             String                     @id @default(uuid()) @db.Uuid
+  organizationId String                     @map("organization_id") @db.Uuid
+  companyId      String                     @map("company_id") @db.Uuid
+  code           String                     @db.VarChar(32)
+  name           String                     @db.VarChar(120)
+  startDate      DateTime                   @map("start_date") @db.Date
+  endDate        DateTime                   @map("end_date") @db.Date
+  status         AccountingFiscalYearStatus @default(OPEN)
+  closedAt       DateTime?                  @map("closed_at") @db.Timestamptz(3)
+  closedById     String?                    @map("closed_by_id") @db.Uuid
+  reopenedAt     DateTime?                  @map("reopened_at") @db.Timestamptz(3)
+  reopenedById   String?                    @map("reopened_by_id") @db.Uuid
+  reopenReason   String?                    @map("reopen_reason") @db.Text
+  createdById    String?                    @map("created_by_id") @db.Uuid
+  createdAt      DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization               @relation(fields: [organizationId], references: [id])
+  company      Company                    @relation(fields: [companyId], references: [id])
+  periods      AccountingPeriod[]
+  entries      AccountingEntry[]
+  closing      AccountingFiscalYearClosing?
+
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, companyId, startDate, endDate])
+  @@map("accounting_fiscal_years")
+}
+
+model AccountingPeriod {
+  id             String                 @id @default(uuid()) @db.Uuid
+  organizationId String                 @map("organization_id") @db.Uuid
+  companyId      String                 @map("company_id") @db.Uuid
+  fiscalYearId   String                 @map("fiscal_year_id") @db.Uuid
+  periodNumber   Int                    @map("period_number")
+  code           String                 @db.VarChar(24)
+  name           String                 @db.VarChar(100)
+  startDate      DateTime               @map("start_date") @db.Date
+  endDate        DateTime               @map("end_date") @db.Date
+  status         AccountingPeriodStatus @default(OPEN)
+  closedAt       DateTime?              @map("closed_at") @db.Timestamptz(3)
+  closedById     String?                @map("closed_by_id") @db.Uuid
+  reopenedAt     DateTime?              @map("reopened_at") @db.Timestamptz(3)
+  reopenedById   String?                @map("reopened_by_id") @db.Uuid
+  reopenReason   String?                @map("reopen_reason") @db.Text
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization               @relation(fields: [organizationId], references: [id])
+  company      Company                    @relation(fields: [companyId], references: [id])
+  fiscalYear   AccountingFiscalYear       @relation(fields: [fiscalYearId], references: [id], onDelete: Cascade)
+  history      AccountingPeriodHistory[]
+  entries      AccountingEntry[]
+  balances     AccountingAccountBalance[]
+
+  @@unique([fiscalYearId, periodNumber])
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, companyId, startDate, endDate])
+  @@map("accounting_periods")
+}
+
+model AccountingPeriodHistory {
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  periodId       String                  @map("period_id") @db.Uuid
+  action         String                  @db.VarChar(32)
+  fromStatus     AccountingPeriodStatus? @map("from_status")
+  toStatus       AccountingPeriodStatus  @map("to_status")
+  reason         String?                 @db.Text
+  actorUserId    String?                 @map("actor_user_id") @db.Uuid
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  period AccountingPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+
+  @@index([periodId, createdAt])
+  @@map("accounting_period_history")
+}
+
+model AccountingJournal {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  companyId      String       @map("company_id") @db.Uuid
+  code           String       @db.VarChar(32)
+  name           String       @db.VarChar(140)
+  journalType    String       @map("journal_type") @db.VarChar(40)
+  description    String?      @db.Text
+  status         EntityStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization            @relation(fields: [organizationId], references: [id])
+  company      Company                 @relation(fields: [companyId], references: [id])
+  entries      AccountingEntry[]
+  postingRules AccountingPostingRule[]
+
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, companyId, status])
+  @@map("accounting_journals")
+}
+
+model AccountingEntry {
+  id                String                @id @default(uuid()) @db.Uuid
+  organizationId    String                @map("organization_id") @db.Uuid
+  companyId         String                @map("company_id") @db.Uuid
+  branchId          String?               @map("branch_id") @db.Uuid
+  journalId         String                @map("journal_id") @db.Uuid
+  periodId          String                @map("period_id") @db.Uuid
+  fiscalYearId      String                @map("fiscal_year_id") @db.Uuid
+  number            String                @db.VarChar(40)
+  entryOrigin       AccountingEntryOrigin @default(MANUAL) @map("entry_origin")
+  status            AccountingEntryStatus @default(DRAFT)
+  documentDate      DateTime              @map("document_date") @db.Date
+  competenceDate    DateTime              @map("competence_date") @db.Date
+  postingDate       DateTime?             @map("posting_date") @db.Date
+  currency          String                @default("BRL") @db.VarChar(3)
+  memo              String                @db.VarChar(500)
+  totalDebit        Decimal               @default(0) @map("total_debit") @db.Decimal(18, 4)
+  totalCredit       Decimal               @default(0) @map("total_credit") @db.Decimal(18, 4)
+  sourceModule      String?               @map("source_module") @db.VarChar(40)
+  sourceDocType     String?               @map("source_doc_type") @db.VarChar(60)
+  sourceDocId       String?               @map("source_doc_id") @db.Uuid
+  sourceDocNumber   String?               @map("source_doc_number") @db.VarChar(80)
+  externalRef       String?               @map("external_ref") @db.VarChar(120)
+  idempotencyKey    String?               @unique @map("idempotency_key") @db.VarChar(180)
+  version           Int                   @default(1)
+  reversesEntryId   String?               @unique @map("reverses_entry_id") @db.Uuid
+  reversedByEntryId String?               @map("reversed_by_entry_id") @db.Uuid
+  isClosingEntry    Boolean               @default(false) @map("is_closing_entry")
+  createdById       String?               @map("created_by_id") @db.Uuid
+  postedById        String?               @map("posted_by_id") @db.Uuid
+  postedAt          DateTime?             @map("posted_at") @db.Timestamptz(3)
+  createdAt         DateTime              @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization    Organization                 @relation(fields: [organizationId], references: [id])
+  company         Company                      @relation(fields: [companyId], references: [id])
+  journal         AccountingJournal            @relation(fields: [journalId], references: [id])
+  period          AccountingPeriod             @relation(fields: [periodId], references: [id])
+  fiscalYear      AccountingFiscalYear         @relation(fields: [fiscalYearId], references: [id])
+  lines           AccountingEntryLine[]
+  reversalRecord  AccountingEntryReversal?     @relation("OriginalEntryReversal")
+  reversedRecord  AccountingEntryReversal?     @relation("ReversalEntryLink")
+  integrations    AccountingIntegration[]
+  fiscalClosing   AccountingFiscalYearClosing? @relation("ClosingEntryLink")
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, companyId, competenceDate])
+  @@index([organizationId, companyId, status, periodId])
+  @@index([sourceDocType, sourceDocId])
+  @@map("accounting_entries")
+}
+
+model AccountingEntryLine {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  companyId      String           @map("company_id") @db.Uuid
+  entryId        String           @map("entry_id") @db.Uuid
+  lineNumber     Int              @map("line_number")
+  accountId      String           @map("account_id") @db.Uuid
+  nature         AccountingNature
+  amount         Decimal          @db.Decimal(18, 4)
+  memo           String?          @db.VarChar(400)
+  costCenterId   String?          @map("cost_center_id") @db.Uuid
+  departmentId   String?          @map("department_id") @db.Uuid
+  projectId      String?          @map("project_id") @db.Uuid
+  contractId     String?          @map("contract_id") @db.Uuid
+  partnerId      String?          @map("partner_id") @db.Uuid
+  branchId       String?          @map("branch_id") @db.Uuid
+  sourceDocType  String?          @map("source_doc_type") @db.VarChar(60)
+  sourceDocId    String?          @map("source_doc_id") @db.Uuid
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  entry   AccountingEntry   @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  account AccountingAccount @relation(fields: [accountId], references: [id])
+
+  @@unique([entryId, lineNumber])
+  @@index([organizationId, companyId, accountId])
+  @@index([costCenterId])
+  @@index([projectId])
+  @@index([contractId])
+  @@map("accounting_entry_lines")
+}
+
+model AccountingEntryReversal {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  originalEntryId String   @unique @map("original_entry_id") @db.Uuid
+  reversalEntryId String   @unique @map("reversal_entry_id") @db.Uuid
+  reason          String   @db.Text
+  reversedById    String?  @map("reversed_by_id") @db.Uuid
+  reversedAt      DateTime @default(now()) @map("reversed_at") @db.Timestamptz(3)
+
+  originalEntry AccountingEntry @relation("OriginalEntryReversal", fields: [originalEntryId], references: [id])
+  reversalEntry AccountingEntry @relation("ReversalEntryLink", fields: [reversalEntryId], references: [id])
+
+  @@index([organizationId, companyId])
+  @@map("accounting_entry_reversals")
+}
+
+model AccountingAccountBalance {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  companyId      String   @map("company_id") @db.Uuid
+  periodId       String   @map("period_id") @db.Uuid
+  accountId      String   @map("account_id") @db.Uuid
+  openingDebit   Decimal  @default(0) @map("opening_debit") @db.Decimal(18, 4)
+  openingCredit  Decimal  @default(0) @map("opening_credit") @db.Decimal(18, 4)
+  periodDebit    Decimal  @default(0) @map("period_debit") @db.Decimal(18, 4)
+  periodCredit   Decimal  @default(0) @map("period_credit") @db.Decimal(18, 4)
+  closingDebit   Decimal  @default(0) @map("closing_debit") @db.Decimal(18, 4)
+  closingCredit  Decimal  @default(0) @map("closing_credit") @db.Decimal(18, 4)
+  version        Int      @default(1)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  period  AccountingPeriod  @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  account AccountingAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([periodId, accountId])
+  @@index([organizationId, companyId, periodId])
+  @@map("accounting_account_balances")
+}
+
+model AccountingPostingRule {
+  id                  String   @id @default(uuid()) @db.Uuid
+  organizationId      String   @map("organization_id") @db.Uuid
+  companyId           String   @map("company_id") @db.Uuid
+  chartId             String   @map("chart_id") @db.Uuid
+  journalId           String   @map("journal_id") @db.Uuid
+  code                String   @db.VarChar(64)
+  name                String   @db.VarChar(180)
+  eventType           String   @map("event_type") @db.VarChar(120)
+  sourceDocType       String?  @map("source_doc_type") @db.VarChar(60)
+  criteriaJson        Json     @default("{}") @map("criteria_json")
+  debitAccountId      String   @map("debit_account_id") @db.Uuid
+  creditAccountId     String   @map("credit_account_id") @db.Uuid
+  memoTemplate        String   @map("memo_template") @db.VarChar(300)
+  priority            Int      @default(100)
+  defaultCostCenterId String?  @map("default_cost_center_id") @db.Uuid
+  version             Int      @default(1)
+  isActive            Boolean  @default(true) @map("is_active")
+  createdById         String?  @map("created_by_id") @db.Uuid
+  updatedById         String?  @map("updated_by_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization  Organization                   @relation(fields: [organizationId], references: [id])
+  company       Company                        @relation(fields: [companyId], references: [id])
+  chart         AccountingChart                @relation(fields: [chartId], references: [id])
+  journal       AccountingJournal              @relation(fields: [journalId], references: [id])
+  debitAccount  AccountingAccount              @relation("RuleDebitAccount", fields: [debitAccountId], references: [id])
+  creditAccount AccountingAccount              @relation("RuleCreditAccount", fields: [creditAccountId], references: [id])
+  history       AccountingPostingRuleHistory[]
+  integrations  AccountingIntegration[]
+
+  @@unique([organizationId, companyId, code])
+  @@index([organizationId, companyId, eventType, isActive])
+  @@map("accounting_posting_rules")
+}
+
+model AccountingPostingRuleHistory {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  ruleId         String   @map("rule_id") @db.Uuid
+  version        Int
+  snapshotJson   Json     @map("snapshot_json")
+  changedById    String?  @map("changed_by_id") @db.Uuid
+  reason         String?  @db.VarChar(300)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  rule AccountingPostingRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([ruleId, version])
+  @@map("accounting_posting_rule_history")
+}
+
+model AccountingIntegration {
+  id             String                      @id @default(uuid()) @db.Uuid
+  organizationId String                      @map("organization_id") @db.Uuid
+  companyId      String?                     @map("company_id") @db.Uuid
+  eventType      String                      @map("event_type") @db.VarChar(120)
+  aggregateType  String                      @map("aggregate_type") @db.VarChar(80)
+  aggregateId    String                      @map("aggregate_id") @db.VarChar(64)
+  sourceDocType  String?                     @map("source_doc_type") @db.VarChar(60)
+  sourceDocId    String?                     @map("source_doc_id") @db.Uuid
+  idempotencyKey String                      @unique @map("idempotency_key") @db.VarChar(180)
+  ruleId         String?                     @map("rule_id") @db.Uuid
+  entryId        String?                     @map("entry_id") @db.Uuid
+  status         AccountingIntegrationStatus @default(PENDING)
+  attempts       Int                         @default(0)
+  payloadJson    Json                        @default("{}") @map("payload_json")
+  errorCode      String?                     @map("error_code") @db.VarChar(80)
+  errorMessage   String?                     @map("error_message") @db.Text
+  lastAttemptAt  DateTime?                   @map("last_attempt_at") @db.Timestamptz(3)
+  processedAt    DateTime?                   @map("processed_at") @db.Timestamptz(3)
+  createdAt      DateTime                    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization           @relation(fields: [organizationId], references: [id])
+  rule         AccountingPostingRule? @relation(fields: [ruleId], references: [id])
+  entry        AccountingEntry?       @relation(fields: [entryId], references: [id])
+
+  @@index([organizationId, status, createdAt])
+  @@index([eventType, aggregateId])
+  @@map("accounting_integrations")
+}
+
+model AccountingFiscalYearClosing {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @map("organization_id") @db.Uuid
+  companyId       String   @map("company_id") @db.Uuid
+  fiscalYearId    String   @unique @map("fiscal_year_id") @db.Uuid
+  closingEntryId  String   @unique @map("closing_entry_id") @db.Uuid
+  openingEntryId  String?  @map("opening_entry_id") @db.Uuid
+  resultAccountId String   @map("result_account_id") @db.Uuid
+  equityAccountId String   @map("equity_account_id") @db.Uuid
+  totalRevenue    Decimal  @default(0) @map("total_revenue") @db.Decimal(18, 4)
+  totalDeduction  Decimal  @default(0) @map("total_deduction") @db.Decimal(18, 4)
+  totalCost       Decimal  @default(0) @map("total_cost") @db.Decimal(18, 4)
+  totalExpense    Decimal  @default(0) @map("total_expense") @db.Decimal(18, 4)
+  netResult       Decimal  @default(0) @map("net_result") @db.Decimal(18, 4)
+  executedById    String?  @map("executed_by_id") @db.Uuid
+  executedAt      DateTime @default(now()) @map("executed_at") @db.Timestamptz(3)
+
+  fiscalYear   AccountingFiscalYear @relation(fields: [fiscalYearId], references: [id])
+  closingEntry AccountingEntry      @relation("ClosingEntryLink", fields: [closingEntryId], references: [id])
+
+  @@index([organizationId, companyId])
+  @@map("accounting_fiscal_year_closings")
+}
+
