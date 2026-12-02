@@ -152,9 +152,15 @@ model Organization {
   integrationWebhooks      IntegrationWebhookEndpoint[]
   integrationDeliveries    IntegrationWebhookDelivery[]
   integrationAttempts      IntegrationWebhookAttempt[]
-  integrationInboundEvents IntegrationInboundEvent[]
-  integrationRequestLogs   IntegrationApiRequestLog[]
-  integrationConnectors    IntegrationConnector[]
+  integrationInboundEvents  IntegrationInboundEvent[]
+  integrationRequestLogs    IntegrationApiRequestLog[]
+  integrationConnectors     IntegrationConnector[]
+  analyticsSyncStates       AnalyticsSyncState[]
+  analyticsProcessedEvents  AnalyticsProcessedEvent[]
+  analyticsJobRuns          AnalyticsJobRun[]
+  analyticsReconciliations  AnalyticsReconciliationLog[]
+  analyticsDailyMetrics     AnalyticsDailyMetric[]
+  analyticsDomainFacts      AnalyticsDomainFact[]
 
   @@index([status])
   @@index([deletedAt])
@@ -6453,4 +6459,231 @@ model IntegrationConnector {
   @@unique([organizationId, code])
   @@index([organizationId, connectorType, status])
   @@map("integration_connectors")
+}
+
+// =============================================================================
+// BI & ANALYTICS PLATFORM (EXECUÇÃO 14)
+// Decoupled analytical projections, dimensional facts, watermarks & reconciliation.
+// Never treated as transactional source of truth; no raw PII / salary columns.
+// =============================================================================
+
+enum AnalyticsDomain {
+  COMMERCIAL
+  CRM
+  FINANCE
+  ACCOUNTING
+  INVENTORY
+  PURCHASING
+  PRODUCTION
+  LOGISTICS
+  PROJECTS
+  CONTRACTS
+  HR
+  FISCAL
+}
+
+enum AnalyticsValueType {
+  REALIZED
+  FORECAST
+  ESTIMATED
+}
+
+enum AnalyticsSyncStatus {
+  HEALTHY
+  SYNCING
+  DEGRADED
+  REPROCESSING
+}
+
+enum AnalyticsJobType {
+  INCREMENTAL_EVENT
+  SCHEDULED_SYNC
+  FULL_REBUILD
+  RECONCILIATION
+}
+
+enum AnalyticsJobStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+enum AnalyticsReconciliationStatus {
+  MATCHED
+  VARIANCE_DETECTED
+  AUTO_FIXED
+}
+
+model AnalyticsModelVersion {
+  id           String          @id @default(uuid()) @db.Uuid
+  domain       AnalyticsDomain
+  modelName    String          @map("model_name") @db.VarChar(80)
+  version      Int             @default(1)
+  schemaDigest String          @map("schema_digest") @db.VarChar(64)
+  description  String          @db.VarChar(300)
+  isActive     Boolean         @default(true) @map("is_active")
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@unique([domain, modelName, version])
+  @@map("analytics_model_versions")
+}
+
+model AnalyticsSyncState {
+  id                      String              @id @default(uuid()) @db.Uuid
+  organizationId          String              @map("organization_id") @db.Uuid
+  domain                  AnalyticsDomain
+  modelVersion            Int                 @default(1) @map("model_version")
+  status                  AnalyticsSyncStatus @default(HEALTHY)
+  lastSyncedAt            DateTime?           @map("last_synced_at") @db.Timestamptz(3)
+  lastEventAt             DateTime?           @map("last_event_at") @db.Timestamptz(3)
+  lastJobDurationMs       Int                 @default(0) @map("last_job_duration_ms")
+  eventsProcessedTotal    Int                 @default(0) @map("events_processed_total")
+  eventsDeduplicatedTotal Int                 @default(0) @map("events_deduplicated_total")
+  lateEventsTotal         Int                 @default(0) @map("late_events_total")
+  failedEventsTotal       Int                 @default(0) @map("failed_events_total")
+  pendingEventsEstimate   Int                 @default(0) @map("pending_events_estimate")
+  dataLagSeconds          Int                 @default(0) @map("data_lag_seconds")
+  lastReconciledAt        DateTime?           @map("last_reconciled_at") @db.Timestamptz(3)
+  reconciliationStatus    String?             @map("reconciliation_status") @db.VarChar(40)
+  lastError               String?             @map("last_error") @db.Text
+  updatedAt               DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, domain])
+  @@index([organizationId, status])
+  @@map("analytics_sync_states")
+}
+
+model AnalyticsProcessedEvent {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  domain         AnalyticsDomain
+  projectionKey  String          @map("projection_key") @db.VarChar(120)
+  sourceEventKey String          @map("source_event_key") @db.VarChar(180)
+  outboxEventId  String?         @map("outbox_event_id") @db.Uuid
+  eventType      String          @map("event_type") @db.VarChar(120)
+  occurredAt     DateTime        @map("occurred_at") @db.Timestamptz(3)
+  isLateEvent    Boolean         @default(false) @map("is_late_event")
+  payloadHash    String?         @map("payload_hash") @db.VarChar(64)
+  processedAt    DateTime        @default(now()) @map("processed_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, projectionKey, sourceEventKey])
+  @@index([organizationId, domain, processedAt])
+  @@map("analytics_processed_events")
+}
+
+model AnalyticsJobRun {
+  id                 String             @id @default(uuid()) @db.Uuid
+  organizationId     String             @map("organization_id") @db.Uuid
+  jobType            AnalyticsJobType   @map("job_type")
+  domain             AnalyticsDomain?
+  status             AnalyticsJobStatus @default(RUNNING)
+  recordsRead        Int                @default(0) @map("records_read")
+  recordsWritten     Int                @default(0) @map("records_written")
+  eventsDeduplicated Int                @default(0) @map("events_deduplicated")
+  lateEventsHandled  Int                @default(0) @map("late_events_handled")
+  durationMs         Int                @default(0) @map("duration_ms")
+  correlationId      String?            @map("correlation_id") @db.VarChar(120)
+  triggeredById      String?            @map("triggered_by_id") @db.Uuid
+  errorMessage       String?            @map("error_message") @db.Text
+  metadataJson       Json               @default("{}") @map("metadata_json")
+  startedAt          DateTime           @default(now()) @map("started_at") @db.Timestamptz(3)
+  finishedAt         DateTime?          @map("finished_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, startedAt])
+  @@index([organizationId, jobType, status])
+  @@map("analytics_job_runs")
+}
+
+model AnalyticsReconciliationLog {
+  id                 String                        @id @default(uuid()) @db.Uuid
+  organizationId     String                        @map("organization_id") @db.Uuid
+  domain             AnalyticsDomain
+  periodKey          String                        @map("period_key") @db.VarChar(32)
+  metricKey          String                        @map("metric_key") @db.VarChar(80)
+  transactionalValue Decimal                       @map("transactional_value") @db.Decimal(18, 4)
+  analyticalValue    Decimal                       @map("analytical_value") @db.Decimal(18, 4)
+  deltaValue         Decimal                       @map("delta_value") @db.Decimal(18, 4)
+  status             AnalyticsReconciliationStatus
+  detailsJson        Json                          @default("{}") @map("details_json")
+  checkedById        String?                       @map("checked_by_id") @db.Uuid
+  checkedAt          DateTime                      @default(now()) @map("checked_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, domain, checkedAt])
+  @@map("analytics_reconciliation_logs")
+}
+
+model AnalyticsDailyMetric {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  companyId      String?            @map("company_id") @db.Uuid
+  branchId       String?            @map("branch_id") @db.Uuid
+  scopeKey       String             @map("scope_key") @db.VarChar(120)
+  domain         AnalyticsDomain
+  metricKey      String             @map("metric_key") @db.VarChar(80)
+  bucketDate     DateTime           @map("bucket_date") @db.Date
+  periodMonth    String             @map("period_month") @db.VarChar(7)
+  valueType      AnalyticsValueType @default(REALIZED) @map("value_type")
+  numericValue   Decimal            @default(0) @map("numeric_value") @db.Decimal(18, 4)
+  recordCount    Int                @default(0) @map("record_count")
+  modelVersion   Int                @default(1) @map("model_version")
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, scopeKey, domain, metricKey, bucketDate, valueType])
+  @@index([organizationId, domain, bucketDate])
+  @@index([organizationId, periodMonth, domain])
+  @@index([organizationId, companyId, branchId, bucketDate])
+  @@map("analytics_daily_metrics")
+}
+
+model AnalyticsDomainFact {
+  id                String             @id @default(uuid()) @db.Uuid
+  organizationId    String             @map("organization_id") @db.Uuid
+  factKey           String             @map("fact_key") @db.VarChar(180)
+  domain            AnalyticsDomain
+  factType          String             @map("fact_type") @db.VarChar(48)
+  sourceEntityType  String             @map("source_entity_type") @db.VarChar(64)
+  sourceEntityId    String             @map("source_entity_id") @db.Uuid
+  sourceNumber      String?            @map("source_number") @db.VarChar(80)
+  companyId         String?            @map("company_id") @db.Uuid
+  branchId          String?            @map("branch_id") @db.Uuid
+  partnerId         String?            @map("partner_id") @db.Uuid
+  partnerLabel      String?            @map("partner_label") @db.VarChar(180)
+  catalogItemId     String?            @map("catalog_item_id") @db.Uuid
+  itemLabel         String?            @map("item_label") @db.VarChar(180)
+  categoryId        String?            @map("category_id") @db.Uuid
+  categoryLabel     String?            @map("category_label") @db.VarChar(140)
+  costCenterId      String?            @map("cost_center_id") @db.Uuid
+  costCenterLabel   String?            @map("cost_center_label") @db.VarChar(140)
+  departmentLabel   String?            @map("department_label") @db.VarChar(140)
+  status            String             @db.VarChar(48)
+  valueType         AnalyticsValueType @default(REALIZED) @map("value_type")
+  bucketDate        DateTime           @map("bucket_date") @db.Date
+  periodMonth       String             @map("period_month") @db.VarChar(7)
+  amountPrimary     Decimal            @default(0) @map("amount_primary") @db.Decimal(18, 4)
+  amountSecondary   Decimal            @default(0) @map("amount_secondary") @db.Decimal(18, 4)
+  quantityPrimary   Decimal            @default(0) @map("quantity_primary") @db.Decimal(18, 4)
+  quantitySecondary Decimal            @default(0) @map("quantity_secondary") @db.Decimal(18, 4)
+  attributesJson    Json               @default("{}") @map("attributes_json")
+  modelVersion      Int                @default(1) @map("model_version")
+  sourceUpdatedAt   DateTime?          @map("source_updated_at") @db.Timestamptz(3)
+  projectedAt       DateTime           @default(now()) @map("projected_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, factKey])
+  @@index([organizationId, domain, factType, bucketDate])
+  @@index([organizationId, companyId, branchId, domain])
+  @@index([organizationId, periodMonth, domain])
+  @@index([sourceEntityType, sourceEntityId])
+  @@map("analytics_domain_facts")
 }

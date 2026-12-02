@@ -13,6 +13,8 @@ Operações auditáveis e criações relevantes gravam `outbox_events`. O worker
 - `audit`
 - `maintenance`
 - `outbox` (genérica)
+- `finance`, `accounting`, `fiscal`, `workflow`, `integrations`, `webhooks`, `webhooks-dlq`
+- `analytics` (processamento analítico desacoplado e non-blocking — ver `docs/architecture/analytics.md`)
 
 ## MinIO
 

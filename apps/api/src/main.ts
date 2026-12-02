@@ -22,6 +22,7 @@ async function bootstrap() {
   app.enableCors({
     origin: config.get<string[]>('auth.corsOrigins'),
     credentials: true,
+    exposedHeaders: ['Content-Disposition', 'X-Analytics-Row-Count'],
   });
 
   app.useGlobalPipes(

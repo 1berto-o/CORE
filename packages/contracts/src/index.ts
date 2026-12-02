@@ -355,6 +355,20 @@ export const PERMISSIONS = {
   INTEGRATIONS_LOGS_READ: 'integrations.logs.read',
   INTEGRATIONS_CONNECTORS_READ: 'integrations.connectors.read',
   INTEGRATIONS_CONNECTORS_MANAGE: 'integrations.connectors.manage',
+
+  // BI & Analytics (Execução 14)
+  ANALYTICS_DASHBOARD_READ: 'analytics.dashboard.read',
+  ANALYTICS_COMMERCIAL_READ: 'analytics.commercial.read',
+  ANALYTICS_FINANCE_READ: 'analytics.finance.read',
+  ANALYTICS_INVENTORY_READ: 'analytics.inventory.read',
+  ANALYTICS_PRODUCTION_READ: 'analytics.production.read',
+  ANALYTICS_LOGISTICS_READ: 'analytics.logistics.read',
+  ANALYTICS_PROJECTS_READ: 'analytics.projects.read',
+  ANALYTICS_HR_READ: 'analytics.hr.read',
+  ANALYTICS_FISCAL_READ: 'analytics.fiscal.read',
+  ANALYTICS_REPORTS_READ: 'analytics.reports.read',
+  ANALYTICS_EXPORTS_RUN: 'analytics.exports.run',
+  ANALYTICS_OPERATIONS_MANAGE: 'analytics.operations.manage',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -506,6 +520,11 @@ export const EVENT_TYPES = {
   INTEGRATION_WEBHOOK_DISABLED: 'integration.webhook.disabled',
   INTEGRATION_INBOUND_RECEIVED: 'integration.inbound.received',
   INTEGRATION_CONNECTOR_RUN_COMPLETED: 'integration.connector.run_completed',
+
+  // BI & Analytics (Execução 14)
+  ANALYTICS_PROJECTION_UPDATED: 'analytics.projection.updated',
+  ANALYTICS_RECONCILIATION_COMPLETED: 'analytics.reconciliation.completed',
+  ANALYTICS_JOB_FAILED: 'analytics.job.failed',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -530,7 +549,30 @@ export const QUEUE_NAMES = {
   INTEGRATIONS: 'integrations',
   WEBHOOKS: 'webhooks',
   WEBHOOKS_DLQ: 'webhooks-dlq',
+  ANALYTICS: 'analytics',
 } as const;
+
+export const ANALYTICS_DOMAINS = [
+  'COMMERCIAL',
+  'CRM',
+  'FINANCE',
+  'ACCOUNTING',
+  'INVENTORY',
+  'PURCHASING',
+  'PRODUCTION',
+  'LOGISTICS',
+  'PROJECTS',
+  'CONTRACTS',
+  'HR',
+  'FISCAL',
+] as const;
+export type AnalyticsDomainCode = (typeof ANALYTICS_DOMAINS)[number];
+
+export const ANALYTICS_VALUE_TYPES = ['REALIZED', 'FORECAST', 'ESTIMATED'] as const;
+export type AnalyticsValueTypeCode = (typeof ANALYTICS_VALUE_TYPES)[number];
+
+export const ANALYTICS_SYNC_STATUSES = ['HEALTHY', 'SYNCING', 'DEGRADED', 'REPROCESSING'] as const;
+export type AnalyticsSyncStatusCode = (typeof ANALYTICS_SYNC_STATUSES)[number];
 
 export const QUOTATION_STATUSES = [
   'DRAFT',

@@ -15,7 +15,10 @@ export function CustomersPage() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string|null>(null);
   const { register, control, handleSubmit, reset } = useForm<Form>({ defaultValues: { personType: 'ORGANIZATION' } });
-  const { data, isLoading } = useQuery({ queryKey: ['customers'], queryFn: () => api<{ data: Partner[] }>('/customers') });
+  const { data, isLoading } = useQuery({
+    queryKey: ['customers'],
+    queryFn: () => api<{ data: Partner[] }>('/customers?pageSize=100&sortBy=legalName&sortOrder=asc'),
+  });
   const create = useMutation({
     mutationFn: (body: Form) => api('/customers', { method: 'POST', body: { ...body, isCustomer: true } }),
     onSuccess: async () => { setOpen(false); reset(); await qc.invalidateQueries({ queryKey: ['customers'] }); },

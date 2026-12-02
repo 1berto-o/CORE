@@ -24,6 +24,12 @@ import {
   recoverPendingWebhookDeliveries,
   shouldFanoutToIntegrations,
 } from './integrations-worker';
+import {
+  createAnalyticsWorker,
+  enqueueAnalyticsBootstrapIfNeeded,
+  schedulePeriodicAnalyticsJobs,
+  shouldFanoutToAnalytics,
+} from './analytics-worker';
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
@@ -54,6 +60,7 @@ const accountingQueue = new Queue(QUEUE_NAMES.ACCOUNTING, { connection });
 const fiscalQueue = new Queue(QUEUE_NAMES.FISCAL, { connection });
 const integrationsQueue = new Queue(QUEUE_NAMES.INTEGRATIONS, { connection });
 const webhooksQueue = new Queue(QUEUE_NAMES.WEBHOOKS, { connection });
+const analyticsQueue = new Queue(QUEUE_NAMES.ANALYTICS, { connection });
 
 const FINANCE_SOURCE_EVENTS = new Set<string>([
   EVENT_TYPES.PURCHASING_PO_RECEIVED,
@@ -114,6 +121,30 @@ async function publishOutboxBatch() {
           ...defaultJobOpts,
           jobId: `int-fanout__${event.id}`,
         });
+      }
+
+      // Isolated non-blocking analytical fanout: failure or slowness here never blocks operational outbox
+      if (shouldFanoutToAnalytics(event.eventType, event.organizationId)) {
+        try {
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          await Promise.race([
+            analyticsQueue.add(event.eventType, payloadData, {
+              ...defaultJobOpts,
+              attempts: 3,
+              jobId: `analytics-evt__${event.id}`,
+            }),
+            new Promise<never>((_, reject) => {
+              timer = setTimeout(() => reject(new Error('Analytics enqueue timeout (1500ms)')), 1500);
+            }),
+          ]).finally(() => {
+            if (timer) clearTimeout(timer);
+          });
+        } catch (analyticsErr) {
+          logger.warn(
+            { outboxId: event.id, err: analyticsErr instanceof Error ? analyticsErr.message : String(analyticsErr) },
+            'Analytics fanout failed (non-blocking)',
+          );
+        }
       }
 
       await prisma.outboxEvent.update({
@@ -250,6 +281,14 @@ function createWorkers() {
     logger,
   });
 
+  const analyticsWorker = createAnalyticsWorker({
+    prisma,
+    connection,
+    analyticsQueue,
+    defaultJobOpts,
+    logger,
+  });
+
   for (const w of [
     auditWorker,
     maintenanceWorker,
@@ -260,6 +299,7 @@ function createWorkers() {
     fiscalWorker,
     integrationsWorker,
     webhooksWorker,
+    analyticsWorker,
   ]) {
     w.on('failed', (job, err) => {
       logger.error({ jobId: job?.id, err: err.message }, 'Job failed');
@@ -276,6 +316,7 @@ function createWorkers() {
     fiscalWorker,
     integrationsWorker,
     webhooksWorker,
+    analyticsWorker,
   };
 }
 
@@ -373,6 +414,22 @@ async function main() {
     defaultJobOpts,
     logger,
   });
+  await enqueueAnalyticsBootstrapIfNeeded({
+    prisma,
+    connection,
+    analyticsQueue,
+    defaultJobOpts,
+    logger,
+  });
+  setInterval(() => {
+    schedulePeriodicAnalyticsJobs({
+      prisma,
+      connection,
+      analyticsQueue,
+      defaultJobOpts,
+      logger,
+    }).catch((err) => logger.warn(err, 'Analytics periodic schedule error'));
+  }, 5 * 60_000);
   logger.info('CORE worker ready');
 }
 

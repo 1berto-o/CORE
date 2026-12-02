@@ -77,6 +77,7 @@ test.describe('BPM & Workflows UI', () => {
     await expect(decideDialog).toBeVisible();
     await decideDialog.locator('#wf-decide-justification').fill('Aprovado via E2E Playwright');
     await decideDialog.getByRole('button', { name: /confirmar decisão/i }).click();
+    await expect(decideDialog).not.toBeVisible({ timeout: 15_000 });
 
     // 7. Acompanhar execução concluída
     await page.goto('/workflow/instances');

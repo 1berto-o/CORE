@@ -142,6 +142,10 @@ import { IntegrationsAppsPage } from './pages/integrations/IntegrationsAppsPage'
 import { IntegrationsWebhooksPage } from './pages/integrations/IntegrationsWebhooksPage';
 import { IntegrationsCatalogPage } from './pages/integrations/IntegrationsCatalogPage';
 import { IntegrationsConnectorsPage } from './pages/integrations/IntegrationsConnectorsPage';
+import { AnalyticsExecutivePage } from './pages/analytics/AnalyticsExecutivePage';
+import { AnalyticsDomainsPage } from './pages/analytics/AnalyticsDomainsPage';
+import { AnalyticsReportsPage } from './pages/analytics/AnalyticsReportsPage';
+import { AnalyticsOperationsPage } from './pages/analytics/AnalyticsOperationsPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -295,6 +299,10 @@ export function App() {
         <Route path="integrations/webhooks" element={<IntegrationsWebhooksPage />} />
         <Route path="integrations/catalog" element={<IntegrationsCatalogPage />} />
         <Route path="integrations/connectors" element={<IntegrationsConnectorsPage />} />
+        <Route path="analytics" element={<AnalyticsExecutivePage />} />
+        <Route path="analytics/domains" element={<AnalyticsDomainsPage />} />
+        <Route path="analytics/reports" element={<AnalyticsReportsPage />} />
+        <Route path="analytics/operations" element={<AnalyticsOperationsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

@@ -50,8 +50,19 @@ docker compose logs -f api worker postgres redis minio
   - `INTEGRATION_WEBHOOK_TIMEOUT_MAX_MS`: teto máximo configurável por endpoint (padrão `15000`ms).
 - **DLQ e reprocessamento:** entregas esgotadas após retries com backoff exponencial permanecem em `DEAD_LETTER` e suspendem endpoints ao atingir `failureThreshold`. Operadores com `integrations.webhooks.manage` podem reativar o endpoint e acionar reprocessamento individual pela interface (`/integrations/webhooks`) ou via `POST /api/v1/integrations/deliveries/:id/reprocess`.
 - **Rotação de credenciais/segredos:** sempre emitir nova credencial ou rotacionar o segredo antes de revogar a credencial antiga em sistemas parceiros para evitar indisponibilidade durante a janela de transição.
-- **Rotação de credenciais/segredos:** sempre emitir nova credencial ou rotacionar o segredo antes de revogar a credencial antiga em sistemas parceiros para evitar indisponibilidade durante a janela de transição.
 - **Rate limiting e proteção SSRF:** chamadas à API pública usam janela deslizante atômica em Redis (`60s`); em `production`, indisponibilidade do Redis falha fechado (`503`) sem liberar tráfego ilimitado (fallback em memória ativo apenas em `development`/`test`). `POST /api/v1/integrations/oauth/token` possui throttle específico de `60 req/min` por `client_id`. Webhooks em produção exigem `https://`, ignoram `HTTP_PROXY`/`HTTPS_PROXY`, validam todos os registros A/AAAA e conectam diretamente aos IPs validados (`ssrf-guard.ts`, com failover sequencial seguro apenas para erros TCP pré-resposta), rejeitando redirecionamentos 3xx por padrão (`INTEGRATION_ALLOW_PRIVATE_WEBHOOKS=false`).
+
+## BI e Analytics — Observabilidade e Recuperação de Falhas (Execução 14)
+
+- **Fila e worker dedicados:** o worker processa eventos analíticos na fila isolada `analytics` (`QUEUE_NAMES.ANALYTICS`), executa sincronização incremental periódica a cada 5 minutos e reconciliação horária via endpoints internos HMAC (`WORKER_INTERNAL_SECRET`). Falhas na fila `analytics` não bloqueiam filas operacionais.
+- **Como identificar falhas ou defasagem:**
+  1. Acessar `/analytics/operations` ou `GET /api/v1/analytics/operations`.
+  2. Verificar domínios com `status = DEGRADED`, `failedEventsTotal > 0`, `dataLagSeconds` elevado ou `reconciliationStatus = VARIANCE_DETECTED`.
+  3. Inspecionar `analytics_job_runs` (`status = FAILED`, `error_message`) e eventos `analytics.job.failed` em `outbox_events`.
+- **Procedimentos de recuperação:**
+  1. **Falha transitória ou worker reiniciado:** o BullMQ reexecuta automaticamente; caso necessário, acionar `Sincronizar` na tela `/analytics/operations` ou `POST /api/v1/analytics/sync`.
+  2. **Reconstrução determinística de domínio (ex.: após correção de regra ou eventos muito atrasados):** acionar `Reprocessar` (`POST /api/v1/analytics/sync` com `{ "domain": "...", "rebuild": true }`).
+  3. **Divergência entre OLTP e Analytics:** executar `Reconciliar & Corrigir` (`POST /api/v1/analytics/reconcile` com `{ "autoFix": true }`), validando o histórico gerado em `analytics_reconciliation_logs` (`AUTO_FIXED` / `MATCHED`).
 
 ## Produção (orientação)
 

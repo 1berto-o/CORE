@@ -289,6 +289,15 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/integrations/connectors', label: 'Conectores', icon: Blocks, perm: 'integrations.connectors.read' },
     ],
   },
+  {
+    title: 'BI & Analytics',
+    items: [
+      { to: '/analytics', label: 'Dashboard Executivo', icon: BarChart3, perm: 'analytics.dashboard.read', end: true },
+      { to: '/analytics/domains', label: 'BI por Domínio', icon: Layers, perm: 'analytics.dashboard.read' },
+      { to: '/analytics/reports', label: 'Relatórios & CSV', icon: FileSpreadsheet, perm: 'analytics.reports.read' },
+      { to: '/analytics/operations', label: 'Operações & Reconciliação', icon: Activity, perm: 'analytics.operations.manage' },
+    ],
+  },
 ];
 
 const SIDEBAR_KEY = 'core.sidebar.collapsed';
