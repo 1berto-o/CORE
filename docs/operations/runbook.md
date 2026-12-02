@@ -64,6 +64,27 @@ docker compose logs -f api worker postgres redis minio
   2. **Reconstrução determinística de domínio (ex.: após correção de regra ou eventos muito atrasados):** acionar `Reprocessar` (`POST /api/v1/analytics/sync` com `{ "domain": "...", "rebuild": true }`).
   3. **Divergência entre OLTP e Analytics:** executar `Reconciliar & Corrigir` (`POST /api/v1/analytics/reconcile` com `{ "autoFix": true }`), validando o histórico gerado em `analytics_reconciliation_logs` (`AUTO_FIXED` / `MATCHED`).
 
+## Control Plane, Licenciamento e Provisionamento (Execução 15)
+
+- **Variáveis de ambiente:**
+  - `CORE_DEPLOYMENT_MODE`: `SAAS` (padrão) ou `ENTERPRISE_DEDICATED`.
+  - `CORE_INSTALLATION_KEY`: identificador único da instalação (padrão `core-saas-primary`).
+  - `CORE_VERSION`: versão declarada da instalação (padrão `1.15.0`).
+  - `CONTROL_PLANE_URL`: URL opcional do Control Plane central em topologias remotas.
+  - `CONTROL_PLANE_LICENSE_KEY_ID`: identificador da chave de assinatura ativa (padrão `cp-key-v1`).
+  - `CONTROL_PLANE_LICENSE_SECRET`: segredo HMAC (>= 32 chars, distinto de `JWT_ACCESS_SECRET`; obrigatório em `production` para `ENTERPRISE_DEDICATED`).
+  - `CONTROL_PLANE_LICENSE_PREVIOUS_SECRET`: segredo anterior mantido temporariamente durante rotação de chaves.
+  - `LICENSE_GRACE_PERIOD_HOURS`: janela de tolerância offline após expiração da licença (padrão `72`h).
+  - `ENTITLEMENT_CACHE_TTL_SECONDS`: TTL do cache de entitlements por organização (padrão `60`s).
+  - `ENTITLEMENT_LEGACY_FALLBACK`: manter `true` durante migração de organizações legadas sem assinatura explícita.
+- **Rotação de chaves de assinatura (sem indisponibilidade):**
+  1. Copiar o segredo atual de `CONTROL_PLANE_LICENSE_SECRET` para `CONTROL_PLANE_LICENSE_PREVIOUS_SECRET`.
+  2. Definir o novo segredo (>= 32 chars) em `CONTROL_PLANE_LICENSE_SECRET` e atualizar `CONTROL_PLANE_LICENSE_KEY_ID` (ex.: `cp-key-v2`).
+  3. Reiniciar API/Worker, reemitir licenças Enterprise com o novo `keyId` e remover `CONTROL_PLANE_LICENSE_PREVIOUS_SECRET` apenas após expiração/substituição de todas as licenças antigas.
+- **Operação SaaS vs Enterprise Dedicated & Recuperação:**
+  - O worker executa varredura periódica (`sweepControlPlaneLifecycle` a cada 60s) para atualizar heartbeat da instalação local, expirar assinaturas vencidas sem `autoRenew` e transicionar licenças (`ACTIVE` → `GRACE_PERIOD` → `EXPIRED`).
+  - Em instalações Enterprise temporariamente desconectadas, validar/reconciliar o envelope local via `POST /api/v1/control-plane/licenses/verify` (ou `POST /api/v1/control-plane/installations/:id/sync` com `offlineSyncRecovery: true` quando a conectividade retornar).
+
 ## Produção (orientação)
 
 - Não publicar Postgres/Redis/MinIO em portas públicas

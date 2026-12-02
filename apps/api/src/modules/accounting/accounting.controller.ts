@@ -16,6 +16,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { AuthContext } from '../auth/auth.types';
 import { AccountingIntegrationService } from './accounting-integration.service';
@@ -48,6 +49,7 @@ import {
 
 @ApiTags('accounting')
 @ApiCookieAuth()
+@RequireModule('ACCOUNTING')
 @Controller('accounting')
 export class AccountingController {
   constructor(

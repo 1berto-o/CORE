@@ -5,7 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ALL_PERMISSIONS } from '@core/contracts';
+import { ALL_PERMISSIONS, PLATFORM_ONLY_PERMISSIONS } from '@core/contracts';
 import { buildPagination, PaginationQueryDto, safeOrderBy } from '../../common/dto/pagination.dto';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
@@ -22,6 +22,14 @@ export class RolesService {
   private assertAssignable(ctx: AuthContext, permissions: string[]) {
     const unknown = permissions.filter((p) => !ALL_PERMISSIONS.includes(p as never));
     if (unknown.length) throw new BadRequestException(`Unknown permissions: ${unknown.join(', ')}`);
+    const platformRestricted = permissions.filter((p) =>
+      PLATFORM_ONLY_PERMISSIONS.includes(p as never),
+    );
+    if (platformRestricted.length) {
+      throw new ForbiddenException(
+        `Platform-only permissions cannot be assigned to organization roles: ${platformRestricted.join(', ')}`,
+      );
+    }
     const missing = permissions.filter((p) => !ctx.permissions.includes(p as never));
     if (missing.length) {
       throw new ForbiddenException(`Cannot grant permissions you lack: ${missing.join(', ')}`);

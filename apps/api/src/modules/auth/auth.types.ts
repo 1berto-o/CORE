@@ -8,6 +8,7 @@ export interface AuthContext {
   organizationId: string;
   companyId?: string | null;
   branchId?: string | null;
+  isPlatformAdmin?: boolean;
   permissions: PermissionCode[];
 }
 

@@ -67,6 +67,31 @@ const envSchema = z.object({
     .optional()
     .transform((v) => v === 'true'),
   INTEGRATION_WEBHOOK_TIMEOUT_MAX_MS: z.coerce.number().int().min(1000).max(30000).default(15000),
+  CORE_DEPLOYMENT_MODE: z.enum(['SAAS', 'ENTERPRISE_DEDICATED']).default('SAAS'),
+  CORE_INSTALLATION_KEY: z.string().min(3).max(120).default('core-saas-primary'),
+  CORE_VERSION: z.string().min(3).max(32).default('1.15.0'),
+  CONTROL_PLANE_URL: z.string().optional().default(''),
+  CONTROL_PLANE_LICENSE_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+    .refine((v) => v === undefined || v.length >= 32, {
+      message: 'CONTROL_PLANE_LICENSE_SECRET must be at least 32 characters when configured',
+    }),
+  CONTROL_PLANE_LICENSE_PREVIOUS_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+    .refine((v) => v === undefined || v.length >= 32, {
+      message: 'CONTROL_PLANE_LICENSE_PREVIOUS_SECRET must be at least 32 characters when configured',
+    }),
+  CONTROL_PLANE_LICENSE_KEY_ID: z.string().min(3).max(64).default('cp-key-v1'),
+  LICENSE_GRACE_PERIOD_HOURS: z.coerce.number().int().min(1).max(720).default(72),
+  ENTITLEMENT_CACHE_TTL_SECONDS: z.coerce.number().int().min(5).max(3600).default(60),
+  ENTITLEMENT_LEGACY_FALLBACK: z
+    .string()
+    .optional()
+    .transform((v) => v !== 'false'),
   LOG_LEVEL: z.string().default('info'),
   LOG_FORMAT: z.enum(['pretty', 'json']).default('pretty'),
   SEED_ENABLED: z
@@ -92,6 +117,12 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
     }
     if (data.INTEGRATION_TOKEN_SECRET && data.INTEGRATION_TOKEN_SECRET === data.JWT_ACCESS_SECRET) {
       throw new Error('Invalid environment configuration: INTEGRATION_TOKEN_SECRET must differ from JWT_ACCESS_SECRET in production');
+    }
+    if (data.CONTROL_PLANE_LICENSE_SECRET && data.CONTROL_PLANE_LICENSE_SECRET === data.JWT_ACCESS_SECRET) {
+      throw new Error('Invalid environment configuration: CONTROL_PLANE_LICENSE_SECRET must differ from JWT_ACCESS_SECRET in production');
+    }
+    if (data.CORE_DEPLOYMENT_MODE === 'ENTERPRISE_DEDICATED' && !data.CONTROL_PLANE_LICENSE_SECRET) {
+      throw new Error('Invalid environment configuration: CONTROL_PLANE_LICENSE_SECRET is required for ENTERPRISE_DEDICATED in production');
     }
   }
   return data;

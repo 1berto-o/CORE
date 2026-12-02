@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, 
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { PERMISSIONS } from '@core/contracts';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthContext } from '../auth/auth.types';
 import { HrService } from './hr.service';
@@ -66,6 +67,7 @@ type Req_ = { id?: string };
  */
 @ApiTags('hr')
 @ApiCookieAuth()
+@RequireModule('HR')
 @Controller('hr')
 export class HrController {
   constructor(private readonly hr: HrService) {}

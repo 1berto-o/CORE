@@ -68,6 +68,9 @@ import {
   Webhook,
   Compass,
   Blocks,
+  Server,
+  BadgeCheck as LicenseBadge,
+  CreditCard,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -106,6 +109,17 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/roles', label: 'Papéis', icon: Shield, perm: 'roles.read' },
       { to: '/audit', label: 'Auditoria', icon: ClipboardList, perm: 'audit.read' },
       { to: '/settings', label: 'Configurações', icon: Settings, perm: 'settings.read' },
+      { to: '/subscription', label: 'Assinatura & Módulos', icon: CreditCard, perm: 'control_plane.tenant.read' },
+    ],
+  },
+  {
+    title: 'Control Plane',
+    items: [
+      { to: '/control-plane', label: 'Visão Geral CP', icon: LicenseBadge, perm: 'control_plane.dashboard.read', end: true },
+      { to: '/control-plane/catalog', label: 'Catálogo de Módulos', icon: Blocks, perm: 'control_plane.catalog.read' },
+      { to: '/control-plane/plans', label: 'Planos & Pacotes', icon: Layers, perm: 'control_plane.plans.read' },
+      { to: '/control-plane/subscriptions', label: 'Assinaturas & Licenças', icon: KeyRound, perm: 'control_plane.subscriptions.read' },
+      { to: '/control-plane/installations', label: 'Instalações', icon: Server, perm: 'control_plane.installations.read' },
     ],
   },
   {

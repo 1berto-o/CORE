@@ -9,7 +9,9 @@ import { GlobalExceptionFilter } from './common/filters/http-exception.filter';
 import { RequestIdInterceptor } from './common/interceptors/request-id.interceptor';
 import { CsrfGuard } from './common/guards/csrf.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { ModuleEntitlementGuard } from './common/guards/module-entitlement.guard';
 import { PermissionsGuard } from './common/guards/permissions.guard';
+import { PlatformAdminGuard } from './common/guards/platform-admin.guard';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { OrganizationsModule } from './modules/organizations/organizations.module';
@@ -47,6 +49,7 @@ import { AccountingModule } from './modules/accounting/accounting.module';
 import { FiscalModule } from './modules/fiscal/fiscal.module';
 import { IntegrationsModule } from './modules/integrations/integrations.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
+import { ControlPlaneModule } from './modules/control-plane/control-plane.module';
 
 @Module({
   imports: [
@@ -72,7 +75,9 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
         },
       },
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRoot([
+      { ttl: 60_000, limit: process.env.NODE_ENV === 'production' ? 120 : 1200 },
+    ]),
     PrismaModule,
     OutboxModule,
     AuditModule,
@@ -110,13 +115,16 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
     FiscalModule,
     IntegrationsModule,
     AnalyticsModule,
+    ControlPlaneModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: RequestIdInterceptor },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PlatformAdminGuard },
     { provide: APP_GUARD, useClass: PermissionsGuard },
+    { provide: APP_GUARD, useClass: ModuleEntitlementGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },
   ],
 })

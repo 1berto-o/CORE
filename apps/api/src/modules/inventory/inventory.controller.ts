@@ -4,6 +4,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import {
@@ -13,6 +14,7 @@ import { InventoryService } from './inventory.service';
 
 @ApiTags('inventory')
 @ApiCookieAuth()
+@RequireModule('INVENTORY')
 @Controller()
 export class InventoryController {
   constructor(private readonly service: InventoryService) {}

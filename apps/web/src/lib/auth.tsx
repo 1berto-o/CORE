@@ -7,6 +7,7 @@ export type Session = {
     email: string;
     name: string;
     status: string;
+    isPlatformAdmin?: boolean;
     permissions: string[];
   };
   context: {

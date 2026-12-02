@@ -13,6 +13,7 @@ import {
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { PERMISSIONS } from '@core/contracts';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthContext } from '../auth/auth.types';
 import { CrmService } from './crm.service';
@@ -47,6 +48,7 @@ import {
 
 @ApiTags('crm')
 @ApiCookieAuth()
+@RequireModule('CRM')
 @Controller()
 export class CrmController {
   constructor(private readonly crm: CrmService) {}

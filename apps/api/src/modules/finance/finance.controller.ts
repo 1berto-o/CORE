@@ -4,6 +4,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import {
@@ -22,6 +23,7 @@ import { FinanceRecognitionService } from './finance-recognition.service';
 
 @ApiTags('finance')
 @ApiCookieAuth()
+@RequireModule('FINANCE')
 @Controller()
 export class FinanceController {
   constructor(

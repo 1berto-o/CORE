@@ -369,11 +369,46 @@ export const PERMISSIONS = {
   ANALYTICS_REPORTS_READ: 'analytics.reports.read',
   ANALYTICS_EXPORTS_RUN: 'analytics.exports.run',
   ANALYTICS_OPERATIONS_MANAGE: 'analytics.operations.manage',
+
+  // Control Plane, Licensing & Provisioning (Execução 15)
+  CONTROL_PLANE_TENANT_READ: 'control_plane.tenant.read',
+  CONTROL_PLANE_DASHBOARD_READ: 'control_plane.dashboard.read',
+  CONTROL_PLANE_CATALOG_READ: 'control_plane.catalog.read',
+  CONTROL_PLANE_CATALOG_MANAGE: 'control_plane.catalog.manage',
+  CONTROL_PLANE_PLANS_READ: 'control_plane.plans.read',
+  CONTROL_PLANE_PLANS_MANAGE: 'control_plane.plans.manage',
+  CONTROL_PLANE_SUBSCRIPTIONS_READ: 'control_plane.subscriptions.read',
+  CONTROL_PLANE_SUBSCRIPTIONS_MANAGE: 'control_plane.subscriptions.manage',
+  CONTROL_PLANE_LICENSES_READ: 'control_plane.licenses.read',
+  CONTROL_PLANE_LICENSES_MANAGE: 'control_plane.licenses.manage',
+  CONTROL_PLANE_INSTALLATIONS_READ: 'control_plane.installations.read',
+  CONTROL_PLANE_INSTALLATIONS_MANAGE: 'control_plane.installations.manage',
+  CONTROL_PLANE_AUDIT_READ: 'control_plane.audit.read',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
 
 export const ALL_PERMISSIONS = Object.values(PERMISSIONS);
+
+export const PLATFORM_ONLY_PERMISSIONS: readonly PermissionCode[] = [
+  PERMISSIONS.CONTROL_PLANE_DASHBOARD_READ,
+  PERMISSIONS.CONTROL_PLANE_CATALOG_READ,
+  PERMISSIONS.CONTROL_PLANE_CATALOG_MANAGE,
+  PERMISSIONS.CONTROL_PLANE_PLANS_READ,
+  PERMISSIONS.CONTROL_PLANE_PLANS_MANAGE,
+  PERMISSIONS.CONTROL_PLANE_SUBSCRIPTIONS_READ,
+  PERMISSIONS.CONTROL_PLANE_SUBSCRIPTIONS_MANAGE,
+  PERMISSIONS.CONTROL_PLANE_LICENSES_READ,
+  PERMISSIONS.CONTROL_PLANE_LICENSES_MANAGE,
+  PERMISSIONS.CONTROL_PLANE_INSTALLATIONS_READ,
+  PERMISSIONS.CONTROL_PLANE_INSTALLATIONS_MANAGE,
+  PERMISSIONS.CONTROL_PLANE_AUDIT_READ,
+] as const;
+
+const PLATFORM_ONLY_SET = new Set<PermissionCode>(PLATFORM_ONLY_PERMISSIONS);
+export const TENANT_ALL_PERMISSIONS: readonly PermissionCode[] = ALL_PERMISSIONS.filter(
+  (p) => !PLATFORM_ONLY_SET.has(p),
+);
 
 export const SYSTEM_ROLES = {
   PLATFORM_ADMIN: 'platform_admin',
@@ -525,6 +560,16 @@ export const EVENT_TYPES = {
   ANALYTICS_PROJECTION_UPDATED: 'analytics.projection.updated',
   ANALYTICS_RECONCILIATION_COMPLETED: 'analytics.reconciliation.completed',
   ANALYTICS_JOB_FAILED: 'analytics.job.failed',
+
+  // Control Plane, Licensing & Provisioning (Execução 15)
+  CONTROL_PLANE_MODULE_UPDATED: 'control_plane.module.updated',
+  CONTROL_PLANE_PLAN_UPDATED: 'control_plane.plan.updated',
+  CONTROL_PLANE_SUBSCRIPTION_UPDATED: 'control_plane.subscription.updated',
+  CONTROL_PLANE_LICENSE_ISSUED: 'control_plane.license.issued',
+  CONTROL_PLANE_LICENSE_VALIDATED: 'control_plane.license.validated',
+  CONTROL_PLANE_LICENSE_REVOKED: 'control_plane.license.revoked',
+  CONTROL_PLANE_INSTALLATION_PROVISIONED: 'control_plane.installation.provisioned',
+  CONTROL_PLANE_INSTALLATION_SYNCED: 'control_plane.installation.synced',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -1168,7 +1213,117 @@ export interface AuthUserView {
   email: string;
   name: string;
   status: string;
+  isPlatformAdmin?: boolean;
   permissions: PermissionCode[];
+}
+
+// Control Plane, Licensing & Provisioning (Execução 15)
+export const CORE_MODULE_CODES = [
+  'CORE_ADMIN',
+  'COMMERCIAL',
+  'CRM',
+  'INVENTORY',
+  'PURCHASING',
+  'FINANCE',
+  'PRODUCTION',
+  'LOGISTICS',
+  'PROJECTS',
+  'CONTRACTS',
+  'HR',
+  'WORKFLOW',
+  'ACCOUNTING',
+  'FISCAL',
+  'INTEGRATIONS',
+  'ANALYTICS',
+] as const;
+export type CoreModuleCode = (typeof CORE_MODULE_CODES)[number];
+
+export const SUBSCRIPTION_STATUSES = [
+  'DRAFT',
+  'TRIAL',
+  'ACTIVE',
+  'SUSPENDED',
+  'EXPIRED',
+  'CANCELLED',
+] as const;
+export type SubscriptionStatusCode = (typeof SUBSCRIPTION_STATUSES)[number];
+
+export const DEPLOYMENT_MODES = ['SAAS', 'ENTERPRISE_DEDICATED'] as const;
+export type DeploymentModeCode = (typeof DEPLOYMENT_MODES)[number];
+
+export const INSTALLATION_STATUSES = [
+  'PENDING',
+  'VALIDATING',
+  'CONFIGURING',
+  'PROVISIONED',
+  'DEGRADED',
+  'SUSPENDED',
+  'DECOMMISSIONED',
+] as const;
+export type InstallationStatusCode = (typeof INSTALLATION_STATUSES)[number];
+
+export const INSTALLATION_HEALTH_STATUSES = ['HEALTHY', 'DEGRADED', 'OFFLINE', 'UNKNOWN'] as const;
+export type InstallationHealthStatusCode = (typeof INSTALLATION_HEALTH_STATUSES)[number];
+
+export const LICENSE_TOKEN_STATUSES = ['ACTIVE', 'GRACE_PERIOD', 'EXPIRED', 'REVOKED'] as const;
+export type LicenseTokenStatusCode = (typeof LICENSE_TOKEN_STATUSES)[number];
+
+export const LICENSE_VALIDATION_OUTCOMES = [
+  'VALID',
+  'GRACE_PERIOD',
+  'EXPIRED',
+  'REVOKED',
+  'TAMPERED',
+] as const;
+export type LicenseValidationOutcomeCode = (typeof LICENSE_VALIDATION_OUTCOMES)[number];
+
+export interface PlanLimitsConfig {
+  maxUsers?: number | null;
+  maxCompanies?: number | null;
+  maxBranches?: number | null;
+  maxIntegrationApps?: number | null;
+}
+
+export interface SignedLicensePayload {
+  schemaVersion: 1;
+  licenseNumber: string;
+  organizationId: string;
+  organizationSlug: string;
+  installationId: string | null;
+  installationKey: string | null;
+  subscriptionId: string | null;
+  planCode: string;
+  deploymentMode: DeploymentModeCode;
+  coreVersion: string;
+  modules: string[];
+  limits: PlanLimitsConfig;
+  issuedAt: string;
+  expiresAt: string;
+  gracePeriodHours: number;
+}
+
+export interface SignedLicenseEnvelope {
+  keyId: string;
+  algorithm: 'HMAC-SHA256';
+  payload: SignedLicensePayload;
+  payloadHash: string;
+  signature: string;
+}
+
+export interface TenantEntitlementEvaluation {
+  organizationId: string;
+  moduleCode: string;
+  allowed: boolean;
+  source:
+    | 'CORE_MODULE'
+    | 'SUBSCRIPTION'
+    | 'ENTERPRISE_LOCAL_LICENSE'
+    | 'TRANSITIONAL_FALLBACK'
+    | 'DENIED';
+  subscriptionStatus: SubscriptionStatusCode | 'NONE';
+  licenseOutcome?: LicenseValidationOutcomeCode | null;
+  inGracePeriod: boolean;
+  reason?: string;
 }
 
 export interface TenantContextView {

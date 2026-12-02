@@ -16,6 +16,7 @@ import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import {
@@ -38,6 +39,7 @@ import { WebhookDispatchService } from './webhook-dispatch.service';
 
 @ApiTags('Integrations Admin')
 @ApiCookieAuth('core_access')
+@RequireModule('INTEGRATIONS')
 @Controller('integrations')
 export class IntegrationsController {
   constructor(

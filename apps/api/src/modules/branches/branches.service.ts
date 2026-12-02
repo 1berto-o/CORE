@@ -5,6 +5,7 @@ import { BranchesQueryDto, buildPagination, normalizePagination, safeOrderBy } f
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthContext } from '../auth/auth.types';
+import { EntitlementService } from '../control-plane/entitlement.service';
 import { OutboxService } from '../outbox/outbox.service';
 import { CreateBranchDto, UpdateBranchDto } from './dto/branch.dto';
 
@@ -14,9 +15,11 @@ export class BranchesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   async create(ctx: AuthContext, dto: CreateBranchDto, requestId?: string) {
+    await this.entitlements.assertResourceLimit(ctx.organizationId, 'branches');
     const company = await this.prisma.company.findFirst({
       where: { id: dto.companyId, organizationId: ctx.organizationId, deletedAt: null },
     });

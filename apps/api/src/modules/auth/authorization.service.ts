@@ -1,5 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
-import { PermissionCode } from '@core/contracts';
+import { PLATFORM_ONLY_PERMISSIONS, PermissionCode } from '@core/contracts';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuthContext } from './auth.types';
 
@@ -7,40 +7,66 @@ import { AuthContext } from './auth.types';
 export class AuthorizationService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async resolveAccess(
+    userId: string,
+    organizationId: string,
+    companyId?: string | null,
+    branchId?: string | null,
+  ): Promise<{ permissions: PermissionCode[]; isPlatformAdmin: boolean }> {
+    const [user, roles] = await Promise.all([
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { isPlatformAdmin: true, status: true, deletedAt: true },
+      }),
+      this.prisma.userRole.findMany({
+        where: {
+          userId,
+          organizationId,
+          OR: [
+            { companyId: null, branchId: null },
+            ...(companyId
+              ? [{ companyId, branchId: null as string | null }, ...(branchId ? [{ companyId, branchId }] : [])]
+              : []),
+          ],
+        },
+        include: {
+          role: {
+            include: {
+              rolePermissions: { include: { permission: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const platformOnlySet = new Set<string>(PLATFORM_ONLY_PERMISSIONS);
+    const set = new Set<PermissionCode>();
+    for (const ur of roles) {
+      if (ur.role.status !== 'ACTIVE') continue;
+      for (const rp of ur.role.rolePermissions) {
+        if (platformOnlySet.has(rp.permission.code)) continue;
+        set.add(rp.permission.code as PermissionCode);
+      }
+    }
+
+    const isPlatformAdmin = Boolean(user?.isPlatformAdmin && user.status === 'ACTIVE' && !user.deletedAt);
+    if (isPlatformAdmin) {
+      for (const perm of PLATFORM_ONLY_PERMISSIONS) {
+        set.add(perm);
+      }
+    }
+
+    return { permissions: [...set], isPlatformAdmin };
+  }
+
   async resolvePermissions(
     userId: string,
     organizationId: string,
     companyId?: string | null,
     branchId?: string | null,
   ): Promise<PermissionCode[]> {
-    const roles = await this.prisma.userRole.findMany({
-      where: {
-        userId,
-        organizationId,
-        OR: [
-          { companyId: null, branchId: null },
-          ...(companyId
-            ? [{ companyId, branchId: null as string | null }, ...(branchId ? [{ companyId, branchId }] : [])]
-            : []),
-        ],
-      },
-      include: {
-        role: {
-          include: {
-            rolePermissions: { include: { permission: true } },
-          },
-        },
-      },
-    });
-
-    const set = new Set<PermissionCode>();
-    for (const ur of roles) {
-      if (ur.role.status !== 'ACTIVE') continue;
-      for (const rp of ur.role.rolePermissions) {
-        set.add(rp.permission.code as PermissionCode);
-      }
-    }
-    return [...set];
+    const access = await this.resolveAccess(userId, organizationId, companyId, branchId);
+    return access.permissions;
   }
 
   assertPermissions(ctx: AuthContext, required: PermissionCode[]) {

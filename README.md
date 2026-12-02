@@ -68,6 +68,7 @@ pnpm dev
 
 | Usuário | Senha | Perfil |
 |---|---|---|
+| `platform@core.local` | `CoreAdmin!2024` | Admin Global da Plataforma (Control Plane) |
 | `admin@core.local` | `CoreAdmin!2024` | Admin da organização ACME |
 | `empresa@core.local` | `CoreAdmin!2024` | Admin de empresa |
 | `viewer@core.local` | `CoreAdmin!2024` | Somente leitura |
@@ -109,6 +110,10 @@ Escrituração contábil oficial em partidas dobradas (`AccountingModule`), sepa
 ## BI e Analytics (Execução 14)
 
 Plataforma analítica integrada aos 12 domínios do CORE (`AnalyticsModule`) com separação estrutural entre OLTP e leitura gerencial: projeções assíncronas via Outbox + fila dedicada BullMQ (`QUEUE_NAMES.ANALYTICS`), data marts em PostgreSQL (`analytics_domain_facts`, `analytics_daily_metrics`), versionamento de modelos (`analytics_model_versions`), idempotência e deduplicação de eventos (`analytics_processed_events`), tratamento de eventos atrasados, reconciliação transacional com reparo automático (`analytics_reconciliation_logs`), classificação explícita de valores (`Realizado`, `Previsto`, `Estimado`), isolamento estrito multi-tenant, RBAC com dupla validação (permissão analítica + permissão do domínio de origem no drill-down/exportação CSV auditada) e proteção estrita contra cópia de PII/salários do RH. Docs: `docs/architecture/analytics.md`, ADR 032. Telas em `/analytics/*`.
+
+## Control Plane, Licenciamento e Provisionamento (Execução 15)
+
+Fundação do **CORE Control Plane** (`ControlPlaneModule`) desacoplada do Data Plane dentro do monólito modular: catálogo persistente dos 16 módulos reais do CORE com validação anti-ciclo DAG de dependências, planos e pacotes com integridade contratual, assinaturas por organização com ciclo de estados (`DRAFT`, `TRIAL`, `ACTIVE`, `SUSPENDED`, `EXPIRED`, `CANCELLED`), avaliação cumulativa de **Entitlement (`ModuleEntitlementGuard`) + RBAC (`PermissionsGuard`)** e limites mensuráveis (`users`, `companies`, `branches`, `integrationApps`) com cache controlado e invalidação imediata, separação estrita entre `PlatformAdmin` (`platform@core.local`) e `ORG_ADMIN`, licenciamento criptográfico HMAC-SHA256 com tolerância offline (`GRACE_PERIOD`) e detecção de adulteração para implantações **SaaS Multi-tenant** e **Enterprise Dedicated**, e ciclo idempotente de provisionamento de instalações com interfaces de extensão futura para billing e infraestrutura cloud (`BillingProviderAdapter`, `InfrastructureProvisionerAdapter`). Docs: `docs/architecture/control-plane.md`, ADR 033. Telas em `/control-plane/*` e `/subscription`.
 
 ## Plataforma de Integrações, Ecossistema e Consolidação Visual (Execuções 13 e 13.1)
 

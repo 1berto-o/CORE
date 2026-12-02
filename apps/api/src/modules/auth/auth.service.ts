@@ -423,7 +423,7 @@ export class AuthService {
       include: { organization: true },
     });
 
-    const permissions = await this.authorization.resolvePermissions(
+    const access = await this.authorization.resolveAccess(
       userId,
       organizationId,
       companyId,
@@ -436,7 +436,8 @@ export class AuthService {
         email: user.email,
         name: user.name,
         status: user.status,
-        permissions,
+        isPlatformAdmin: access.isPlatformAdmin,
+        permissions: access.permissions,
       },
       context: {
         organizationId: organization.id,
@@ -473,7 +474,7 @@ export class AuthService {
     const organizationId = session.organizationId || payload.org;
     const companyId = session.companyId ?? payload.company ?? null;
     const branchId = session.branchId ?? payload.branch ?? null;
-    const permissions = await this.authorization.resolvePermissions(
+    const access = await this.authorization.resolveAccess(
       payload.sub,
       organizationId,
       companyId,
@@ -488,7 +489,8 @@ export class AuthService {
       organizationId,
       companyId,
       branchId,
-      permissions,
+      isPlatformAdmin: access.isPlatformAdmin,
+      permissions: access.permissions,
     };
   }
 

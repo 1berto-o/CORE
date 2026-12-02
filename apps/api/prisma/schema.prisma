@@ -161,6 +161,11 @@ model Organization {
   analyticsReconciliations  AnalyticsReconciliationLog[]
   analyticsDailyMetrics     AnalyticsDailyMetric[]
   analyticsDomainFacts      AnalyticsDomainFact[]
+  tenantSubscriptions       TenantSubscription[]
+  subscriptionHistories     TenantSubscriptionHistory[]
+  platformInstallations     PlatformInstallation[]
+  licenseTokens             PlatformLicenseToken[]
+  licenseValidationLogs     PlatformLicenseValidationLog[]
 
   @@index([status])
   @@index([deletedAt])
@@ -255,6 +260,7 @@ model User {
   name                   String       @db.VarChar(200)
   passwordHash           String       @map("password_hash") @db.VarChar(255)
   status                 EntityStatus @default(ACTIVE)
+  isPlatformAdmin        Boolean      @default(false) @map("is_platform_admin")
   mustChangePassword     Boolean      @default(false) @map("must_change_password")
   lastLoginAt            DateTime?    @map("last_login_at") @db.Timestamptz(3)
   failedLoginCount       Int          @default(0) @map("failed_login_count")
@@ -271,10 +277,16 @@ model User {
   userRoles               UserRole[]
   sessions                Session[]
   accessLogs              AccessLog[]
-  auditLogs               AuditLog[]               @relation("AuditActor")
+  auditLogs               AuditLog[]                    @relation("AuditActor")
   uploadedFiles           StoredFile[]
+  platformModuleHistory   PlatformModuleHistory[]       @relation("ModuleHistoryActor")
+  subscriptionsCreated    TenantSubscription[]          @relation("SubscriptionCreator")
+  subscriptionHistory     TenantSubscriptionHistory[]   @relation("SubscriptionHistoryActor")
+  installationEvents      PlatformInstallationEvent[]   @relation("InstallationEventActor")
+  licensesIssued          PlatformLicenseToken[]        @relation("LicenseIssuer")
 
   @@index([status])
+  @@index([isPlatformAdmin])
   @@index([deletedAt])
   @@map("users")
 }
@@ -6686,4 +6698,360 @@ model AnalyticsDomainFact {
   @@index([organizationId, periodMonth, domain])
   @@index([sourceEntityType, sourceEntityId])
   @@map("analytics_domain_facts")
+}
+
+// =============================================================================
+// Execução 15 — Control Plane, Licenciamento, Entitlements & Provisionamento
+// =============================================================================
+
+enum PlatformModuleCategory {
+  CORE
+  COMMERCIAL
+  OPERATIONS
+  FINANCE_ACCOUNTING
+  PEOPLE
+  GOVERNANCE
+  INTEGRATION_BI
+}
+
+enum PlatformModuleStatus {
+  ACTIVE
+  DEPRECATED
+  DISABLED
+}
+
+enum PlatformPlanStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum SubscriptionStatus {
+  DRAFT
+  TRIAL
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+}
+
+enum DeploymentMode {
+  SAAS
+  ENTERPRISE_DEDICATED
+}
+
+enum InstallationStatus {
+  PENDING
+  VALIDATING
+  CONFIGURING
+  PROVISIONED
+  DEGRADED
+  SUSPENDED
+  DECOMMISSIONED
+}
+
+enum InstallationHealthStatus {
+  HEALTHY
+  DEGRADED
+  OFFLINE
+  UNKNOWN
+}
+
+enum LicenseTokenStatus {
+  ACTIVE
+  GRACE_PERIOD
+  EXPIRED
+  REVOKED
+}
+
+enum LicenseValidationOutcome {
+  VALID
+  GRACE_PERIOD
+  EXPIRED
+  REVOKED
+  TAMPERED
+}
+
+model PlatformModule {
+  id             String                 @id @default(uuid()) @db.Uuid
+  code           String                 @unique @db.VarChar(64)
+  name           String                 @db.VarChar(160)
+  description    String                 @db.VarChar(500)
+  category       PlatformModuleCategory
+  status         PlatformModuleStatus   @default(ACTIVE)
+  isCore         Boolean                @default(false) @map("is_core")
+  minCoreVersion String                 @default("1.0.0") @map("min_core_version") @db.VarChar(32)
+  defaultEnabled Boolean                @default(true) @map("default_enabled")
+  sortOrder      Int                    @default(100) @map("sort_order")
+  featuresJson   Json                   @default("[]") @map("features_json")
+  metadataJson   Json                   @default("{}") @map("metadata_json")
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  dependencies        PlatformModuleDependency[] @relation("ModuleDependsOn")
+  dependents          PlatformModuleDependency[] @relation("DependencyTarget")
+  history             PlatformModuleHistory[]
+  planModules         PlatformPlanModule[]
+  subscriptionModules TenantSubscriptionModule[]
+  installationModules PlatformInstallationModule[]
+
+  @@index([status, sortOrder])
+  @@map("platform_modules")
+}
+
+model PlatformModuleDependency {
+  id                String   @id @default(uuid()) @db.Uuid
+  moduleId          String   @map("module_id") @db.Uuid
+  dependsOnModuleId String   @map("depends_on_module_id") @db.Uuid
+  isRequired        Boolean  @default(true) @map("is_required")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  module          PlatformModule @relation("ModuleDependsOn", fields: [moduleId], references: [id], onDelete: Cascade)
+  dependsOnModule PlatformModule @relation("DependencyTarget", fields: [dependsOnModuleId], references: [id], onDelete: Cascade)
+
+  @@unique([moduleId, dependsOnModuleId])
+  @@index([dependsOnModuleId])
+  @@map("platform_module_dependencies")
+}
+
+model PlatformModuleHistory {
+  id           String   @id @default(uuid()) @db.Uuid
+  moduleId     String   @map("module_id") @db.Uuid
+  action       String   @db.VarChar(48)
+  previousJson Json?    @map("previous_json")
+  nextJson     Json     @map("next_json")
+  reason       String?  @db.VarChar(400)
+  changedById  String?  @map("changed_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  module    PlatformModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  changedBy User?          @relation("ModuleHistoryActor", fields: [changedById], references: [id])
+
+  @@index([moduleId, createdAt])
+  @@map("platform_module_history")
+}
+
+model PlatformPlan {
+  id             String             @id @default(uuid()) @db.Uuid
+  code           String             @unique @db.VarChar(64)
+  name           String             @db.VarChar(160)
+  description    String             @db.VarChar(500)
+  status         PlatformPlanStatus @default(ACTIVE)
+  deploymentMode DeploymentMode     @default(SAAS) @map("deployment_mode")
+  trialDays      Int                @default(14) @map("trial_days")
+  limitsJson     Json               @default("{}") @map("limits_json")
+  sortOrder      Int                @default(100) @map("sort_order")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  modules       PlatformPlanModule[]
+  subscriptions TenantSubscription[]
+
+  @@index([status, deploymentMode])
+  @@map("platform_plans")
+}
+
+model PlatformPlanModule {
+  id                 String   @id @default(uuid()) @db.Uuid
+  planId             String   @map("plan_id") @db.Uuid
+  moduleId           String   @map("module_id") @db.Uuid
+  included           Boolean  @default(true)
+  limitsOverrideJson Json     @default("{}") @map("limits_override_json")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  plan   PlatformPlan   @relation(fields: [planId], references: [id], onDelete: Cascade)
+  module PlatformModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, moduleId])
+  @@index([moduleId])
+  @@map("platform_plan_modules")
+}
+
+model TenantSubscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  organizationId     String             @map("organization_id") @db.Uuid
+  planId             String             @map("plan_id") @db.Uuid
+  status             SubscriptionStatus @default(DRAFT)
+  deploymentMode     DeploymentMode     @default(SAAS) @map("deployment_mode")
+  startsAt           DateTime           @map("starts_at") @db.Timestamptz(3)
+  endsAt             DateTime?          @map("ends_at") @db.Timestamptz(3)
+  trialEndsAt        DateTime?          @map("trial_ends_at") @db.Timestamptz(3)
+  autoRenew          Boolean            @default(true) @map("auto_renew")
+  billingAdapter     String             @default("MANUAL_CONTRACT") @map("billing_adapter") @db.VarChar(64)
+  billingExternalRef String?            @map("billing_external_ref") @db.VarChar(120)
+  limitsOverrideJson Json               @default("{}") @map("limits_override_json")
+  notes              String?            @db.VarChar(500)
+  suspendedAt        DateTime?          @map("suspended_at") @db.Timestamptz(3)
+  cancelledAt        DateTime?          @map("cancelled_at") @db.Timestamptz(3)
+  createdById        String?            @map("created_by_id") @db.Uuid
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization  Organization                @relation(fields: [organizationId], references: [id])
+  plan          PlatformPlan                @relation(fields: [planId], references: [id])
+  createdBy     User?                       @relation("SubscriptionCreator", fields: [createdById], references: [id])
+  modules       TenantSubscriptionModule[]
+  history       TenantSubscriptionHistory[]
+  licenseTokens PlatformLicenseToken[]
+
+  @@index([organizationId, status])
+  @@index([status, endsAt])
+  @@map("tenant_subscriptions")
+}
+
+model TenantSubscriptionModule {
+  id                 String   @id @default(uuid()) @db.Uuid
+  subscriptionId     String   @map("subscription_id") @db.Uuid
+  moduleId           String   @map("module_id") @db.Uuid
+  enabled            Boolean  @default(true)
+  source             String   @default("PLAN") @db.VarChar(32)
+  limitsOverrideJson Json     @default("{}") @map("limits_override_json")
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  subscription TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  module       PlatformModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, moduleId])
+  @@index([moduleId])
+  @@map("tenant_subscription_modules")
+}
+
+model TenantSubscriptionHistory {
+  id             String              @id @default(uuid()) @db.Uuid
+  subscriptionId String              @map("subscription_id") @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  action         String              @db.VarChar(48)
+  fromStatus     SubscriptionStatus? @map("from_status")
+  toStatus       SubscriptionStatus? @map("to_status")
+  reason         String?             @db.VarChar(400)
+  snapshotJson   Json                @default("{}") @map("snapshot_json")
+  actorId        String?             @map("actor_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  subscription TenantSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  organization Organization       @relation(fields: [organizationId], references: [id])
+  actor        User?              @relation("SubscriptionHistoryActor", fields: [actorId], references: [id])
+
+  @@index([subscriptionId, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("tenant_subscription_history")
+}
+
+model PlatformInstallation {
+  id               String                   @id @default(uuid()) @db.Uuid
+  installationKey  String                   @unique @map("installation_key") @db.VarChar(120)
+  name             String                   @db.VarChar(160)
+  deploymentMode   DeploymentMode           @map("deployment_mode")
+  organizationId   String?                  @map("organization_id") @db.Uuid
+  coreVersion      String                   @map("core_version") @db.VarChar(32)
+  status           InstallationStatus       @default(PENDING)
+  healthStatus     InstallationHealthStatus @default(UNKNOWN) @map("health_status")
+  environmentLabel String                   @default("production") @map("environment_label") @db.VarChar(64)
+  gracePeriodHours Int                      @default(72) @map("grace_period_hours")
+  capabilitiesJson Json                     @default("{}") @map("capabilities_json")
+  configJson       Json                     @default("{}") @map("config_json")
+  lastHeartbeatAt  DateTime?                @map("last_heartbeat_at") @db.Timestamptz(3)
+  lastSyncAt       DateTime?                @map("last_sync_at") @db.Timestamptz(3)
+  createdAt        DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization          Organization?                  @relation(fields: [organizationId], references: [id])
+  modules               PlatformInstallationModule[]
+  events                PlatformInstallationEvent[]
+  licenseTokens         PlatformLicenseToken[]
+  licenseValidationLogs PlatformLicenseValidationLog[]
+
+  @@index([deploymentMode, status])
+  @@index([organizationId])
+  @@map("platform_installations")
+}
+
+model PlatformInstallationModule {
+  id                String   @id @default(uuid()) @db.Uuid
+  installationId    String   @map("installation_id") @db.Uuid
+  moduleId          String   @map("module_id") @db.Uuid
+  installed         Boolean  @default(true)
+  enabled           Boolean  @default(true)
+  configuredVersion String   @default("1.0.0") @map("configured_version") @db.VarChar(32)
+  configJson        Json     @default("{}") @map("config_json")
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  installation PlatformInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  module       PlatformModule       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  @@unique([installationId, moduleId])
+  @@index([moduleId])
+  @@map("platform_installation_modules")
+}
+
+model PlatformInstallationEvent {
+  id             String              @id @default(uuid()) @db.Uuid
+  installationId String              @map("installation_id") @db.Uuid
+  idempotencyKey String?             @unique @map("idempotency_key") @db.VarChar(120)
+  eventType      String              @map("event_type") @db.VarChar(64)
+  fromStatus     InstallationStatus? @map("from_status")
+  toStatus       InstallationStatus? @map("to_status")
+  message        String              @db.VarChar(400)
+  payloadJson    Json                @default("{}") @map("payload_json")
+  actorId        String?             @map("actor_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  installation PlatformInstallation @relation(fields: [installationId], references: [id], onDelete: Cascade)
+  actor        User?                @relation("InstallationEventActor", fields: [actorId], references: [id])
+
+  @@index([installationId, createdAt])
+  @@map("platform_installation_events")
+}
+
+model PlatformLicenseToken {
+  id               String                    @id @default(uuid()) @db.Uuid
+  licenseNumber    String                    @unique @map("license_number") @db.VarChar(64)
+  organizationId   String                    @map("organization_id") @db.Uuid
+  installationId   String?                   @map("installation_id") @db.Uuid
+  subscriptionId   String?                   @map("subscription_id") @db.Uuid
+  deploymentMode   DeploymentMode            @map("deployment_mode")
+  status           LicenseTokenStatus        @default(ACTIVE)
+  keyId            String                    @map("key_id") @db.VarChar(64)
+  issuedAt         DateTime                  @map("issued_at") @db.Timestamptz(3)
+  expiresAt        DateTime                  @map("expires_at") @db.Timestamptz(3)
+  gracePeriodHours Int                       @default(72) @map("grace_period_hours")
+  payloadJson      Json                      @map("payload_json")
+  payloadHash      String                    @map("payload_hash") @db.VarChar(64)
+  signature        String                    @db.VarChar(128)
+  lastValidatedAt  DateTime?                 @map("last_validated_at") @db.Timestamptz(3)
+  lastOutcome      LicenseValidationOutcome? @map("last_outcome")
+  revokedAt        DateTime?                 @map("revoked_at") @db.Timestamptz(3)
+  revokedReason    String?                   @map("revoked_reason") @db.VarChar(300)
+  issuedById       String?                   @map("issued_by_id") @db.Uuid
+  createdAt        DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization   Organization                   @relation(fields: [organizationId], references: [id])
+  installation   PlatformInstallation?          @relation(fields: [installationId], references: [id])
+  subscription   TenantSubscription?            @relation(fields: [subscriptionId], references: [id])
+  issuedBy       User?                          @relation("LicenseIssuer", fields: [issuedById], references: [id])
+  validationLogs PlatformLicenseValidationLog[]
+
+  @@index([organizationId, status])
+  @@index([installationId, status])
+  @@index([expiresAt])
+  @@map("platform_license_tokens")
+}
+
+model PlatformLicenseValidationLog {
+  id             String                   @id @default(uuid()) @db.Uuid
+  licenseTokenId String?                  @map("license_token_id") @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  installationId String?                  @map("installation_id") @db.Uuid
+  outcome        LicenseValidationOutcome
+  offlineMode    Boolean                  @default(false) @map("offline_mode")
+  detailsJson    Json                     @default("{}") @map("details_json")
+  validatedAt    DateTime                 @default(now()) @map("validated_at") @db.Timestamptz(3)
+
+  licenseToken PlatformLicenseToken? @relation(fields: [licenseTokenId], references: [id], onDelete: SetNull)
+  organization Organization          @relation(fields: [organizationId], references: [id])
+  installation PlatformInstallation? @relation(fields: [installationId], references: [id])
+
+  @@index([organizationId, validatedAt])
+  @@index([installationId, validatedAt])
+  @@index([outcome, validatedAt])
+  @@map("platform_license_validation_logs")
 }

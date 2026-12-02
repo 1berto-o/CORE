@@ -30,6 +30,7 @@ import {
   schedulePeriodicAnalyticsJobs,
   shouldFanoutToAnalytics,
 } from './analytics-worker';
+import { sweepControlPlaneLifecycle } from './control-plane-worker';
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
@@ -430,6 +431,14 @@ async function main() {
       logger,
     }).catch((err) => logger.warn(err, 'Analytics periodic schedule error'));
   }, 5 * 60_000);
+  await sweepControlPlaneLifecycle(prisma, logger).catch((err) =>
+    logger.warn(err, 'Initial Control Plane lifecycle sweep warning'),
+  );
+  setInterval(() => {
+    sweepControlPlaneLifecycle(prisma, logger).catch((err) =>
+      logger.warn(err, 'Control Plane lifecycle sweep warning'),
+    );
+  }, 60_000);
   logger.info('CORE worker ready');
 }
 

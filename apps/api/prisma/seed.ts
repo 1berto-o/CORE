@@ -1,7 +1,15 @@
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
-import { ALL_PERMISSIONS, EVENT_TYPES, PERMISSIONS, SYSTEM_ROLES } from '@core/contracts';
+import {
+  ALL_PERMISSIONS,
+  EVENT_TYPES,
+  PERMISSIONS,
+  SYSTEM_ROLES,
+  TENANT_ALL_PERMISSIONS,
+} from '@core/contracts';
 import { ensureFiscalSeedData } from './fiscal-seed';
+import { runBootstrap } from './bootstrap';
+import { signLicensePayload } from '../src/modules/control-plane/license-crypto.util';
 
 const prisma = new PrismaClient();
 
@@ -76,7 +84,7 @@ async function main() {
     return role;
   }
 
-  const orgAdminPerms = ALL_PERMISSIONS;
+  const orgAdminPerms = [...TENANT_ALL_PERMISSIONS];
   const companyAdminPerms = [
     PERMISSIONS.COMPANIES_READ,
     PERMISSIONS.COMPANIES_UPDATE,
@@ -1580,8 +1588,183 @@ async function main() {
 
   await ensureFiscalSeedData(prisma, console.log);
 
+  // --- Execução 15: Control Plane, Platform Admin & Licensing Seed ---
+  await runBootstrap(prisma, console.log);
+
+  const platformAdmin = await prisma.user.upsert({
+    where: { email: 'platform@core.local' },
+    update: { isPlatformAdmin: true, status: 'ACTIVE' },
+    create: {
+      email: 'platform@core.local',
+      name: 'Administrador da Plataforma CORE',
+      passwordHash,
+      status: 'ACTIVE',
+      isPlatformAdmin: true,
+    },
+  });
+  await ensureOrgMembership(orgA.id, platformAdmin.id, true);
+  await ensureCompanyMembership(orgA.id, companyA1.id, platformAdmin.id);
+  await ensureBranchMembership(orgA.id, companyA1.id, branchA1HQ.id, platformAdmin.id);
+  await ensureUserRole(orgA.id, platformAdmin.id, roleOrgAdminA.id);
+
+  // Ensure admin@core.local and admin@beta.local remain strict tenant ORG_ADMINs (isPlatformAdmin = false)
+  await prisma.user.updateMany({
+    where: { email: { in: ['admin@core.local', 'admin@beta.local', 'empresa@core.local', 'viewer@core.local'] } },
+    data: { isPlatformAdmin: false },
+  });
+
+  const enterprisePlan = await prisma.platformPlan.findUnique({
+    where: { code: 'CORE_ENTERPRISE' },
+    include: { modules: { where: { included: true }, include: { module: true } } },
+  });
+  const businessPlan = await prisma.platformPlan.findUnique({
+    where: { code: 'CORE_BUSINESS' },
+    include: { modules: { where: { included: true }, include: { module: true } } },
+  });
+
+  async function ensureTenantSubscription(
+    organizationId: string,
+    plan: typeof enterprisePlan,
+    deploymentMode: 'SAAS' | 'ENTERPRISE_DEDICATED',
+    notes: string,
+  ) {
+    if (!plan) return null;
+    const existing = await prisma.tenantSubscription.findFirst({
+      where: { organizationId },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (existing) return existing;
+
+    const startsAt = new Date();
+    const endsAt = new Date(startsAt.getTime() + 365 * 86_400_000);
+    const created = await prisma.tenantSubscription.create({
+      data: {
+        organizationId,
+        planId: plan.id,
+        status: 'ACTIVE',
+        deploymentMode,
+        startsAt,
+        endsAt,
+        autoRenew: true,
+        billingAdapter: 'MANUAL_CONTRACT',
+        notes,
+        createdById: platformAdmin.id,
+        modules: {
+          create: plan.modules.map((pm) => ({
+            moduleId: pm.moduleId,
+            enabled: true,
+            source: 'PLAN',
+          })),
+        },
+      },
+    });
+    await prisma.tenantSubscriptionHistory.create({
+      data: {
+        subscriptionId: created.id,
+        organizationId,
+        action: 'SEEDED_ACTIVE',
+        toStatus: 'ACTIVE',
+        reason: notes,
+        snapshotJson: { planCode: plan.code, deploymentMode },
+        actorId: platformAdmin.id,
+      },
+    });
+    return created;
+  }
+
+  const subA = await ensureTenantSubscription(
+    orgA.id,
+    enterprisePlan,
+    'SAAS',
+    'Assinatura inicial Enterprise da organização ACME Demonstração',
+  );
+  await ensureTenantSubscription(
+    orgB.id,
+    enterprisePlan ?? businessPlan,
+    'SAAS',
+    'Assinatura inicial da organização Beta Isolada',
+  );
+
+  // Ensure an Enterprise Dedicated demo installation + signed offline-resilient license for ACME
+  const entInstall = await prisma.platformInstallation.upsert({
+    where: { installationKey: 'ent-acme-dedicated' },
+    update: {},
+    create: {
+      installationKey: 'ent-acme-dedicated',
+      name: 'ACME Enterprise Dedicada SP',
+      deploymentMode: 'ENTERPRISE_DEDICATED',
+      organizationId: orgA.id,
+      coreVersion: process.env.CORE_VERSION?.trim() || '1.15.0',
+      status: 'PROVISIONED',
+      healthStatus: 'HEALTHY',
+      environmentLabel: 'dedicated-demo',
+      gracePeriodHours: 72,
+      lastHeartbeatAt: new Date(),
+      lastSyncAt: new Date(),
+      capabilitiesJson: {
+        deploymentMode: 'ENTERPRISE_DEDICATED',
+        offlineToleranceHours: 72,
+        externalInfraAutomated: false,
+      },
+    },
+  });
+
+  if (subA && enterprisePlan) {
+    const existingLic = await prisma.platformLicenseToken.findFirst({
+      where: { organizationId: orgA.id, installationId: entInstall.id },
+    });
+    if (!existingLic) {
+      const issuedAt = new Date();
+      const expiresAt = new Date(issuedAt.getTime() + 365 * 86_400_000);
+      const signingSecret =
+        process.env.CONTROL_PLANE_LICENSE_SECRET?.trim() ||
+        `dev-cp-${process.env.JWT_ACCESS_SECRET || 'local-dev-ephemeral-control-plane-key-material'}`.slice(
+          0,
+          64,
+        );
+      const keyId = process.env.CONTROL_PLANE_LICENSE_KEY_ID?.trim() || 'cp-key-v1';
+      const payload = {
+        schemaVersion: 1 as const,
+        licenseNumber: `LIC-${issuedAt.getUTCFullYear()}-ACME01`,
+        organizationId: orgA.id,
+        organizationSlug: orgA.slug,
+        installationId: entInstall.id,
+        installationKey: entInstall.installationKey,
+        subscriptionId: subA.id,
+        planCode: enterprisePlan.code,
+        deploymentMode: 'ENTERPRISE_DEDICATED' as const,
+        coreVersion: entInstall.coreVersion,
+        modules: enterprisePlan.modules.map((m) => m.module.code).sort(),
+        limits: (enterprisePlan.limitsJson as Record<string, number>) || {},
+        issuedAt: issuedAt.toISOString(),
+        expiresAt: expiresAt.toISOString(),
+        gracePeriodHours: 72,
+      };
+      const envelope = signLicensePayload(payload, keyId, signingSecret);
+      await prisma.platformLicenseToken.create({
+        data: {
+          licenseNumber: payload.licenseNumber,
+          organizationId: orgA.id,
+          installationId: entInstall.id,
+          subscriptionId: subA.id,
+          deploymentMode: 'ENTERPRISE_DEDICATED',
+          status: 'ACTIVE',
+          keyId: envelope.keyId,
+          issuedAt,
+          expiresAt,
+          gracePeriodHours: 72,
+          payloadJson: envelope.payload as unknown as object,
+          payloadHash: envelope.payloadHash,
+          signature: envelope.signature,
+          issuedById: platformAdmin.id,
+        },
+      });
+    }
+  }
+
   console.log('Seed complete.');
   console.log('Demo credentials (development only):');
+  console.log(`  platform@core.local / ${process.env.SEED_ADMIN_PASSWORD || 'CoreAdmin!2024'} (platform admin Control Plane)`);
   console.log(`  admin@core.local / ${process.env.SEED_ADMIN_PASSWORD || 'CoreAdmin!2024'} (org admin ACME)`);
   console.log('  empresa@core.local / same password (company admin)');
   console.log('  viewer@core.local / same password (viewer)');

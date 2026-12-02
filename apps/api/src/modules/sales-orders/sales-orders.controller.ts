@@ -4,6 +4,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import { CreateSalesOrderDto, TransitionSalesOrderDto } from './dto/sales-order.dto';
@@ -11,6 +12,7 @@ import { SalesOrdersService } from './sales-orders.service';
 
 @ApiTags('sales-orders')
 @ApiCookieAuth()
+@RequireModule('COMMERCIAL')
 @Controller('sales-orders')
 export class SalesOrdersController {
   constructor(private readonly service: SalesOrdersService) {}

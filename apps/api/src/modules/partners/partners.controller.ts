@@ -4,6 +4,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto, PartnersQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import { CreatePartnerDto, UpdatePartnerDto } from './dto/partner.dto';
@@ -11,6 +12,7 @@ import { PartnersService } from './partners.service';
 
 @ApiTags('partners')
 @ApiCookieAuth()
+@RequireModule('COMMERCIAL')
 @Controller()
 export class PartnersController {
   constructor(private readonly service: PartnersService) {}

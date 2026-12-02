@@ -49,6 +49,18 @@ export default () => ({
     allowPrivateWebhooks: process.env.INTEGRATION_ALLOW_PRIVATE_WEBHOOKS === 'true',
     webhookTimeoutMaxMs: parseInt(process.env.INTEGRATION_WEBHOOK_TIMEOUT_MAX_MS || '15000', 10),
   },
+  controlPlane: {
+    deploymentMode: (process.env.CORE_DEPLOYMENT_MODE || 'SAAS') as 'SAAS' | 'ENTERPRISE_DEDICATED',
+    installationKey: process.env.CORE_INSTALLATION_KEY?.trim() || 'core-saas-primary',
+    coreVersion: process.env.CORE_VERSION?.trim() || '1.15.0',
+    controlPlaneUrl: process.env.CONTROL_PLANE_URL?.trim() || '',
+    licenseSecret: process.env.CONTROL_PLANE_LICENSE_SECRET?.trim() || '',
+    licensePreviousSecret: process.env.CONTROL_PLANE_LICENSE_PREVIOUS_SECRET?.trim() || '',
+    licenseKeyId: process.env.CONTROL_PLANE_LICENSE_KEY_ID?.trim() || 'cp-key-v1',
+    licenseGracePeriodHours: parseInt(process.env.LICENSE_GRACE_PERIOD_HOURS || '72', 10),
+    entitlementCacheTtlSeconds: parseInt(process.env.ENTITLEMENT_CACHE_TTL_SECONDS || '60', 10),
+    entitlementLegacyFallback: process.env.ENTITLEMENT_LEGACY_FALLBACK !== 'false',
+  },
   logging: {
     level: process.env.LOG_LEVEL || 'info',
     format: process.env.LOG_FORMAT || 'pretty',

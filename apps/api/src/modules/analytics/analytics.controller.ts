@@ -15,6 +15,7 @@ import { Request, Response } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthContext } from '../auth/auth.types';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { Public } from '../../common/decorators/public.decorator';
 import { AnalyticsProjectionService } from './analytics-projection.service';
 import { AnalyticsService } from './analytics.service';
@@ -24,6 +25,7 @@ import {
   AnalyticsSyncRequestDto,
 } from './dto/analytics.dto';
 
+@RequireModule('ANALYTICS')
 @Controller('analytics')
 export class AnalyticsController {
   constructor(

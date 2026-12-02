@@ -5,6 +5,7 @@ import { buildPagination, PaginationQueryDto, safeOrderBy } from '../../common/d
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthContext } from '../auth/auth.types';
+import { EntitlementService } from '../control-plane/entitlement.service';
 import { OutboxService } from '../outbox/outbox.service';
 import { CreateCompanyDto, normalizeCnpj, UpdateCompanyDto } from './dto/company.dto';
 
@@ -14,6 +15,7 @@ export class CompaniesService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   private tenantWhere(ctx: AuthContext) {
@@ -21,6 +23,7 @@ export class CompaniesService {
   }
 
   async create(ctx: AuthContext, dto: CreateCompanyDto, requestId?: string) {
+    await this.entitlements.assertResourceLimit(ctx.organizationId, 'companies');
     const document = normalizeCnpj(dto.document);
     const exists = await this.prisma.company.findFirst({
       where: { organizationId: ctx.organizationId, document, deletedAt: null },

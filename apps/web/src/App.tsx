@@ -146,6 +146,12 @@ import { AnalyticsExecutivePage } from './pages/analytics/AnalyticsExecutivePage
 import { AnalyticsDomainsPage } from './pages/analytics/AnalyticsDomainsPage';
 import { AnalyticsReportsPage } from './pages/analytics/AnalyticsReportsPage';
 import { AnalyticsOperationsPage } from './pages/analytics/AnalyticsOperationsPage';
+import { ControlPlaneOverviewPage } from './pages/control-plane/ControlPlaneOverviewPage';
+import { ControlPlaneCatalogPage } from './pages/control-plane/ControlPlaneCatalogPage';
+import { ControlPlanePlansPage } from './pages/control-plane/ControlPlanePlansPage';
+import { ControlPlaneSubscriptionsPage } from './pages/control-plane/ControlPlaneSubscriptionsPage';
+import { ControlPlaneInstallationsPage } from './pages/control-plane/ControlPlaneInstallationsPage';
+import { ControlPlaneTenantLicensePage } from './pages/control-plane/ControlPlaneTenantLicensePage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -303,6 +309,12 @@ export function App() {
         <Route path="analytics/domains" element={<AnalyticsDomainsPage />} />
         <Route path="analytics/reports" element={<AnalyticsReportsPage />} />
         <Route path="analytics/operations" element={<AnalyticsOperationsPage />} />
+        <Route path="control-plane" element={<ControlPlaneOverviewPage />} />
+        <Route path="control-plane/catalog" element={<ControlPlaneCatalogPage />} />
+        <Route path="control-plane/plans" element={<ControlPlanePlansPage />} />
+        <Route path="control-plane/subscriptions" element={<ControlPlaneSubscriptionsPage />} />
+        <Route path="control-plane/installations" element={<ControlPlaneInstallationsPage />} />
+        <Route path="subscription" element={<ControlPlaneTenantLicensePage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

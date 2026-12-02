@@ -4,12 +4,14 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { AuthContext } from '../auth/auth.types';
 import { CreateLocationDto, CreateWarehouseDto, UpdateLocationDto, UpdateWarehouseDto } from './dto/warehouse.dto';
 import { WarehousesService } from './warehouses.service';
 
 @ApiTags('warehouses')
 @ApiCookieAuth()
+@RequireModule('INVENTORY')
 @Controller('warehouses')
 export class WarehousesController {
   constructor(private readonly service: WarehousesService) {}

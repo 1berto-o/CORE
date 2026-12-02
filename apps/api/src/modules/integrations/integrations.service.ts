@@ -36,6 +36,7 @@ import {
   resolveIntegrationTokenSecret,
 } from './integration-auth.guard';
 import { IntegrationRateLimitService } from './integration-rate-limit.service';
+import { EntitlementService } from '../control-plane/entitlement.service';
 import {
   encryptIntegrationSecret,
   extractPrefix,
@@ -55,6 +56,7 @@ export class IntegrationsService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly rateLimit: IntegrationRateLimitService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   async getDashboard(ctx: AuthContext) {
@@ -216,6 +218,7 @@ export class IntegrationsService {
   }
 
   async createApp(ctx: AuthContext, dto: CreateIntegrationAppDto, requestId?: string) {
+    await this.entitlements.assertResourceLimit(ctx.organizationId, 'integrationApps');
     const existing = await this.prisma.integrationApp.findUnique({
       where: { organizationId_slug: { organizationId: ctx.organizationId, slug: dto.slug } },
     });

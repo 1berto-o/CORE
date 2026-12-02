@@ -12,6 +12,7 @@ import {
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { PERMISSIONS } from '@core/contracts';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { AuthContext } from '../auth/auth.types';
 import {
@@ -43,6 +44,7 @@ import { LogisticsOperationsService } from './logistics-operations.service';
 
 @ApiTags('logistics')
 @ApiCookieAuth()
+@RequireModule('LOGISTICS')
 @Controller()
 export class LogisticsController {
   constructor(

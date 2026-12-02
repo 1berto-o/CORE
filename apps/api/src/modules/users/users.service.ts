@@ -13,6 +13,7 @@ import { AuditService } from '../audit/audit.service';
 import { AuthService } from '../auth/auth.service';
 import { AuthorizationService } from '../auth/authorization.service';
 import { AuthContext } from '../auth/auth.types';
+import { EntitlementService } from '../control-plane/entitlement.service';
 import { OutboxService } from '../outbox/outbox.service';
 import { AssignRoleDto, CreateUserDto, UpdateUserDto } from './dto/user.dto';
 
@@ -24,9 +25,11 @@ export class UsersService {
     private readonly authorization: AuthorizationService,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    private readonly entitlements: EntitlementService,
   ) {}
 
   async create(ctx: AuthContext, dto: CreateUserDto, requestId?: string) {
+    await this.entitlements.assertResourceLimit(ctx.organizationId, 'users');
     const email = dto.email.toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) throw new ConflictException('Email already registered');

@@ -4,6 +4,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import { CreatePaymentTermDto } from './dto/payment-term.dto';
@@ -11,6 +12,7 @@ import { PaymentTermsService } from './payment-terms.service';
 
 @ApiTags('payment-terms')
 @ApiCookieAuth()
+@RequireModule('COMMERCIAL')
 @Controller('payment-terms')
 export class PaymentTermsController {
   constructor(private readonly service: PaymentTermsService) {}

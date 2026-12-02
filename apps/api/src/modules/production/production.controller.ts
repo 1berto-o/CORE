@@ -4,6 +4,7 @@ import { PERMISSIONS } from '@core/contracts';
 import { Request } from 'express';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator';
+import { RequireModule } from '../../common/decorators/require-module.decorator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 import { AuthContext } from '../auth/auth.types';
 import {
@@ -21,6 +22,7 @@ type Req_ = Request & { id?: string };
 
 @ApiTags('production')
 @ApiCookieAuth()
+@RequireModule('PRODUCTION')
 @Controller()
 export class ProductionController {
   constructor(
