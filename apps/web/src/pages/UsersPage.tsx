@@ -10,16 +10,27 @@ type Role = { id: string; name: string; code: string };
 
 type Form = { name: string; email: string; password: string; roleId?: string };
 
+type UsersResponse = {
+  data: User[];
+  meta?: { total: number; page: number; pageSize: number; totalPages: number };
+};
+
 export function UsersPage() {
   const { hasPermission } = useAuth();
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const { register, handleSubmit, reset } = useForm<Form>();
 
   const users = useQuery({
-    queryKey: ['users'],
-    queryFn: () => api<{ data: User[] }>('/users'),
+    queryKey: ['users', search, page],
+    queryFn: () => {
+      const qs = new URLSearchParams({ page: String(page), pageSize: '20' });
+      if (search.trim()) qs.set('search', search.trim());
+      return api<UsersResponse>(`/users?${qs.toString()}`);
+    },
   });
   const roles = useQuery({
     queryKey: ['roles'],
@@ -45,6 +56,8 @@ export function UsersPage() {
     onError: (e: Error) => setError(e.message),
   });
 
+  const totalPages = users.data?.meta?.totalPages ?? 1;
+
   return (
     <div>
       <PageHeader
@@ -58,32 +71,71 @@ export function UsersPage() {
           ) : null
         }
       />
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <input
+          className="input w-full max-w-xs"
+          placeholder="Buscar por nome ou e-mail..."
+          aria-label="Buscar usuários"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPage(1);
+          }}
+        />
+        {users.data?.meta ? (
+          <span className="text-xs text-ink-muted tabular-nums">
+            {users.data.meta.total} registro(s) • Página {page} de {Math.max(1, totalPages)}
+          </span>
+        ) : null}
+      </div>
       {users.isLoading ? <LoadingBlock /> : null}
       {!users.isLoading && !users.data?.data?.length ? <EmptyState title="Nenhum usuário" /> : null}
       {users.data?.data?.length ? (
-        <div className="table-wrap">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>E-mail</th>
-                <th>Status</th>
-                <th>Último acesso</th>
-              </tr>
-            </thead>
-            <tbody>
-              {users.data.data.map((u) => (
-                <tr key={u.id}>
-                  <td className="font-medium">{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>
-                    <StatusBadge status={u.status} />
-                  </td>
-                  <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('pt-BR') : '—'}</td>
+        <div className="space-y-3">
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>E-mail</th>
+                  <th>Status</th>
+                  <th>Último acesso</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {users.data.data.map((u) => (
+                  <tr key={u.id}>
+                    <td className="font-medium">{u.name}</td>
+                    <td>{u.email}</td>
+                    <td>
+                      <StatusBadge status={u.status} />
+                    </td>
+                    <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('pt-BR') : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {totalPages > 1 ? (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                className="btn-secondary text-xs"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Próxima
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 

@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { ALL_PERMISSIONS, EVENT_TYPES, PERMISSIONS, SYSTEM_ROLES } from '@core/contracts';
+import { ensureFiscalSeedData } from './fiscal-seed';
 
 const prisma = new PrismaClient();
 
@@ -29,7 +30,7 @@ async function main() {
   // --- Organization A (primary demo) ---
   const orgA = await prisma.organization.upsert({
     where: { slug: 'acme-demo' },
-    update: { name: 'ACME Demonstração', status: 'ACTIVE' },
+    update: {},
     create: {
       name: 'ACME Demonstração',
       slug: 'acme-demo',
@@ -42,7 +43,7 @@ async function main() {
   // --- Organization B (isolation demo) ---
   const orgB = await prisma.organization.upsert({
     where: { slug: 'beta-isolada' },
-    update: { name: 'Beta Isolada', status: 'ACTIVE' },
+    update: {},
     create: {
       name: 'Beta Isolada',
       slug: 'beta-isolada',
@@ -179,7 +180,7 @@ async function main() {
   async function ensureUser(email: string, name: string) {
     return prisma.user.upsert({
       where: { email },
-      update: { name, status: 'ACTIVE', passwordHash },
+      update: {},
       create: { email, name, passwordHash, status: 'ACTIVE' },
     });
   }
@@ -192,7 +193,7 @@ async function main() {
   async function ensureOrgMembership(organizationId: string, userId: string, isDefault = false) {
     await prisma.organizationMembership.upsert({
       where: { organizationId_userId: { organizationId, userId } },
-      update: { status: 'ACTIVE', isDefault },
+      update: {},
       create: { organizationId, userId, status: 'ACTIVE', isDefault },
     });
   }
@@ -200,7 +201,7 @@ async function main() {
   async function ensureCompanyMembership(organizationId: string, companyId: string, userId: string) {
     await prisma.companyMembership.upsert({
       where: { companyId_userId: { companyId, userId } },
-      update: { status: 'ACTIVE' },
+      update: {},
       create: { organizationId, companyId, userId, status: 'ACTIVE' },
     });
   }
@@ -213,7 +214,7 @@ async function main() {
   ) {
     await prisma.branchMembership.upsert({
       where: { branchId_userId: { branchId, userId } },
-      update: { status: 'ACTIVE' },
+      update: {},
       create: { organizationId, companyId, branchId, userId, status: 'ACTIVE' },
     });
   }
@@ -1576,6 +1577,8 @@ async function main() {
 
   const tplB = await ensureChartWithAccounts(orgB.id, null, 'TEMPLATE-BR-PADRAO', 'Modelo Plano de Contas Padrão CORE', true, false, betaAdmin.id);
   await ensureSeedAccountingForCompany(orgB.id, companyB1.id, 'PC-BETA', 'Plano de Contas Beta', tplB.chart.id, betaAdmin.id);
+
+  await ensureFiscalSeedData(prisma, console.log);
 
   console.log('Seed complete.');
   console.log('Demo credentials (development only):');

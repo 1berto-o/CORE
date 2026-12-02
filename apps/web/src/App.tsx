@@ -130,6 +130,13 @@ import { AccountingEntriesPage } from './pages/accounting/AccountingEntriesPage'
 import { AccountingEntryEditorPage } from './pages/accounting/AccountingEntryEditorPage';
 import { AccountingReportsPage } from './pages/accounting/AccountingReportsPage';
 import { AccountingIntegrationsPage } from './pages/accounting/AccountingIntegrationsPage';
+import { FiscalDashboardPage } from './pages/fiscal/FiscalDashboardPage';
+import { FiscalRegistersPage } from './pages/fiscal/FiscalRegistersPage';
+import { FiscalRulesPage } from './pages/fiscal/FiscalRulesPage';
+import { FiscalDocumentsPage } from './pages/fiscal/FiscalDocumentsPage';
+import { FiscalDocumentDetailPage } from './pages/fiscal/FiscalDocumentDetailPage';
+import { FiscalApurationPage } from './pages/fiscal/FiscalApurationPage';
+import { FiscalIntegrationsPage } from './pages/fiscal/FiscalIntegrationsPage';
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { session, loading } = useAuth();
@@ -271,6 +278,13 @@ export function App() {
         <Route path="accounting/entries/:id" element={<AccountingEntryEditorPage />} />
         <Route path="accounting/reports" element={<AccountingReportsPage />} />
         <Route path="accounting/integrations" element={<AccountingIntegrationsPage />} />
+        <Route path="fiscal" element={<FiscalDashboardPage />} />
+        <Route path="fiscal/registers" element={<FiscalRegistersPage />} />
+        <Route path="fiscal/rules" element={<FiscalRulesPage />} />
+        <Route path="fiscal/documents" element={<FiscalDocumentsPage />} />
+        <Route path="fiscal/documents/:id" element={<FiscalDocumentDetailPage />} />
+        <Route path="fiscal/apuration" element={<FiscalApurationPage />} />
+        <Route path="fiscal/integrations" element={<FiscalIntegrationsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

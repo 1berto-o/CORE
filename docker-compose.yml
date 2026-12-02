@@ -67,6 +67,7 @@ services:
     env_file: .env
     environment:
       NODE_ENV: ${NODE_ENV:-development}
+      AUTO_SEED_ON_BOOT: ${AUTO_SEED_ON_BOOT:-false}
       DATABASE_URL: postgresql://${POSTGRES_USER:-core}:${POSTGRES_PASSWORD:-core_dev_password_change_me}@postgres:5432/${POSTGRES_DB:-core}?schema=public
       REDIS_URL: redis://redis:6379
       REDIS_HOST: redis

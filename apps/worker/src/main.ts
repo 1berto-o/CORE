@@ -14,6 +14,11 @@ import {
   createAccountingWorker,
   recoverPendingAccountingIntegrations,
 } from './accounting-worker';
+import {
+  FISCAL_SOURCE_EVENTS,
+  createFiscalWorker,
+  recoverPendingFiscalIntegrations,
+} from './fiscal-worker';
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',
@@ -41,6 +46,7 @@ const maintenanceQueue = new Queue(QUEUE_NAMES.MAINTENANCE, { connection });
 const financeQueue = new Queue(QUEUE_NAMES.FINANCE, { connection });
 const workflowQueue = new Queue(QUEUE_NAMES.WORKFLOW, { connection });
 const accountingQueue = new Queue(QUEUE_NAMES.ACCOUNTING, { connection });
+const fiscalQueue = new Queue(QUEUE_NAMES.FISCAL, { connection });
 
 const FINANCE_SOURCE_EVENTS = new Set<string>([
   EVENT_TYPES.PURCHASING_PO_RECEIVED,
@@ -76,21 +82,25 @@ async function publishOutboxBatch() {
     if (claimed.count === 0) continue;
 
     try {
+      const payloadData = {
+        outboxId: event.id,
+        eventType: event.eventType,
+        aggregateType: event.aggregateType,
+        aggregateId: event.aggregateId,
+        organizationId: event.organizationId,
+        payload: event.payload,
+        idempotencyKey: event.idempotencyKey,
+      };
       const queue = queueFor(event.eventType);
       const jobId = event.idempotencyKey.replace(/:/g, '__');
-      await queue.add(
-        event.eventType,
-        {
-          outboxId: event.id,
-          eventType: event.eventType,
-          aggregateType: event.aggregateType,
-          aggregateId: event.aggregateId,
-          organizationId: event.organizationId,
-          payload: event.payload,
-          idempotencyKey: event.idempotencyKey,
-        },
-        { ...defaultJobOpts, jobId },
-      );
+      await queue.add(event.eventType, payloadData, { ...defaultJobOpts, jobId });
+
+      if (FISCAL_SOURCE_EVENTS.has(event.eventType)) {
+        await fiscalQueue.add(event.eventType, payloadData, {
+          ...defaultJobOpts,
+          jobId: `fiscal-evt__${event.id}`,
+        });
+      }
 
       await prisma.outboxEvent.update({
         where: { id: event.id },
@@ -209,13 +219,37 @@ function createWorkers() {
     logger,
   });
 
-  for (const w of [auditWorker, maintenanceWorker, financeWorker, genericWorker, workflowWorker, accountingWorker]) {
+  const fiscalWorker = createFiscalWorker({
+    prisma,
+    connection,
+    fiscalQueue,
+    defaultJobOpts,
+    logger,
+  });
+
+  for (const w of [
+    auditWorker,
+    maintenanceWorker,
+    financeWorker,
+    genericWorker,
+    workflowWorker,
+    accountingWorker,
+    fiscalWorker,
+  ]) {
     w.on('failed', (job, err) => {
       logger.error({ jobId: job?.id, err: err.message }, 'Job failed');
     });
   }
 
-  return { auditWorker, maintenanceWorker, financeWorker, genericWorker, workflowWorker, accountingWorker };
+  return {
+    auditWorker,
+    maintenanceWorker,
+    financeWorker,
+    genericWorker,
+    workflowWorker,
+    accountingWorker,
+    fiscalWorker,
+  };
 }
 
 async function enqueueDemoMaintenance() {
@@ -261,6 +295,16 @@ async function main() {
     }).catch((err) => logger.error(err, 'Accounting recovery sweep error'));
   }, 10_000);
 
+  setInterval(() => {
+    recoverPendingFiscalIntegrations({
+      prisma,
+      connection,
+      fiscalQueue,
+      defaultJobOpts,
+      logger,
+    }).catch((err) => logger.error(err, 'Fiscal recovery sweep error'));
+  }, 10_000);
+
   await publishOutboxBatch();
   await recoverPendingTimersAndEscalations({
     prisma,
@@ -273,6 +317,13 @@ async function main() {
     prisma,
     connection,
     accountingQueue,
+    defaultJobOpts,
+    logger,
+  });
+  await recoverPendingFiscalIntegrations({
+    prisma,
+    connection,
+    fiscalQueue,
     defaultJobOpts,
     logger,
   });

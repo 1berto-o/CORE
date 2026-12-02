@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export type DocType =
@@ -41,7 +42,9 @@ export type DocType =
   | 'WORKFLOW_TASK'
   | 'ACCOUNTING_ENTRY'
   | 'ACCOUNTING_REVERSAL'
-  | 'ACCOUNTING_CLOSING';
+  | 'ACCOUNTING_CLOSING'
+  | 'FISCAL_DOCUMENT'
+  | 'FISCAL_OBLIGATION';
 
 const PREFIX: Record<DocType, string> = {
   QUOTATION: 'ORC',
@@ -83,6 +86,8 @@ const PREFIX: Record<DocType, string> = {
   ACCOUNTING_ENTRY: 'LCT',
   ACCOUNTING_REVERSAL: 'EST',
   ACCOUNTING_CLOSING: 'ENC',
+  FISCAL_DOCUMENT: 'DF',
+  FISCAL_OBLIGATION: 'OBR',
 };
 
 @Injectable()
@@ -97,19 +102,18 @@ export class DocumentNumberService {
   ): Promise<string> {
     const client = tx ?? this.prisma;
     const prefix = PREFIX[docType];
-    await client.documentSequence.upsert({
-      where: {
-        organizationId_companyId_docType: { organizationId, companyId, docType },
-      },
-      create: { organizationId, companyId, docType, prefix, nextNumber: 1 },
-      update: {},
-    });
+    const seqId = crypto.randomUUID();
     const rows = await client.$queryRaw<Array<{ next_number: number; prefix: string }>>`
-      UPDATE document_sequences
-      SET next_number = next_number + 1, updated_at = NOW()
-      WHERE organization_id = ${organizationId}::uuid
-        AND company_id = ${companyId}::uuid
-        AND doc_type = ${docType}
+      INSERT INTO document_sequences (
+        id, organization_id, company_id, doc_type, prefix, next_number, updated_at
+      )
+      VALUES (
+        ${seqId}::uuid, ${organizationId}::uuid, ${companyId}::uuid, ${docType}, ${prefix}, 2, NOW()
+      )
+      ON CONFLICT (organization_id, company_id, doc_type)
+      DO UPDATE SET
+        next_number = document_sequences.next_number + 1,
+        updated_at = NOW()
       RETURNING next_number - 1 AS next_number, prefix
     `;
     const row = rows[0];

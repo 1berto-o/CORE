@@ -38,6 +38,10 @@ export default () => ({
     loginLockoutMinutes: parseInt(process.env.LOGIN_LOCKOUT_MINUTES || '15', 10),
     csrfSecret: process.env.CSRF_SECRET,
   },
+  worker: {
+    internalSecret: process.env.WORKER_INTERNAL_SECRET?.trim() || '',
+    allowLegacyJwtHmacFallback: process.env.WORKER_HMAC_LEGACY_FALLBACK === 'true',
+  },
   logging: {
     level: process.env.LOG_LEVEL || 'info',
     format: process.env.LOG_FORMAT || 'pretty',

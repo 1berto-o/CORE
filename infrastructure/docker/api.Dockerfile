@@ -23,4 +23,4 @@ WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=build /app /app
 EXPOSE 3000
-CMD ["sh", "-c", "pnpm --filter @core/api prisma:migrate:deploy && pnpm --filter @core/api prisma:seed && node apps/api/dist/src/main.js"]
+CMD ["sh", "-c", "pnpm --filter @core/api prisma:migrate:deploy && pnpm --filter @core/api prisma:bootstrap && if [ \"${AUTO_SEED_ON_BOOT:-false}\" = \"true\" ] && [ \"${SEED_ENABLED:-false}\" = \"true\" ]; then pnpm --filter @core/api prisma:seed; fi && node apps/api/dist/src/main.js"]

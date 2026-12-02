@@ -316,6 +316,34 @@ export const PERMISSIONS = {
   ACCOUNTING_CLOSING_EXECUTE: 'accounting.closing.execute',
   ACCOUNTING_CLOSING_REOPEN: 'accounting.closing.reopen',
   ACCOUNTING_ADMIN: 'accounting.admin',
+
+  // Brazilian Fiscal & Tax Management (Execução 12)
+  FISCAL_DASHBOARD_READ: 'fiscal.dashboard.read',
+  FISCAL_PROFILES_READ: 'fiscal.profiles.read',
+  FISCAL_PROFILES_MANAGE: 'fiscal.profiles.manage',
+  FISCAL_TABLES_READ: 'fiscal.tables.read',
+  FISCAL_TABLES_MANAGE: 'fiscal.tables.manage',
+  FISCAL_CATALOG_MANAGE: 'fiscal.catalog.manage',
+  FISCAL_RULES_READ: 'fiscal.rules.read',
+  FISCAL_RULES_MANAGE: 'fiscal.rules.manage',
+  FISCAL_CALCULATE: 'fiscal.calculate',
+  FISCAL_DOCUMENTS_READ: 'fiscal.documents.read',
+  FISCAL_DOCUMENTS_CREATE: 'fiscal.documents.create',
+  FISCAL_DOCUMENTS_PREPARE: 'fiscal.documents.prepare',
+  FISCAL_DOCUMENTS_CANCEL: 'fiscal.documents.cancel',
+  FISCAL_DOCUMENTS_VOID: 'fiscal.documents.void',
+  FISCAL_PERIODS_READ: 'fiscal.periods.read',
+  FISCAL_PERIODS_MANAGE: 'fiscal.periods.manage',
+  FISCAL_PERIODS_CLOSE: 'fiscal.periods.close',
+  FISCAL_PERIODS_REOPEN: 'fiscal.periods.reopen',
+  FISCAL_APURATION_READ: 'fiscal.apuration.read',
+  FISCAL_APURATION_RUN: 'fiscal.apuration.run',
+  FISCAL_APURATION_ADJUST: 'fiscal.apuration.adjust',
+  FISCAL_INTEGRATIONS_READ: 'fiscal.integrations.read',
+  FISCAL_INTEGRATIONS_MANAGE: 'fiscal.integrations.manage',
+  FISCAL_REPORTS_READ: 'fiscal.reports.read',
+  FISCAL_OBLIGATIONS_READ: 'fiscal.obligations.read',
+  FISCAL_OBLIGATIONS_MANAGE: 'fiscal.obligations.manage',
 } as const;
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
@@ -443,6 +471,18 @@ export const EVENT_TYPES = {
   ACCOUNTING_INTEGRATION_FAILED: 'accounting.integration.failed',
   ACCOUNTING_INTEGRATION_PROCESSED: 'accounting.integration.processed',
   ACCOUNTING_FISCAL_YEAR_CLOSED: 'accounting.fiscal_year.closed',
+  FISCAL_DOCUMENT_CREATED: 'fiscal.document.created',
+  FISCAL_DOCUMENT_VALIDATED: 'fiscal.document.validated',
+  FISCAL_DOCUMENT_PREPARED: 'fiscal.document.prepared',
+  FISCAL_DOCUMENT_AUTHORIZED: 'fiscal.document.authorized',
+  FISCAL_DOCUMENT_CANCELLED: 'fiscal.document.cancelled',
+  FISCAL_DOCUMENT_VOIDED: 'fiscal.document.voided',
+  FISCAL_TAX_CALCULATION_COMPLETED: 'fiscal.tax_calculation.completed',
+  FISCAL_PERIOD_CLOSED: 'fiscal.period.closed',
+  FISCAL_PERIOD_REOPENED: 'fiscal.period.reopened',
+  FISCAL_APURATION_COMPLETED: 'fiscal.apuration.completed',
+  FISCAL_OBLIGATION_CREATED: 'fiscal.obligation.created',
+  FISCAL_INTEGRATION_FAILED: 'fiscal.integration.failed',
 } as const;
 
 export type EventType = (typeof EVENT_TYPES)[keyof typeof EVENT_TYPES];
@@ -463,6 +503,7 @@ export const QUEUE_NAMES = {
   HR: 'hr',
   WORKFLOW: 'workflow',
   ACCOUNTING: 'accounting',
+  FISCAL: 'fiscal',
 } as const;
 
 export const QUOTATION_STATUSES = [
@@ -907,6 +948,94 @@ export type AccountingPeriodStatusCode = (typeof ACCOUNTING_PERIOD_STATUSES)[num
 
 export const ACCOUNTING_FISCAL_YEAR_STATUSES = ['OPEN', 'CLOSED'] as const;
 export type AccountingFiscalYearStatusCode = (typeof ACCOUNTING_FISCAL_YEAR_STATUSES)[number];
+
+export const FISCAL_TAX_TYPES = [
+  'ICMS',
+  'ICMS_ST',
+  'IPI',
+  'PIS',
+  'COFINS',
+  'ISS',
+  'IBS',
+  'CBS',
+  'IS',
+] as const;
+export type FiscalTaxTypeCode = (typeof FISCAL_TAX_TYPES)[number];
+
+export const FISCAL_TAX_REGIMES = [
+  'SIMPLES_NACIONAL',
+  'SIMPLES_EXCESSO',
+  'LUCRO_PRESUMIDO',
+  'LUCRO_REAL',
+  'MEI',
+] as const;
+export type FiscalTaxRegimeCode = (typeof FISCAL_TAX_REGIMES)[number];
+
+export const FISCAL_OPERATION_TYPES = [
+  'SALE',
+  'PURCHASE',
+  'RETURN_IN',
+  'RETURN_OUT',
+  'TRANSFER',
+  'IMPORT',
+  'EXPORT',
+  'SERVICE',
+  'OTHER',
+] as const;
+export type FiscalOperationTypeCode = (typeof FISCAL_OPERATION_TYPES)[number];
+
+export const FISCAL_OPERATION_SCOPES = ['INTERNAL', 'INTERSTATE', 'IMPORT', 'EXPORT'] as const;
+export type FiscalOperationScopeCode = (typeof FISCAL_OPERATION_SCOPES)[number];
+
+export const FISCAL_DOCUMENT_MODELS = [
+  'NFE',
+  'NFCE',
+  'NFSE',
+  'INTERNAL_ENTRY',
+  'INTERNAL_EXIT',
+] as const;
+export type FiscalDocumentModelCode = (typeof FISCAL_DOCUMENT_MODELS)[number];
+
+export const FISCAL_DOCUMENT_STATUSES = [
+  'DRAFT',
+  'VALIDATED',
+  'PREPARED_UNTRANSMITTED',
+  'AUTHORIZED_EXTERNAL',
+  'CANCELLED',
+  'VOIDED_INUTILIZED',
+  'REJECTED',
+] as const;
+export type FiscalDocumentStatusCode = (typeof FISCAL_DOCUMENT_STATUSES)[number];
+
+export const FISCAL_TRANSMISSION_STATUSES = [
+  'NOT_TRANSMITTED',
+  'PENDING_PROVIDER',
+  'TRANSMITTED_EXTERNAL',
+  'CANCELLED_EXTERNAL',
+] as const;
+export type FiscalTransmissionStatusCode = (typeof FISCAL_TRANSMISSION_STATUSES)[number];
+
+export const FISCAL_PERIOD_STATUSES = ['OPEN', 'CLOSED'] as const;
+export type FiscalPeriodStatusCode = (typeof FISCAL_PERIOD_STATUSES)[number];
+
+export const FISCAL_REFORM_PHASES = [
+  'LEGACY',
+  'TRANSITION_COEXISTENCE',
+  'DUAL_VAT_FULL',
+] as const;
+export type FiscalReformPhaseCode = (typeof FISCAL_REFORM_PHASES)[number];
+
+export const FISCAL_REFERENCE_TABLE_TYPES = [
+  'NCM',
+  'CEST',
+  'CFOP',
+  'CST',
+  'CSOSN',
+  'ORIGIN',
+  'SERVICE_LC116',
+  'REFORM_CLASS_TRIB',
+] as const;
+export type FiscalReferenceTableTypeCode = (typeof FISCAL_REFERENCE_TABLE_TYPES)[number];
 
 export const PAYABLE_STATUSES = ['OPEN', 'PARTIAL', 'OVERDUE', 'SETTLED', 'CANCELLED'] as const;
 export type PayableStatusCode = (typeof PAYABLE_STATUSES)[number];

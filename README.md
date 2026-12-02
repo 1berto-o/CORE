@@ -47,6 +47,8 @@ pnpm infra:up
 pnpm install
 pnpm db:generate
 pnpm --filter @core/api exec prisma migrate dev --name init
+pnpm db:bootstrap
+# Opcional (somente dados de demonstração locais):
 pnpm db:seed
 
 # 4. Aplicações
@@ -103,6 +105,10 @@ Engenharia de produto (BOM multinível, roteiros, centros de trabalho), ordens d
 ## Contabilidade e Razão Geral (Execução 11)
 
 Escrituração contábil oficial em partidas dobradas (`AccountingModule`), separada do ledger financeiro operacional: plano de contas hierárquico sintético/analítico, exercícios fiscais e períodos com fechamento e reabertura auditada, diários contábeis, lançamentos com imutabilidade pós-contabilização, estornos rastreáveis (`EST-...`), saldos materializados com conferência/reconstrução transacional, motor configurável de regras de contabilização automática via Outbox + worker BullMQ (`inventory`, `finance`, `purchasing`, `sales`, `production`, `logistics`, `contracts`, `projects`, `hr`), apuração de resultado/encerramento anual (`ARE` -> `ENC-...`) e demonstrações contábeis (Diário Geral, Razão Analítico, Balancete, Balanço Patrimonial, DRE e Dimensões). Docs: `docs/architecture/accounting.md`, ADR 029. Telas em `/accounting/*`.
+
+## Gestão Fiscal e Tributária Brasileira (Execução 12)
+
+Domínio fiscal versionado (`FiscalModule`) com tabelas oficiais (`NCM`, `CEST`, `CFOP`, `CST`, `CSOSN`, `ORIGIN`, `SERVICE_LC116`, `REFORM_CLASS_TRIB`), perfis fiscais de empresas e itens de catálogo, motor puro em `Decimal` (`ICMS`, `ICMS-ST`, `IPI`, `PIS`, `COFINS`, `ISS` e transição da Reforma Tributária `IBS`, `CBS`, `IS`), regras versionadas com preservação de snapshots históricos, preparação interna de documentos fiscais (`NF-e`, `NFC-e`, `NFS-e`, entradas e devoluções) explicitamente não transmitidos até integração homologada, períodos e apuração fiscal com geração idempotente de guias a pagar no Financeiro, contabilização opcional sem duplicidade, pré-validação preparatória SPED/EFD/ECD/ECF e reconciliação assíncrona via Outbox/BullMQ. Docs: `docs/architecture/fiscal.md`, ADR 030. Telas em `/fiscal/*`.
 
 ## BPM e Workflows (Execução 10)
 

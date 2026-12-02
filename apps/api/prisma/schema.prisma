@@ -135,6 +135,18 @@ model Organization {
   accountingEntries        AccountingEntry[]
   accountingPostingRules   AccountingPostingRule[]
   accountingIntegrations   AccountingIntegration[]
+  fiscalReferenceTables    FiscalReferenceTable[]
+  companyFiscalProfiles    CompanyFiscalProfile[]
+  catalogFiscalProfiles    CatalogItemFiscalProfile[]
+  taxRules                 TaxRule[]
+  fiscalTaxCalculations    FiscalTaxCalculation[]
+  fiscalDocuments          FiscalDocument[]
+  fiscalPeriods            FiscalPeriod[]
+  fiscalApurations         FiscalApuration[]
+  fiscalTaxObligations     FiscalTaxObligation[]
+  fiscalDivergences        FiscalDivergence[]
+  fiscalIntegrations       FiscalIntegration[]
+  fiscalObligationReports  FiscalObligationReport[]
 
   @@index([status])
   @@index([deletedAt])
@@ -175,6 +187,14 @@ model Company {
   accountingJournals     AccountingJournal[]
   accountingEntries      AccountingEntry[]
   accountingPostingRules AccountingPostingRule[]
+  fiscalProfile          CompanyFiscalProfile?
+  taxRules               TaxRule[]
+  fiscalDocuments        FiscalDocument[]
+  fiscalPeriods          FiscalPeriod[]
+  fiscalApurations       FiscalApuration[]
+  fiscalTaxObligations   FiscalTaxObligation[]
+  fiscalDivergences      FiscalDivergence[]
+  fiscalObligationReports FiscalObligationReport[]
 
   @@unique([organizationId, document])
   @@index([organizationId, status])
@@ -603,6 +623,8 @@ model BusinessPartner {
   crmOpportunities CrmOpportunity[]
   crmActivities    CrmActivity[]
   contractParties  ContractParty[]
+  fiscalDocuments  FiscalDocument[]
+  fiscalProfiles   CompanyFiscalProfile[] @relation("CompanyTaxAuthorityPartner")
 
   @@unique([organizationId, document])
   @@index([organizationId, isCustomer, status])
@@ -725,6 +747,8 @@ model CatalogItem {
   stockMovements      StockMovement[]
   stockReservations   StockReservation[]
   crmOpportunityItems CrmOpportunityItem[]
+  fiscalProfile       CatalogItemFiscalProfile?
+  fiscalDocItems      FiscalDocumentItem[]
 
   @@unique([organizationId, code])
   @@index([organizationId, type, status])
@@ -5402,3 +5426,739 @@ model AccountingFiscalYearClosing {
   @@map("accounting_fiscal_year_closings")
 }
 
+// ---------------------------------------------------------------------------
+// Brazilian Fiscal & Tax Management Domain (Execução 12)
+// ---------------------------------------------------------------------------
+
+enum FiscalReferenceTableType {
+  NCM
+  CEST
+  CFOP
+  CST
+  CSOSN
+  ORIGIN
+  SERVICE_LC116
+  REFORM_CLASS_TRIB
+}
+
+enum FiscalTaxRegime {
+  SIMPLES_NACIONAL
+  SIMPLES_EXCESSO
+  LUCRO_PRESUMIDO
+  LUCRO_REAL
+  MEI
+}
+
+enum FiscalReformPhase {
+  LEGACY
+  TRANSITION_COEXISTENCE
+  DUAL_VAT_FULL
+}
+
+enum FiscalTaxType {
+  ICMS
+  ICMS_ST
+  IPI
+  PIS
+  COFINS
+  ISS
+  IBS
+  CBS
+  IS
+}
+
+enum FiscalOperationType {
+  SALE
+  PURCHASE
+  RETURN_IN
+  RETURN_OUT
+  TRANSFER
+  IMPORT
+  EXPORT
+  SERVICE
+  OTHER
+}
+
+enum FiscalOperationScope {
+  INTERNAL
+  INTERSTATE
+  IMPORT
+  EXPORT
+}
+
+enum FiscalRuleVersionStatus {
+  DRAFT
+  ACTIVE
+  SUPERSEDED
+  INACTIVE
+}
+
+enum FiscalDocumentModel {
+  NFE
+  NFCE
+  NFSE
+  INTERNAL_ENTRY
+  INTERNAL_EXIT
+}
+
+enum FiscalDocumentDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum FiscalDocumentStatus {
+  DRAFT
+  VALIDATED
+  PREPARED_UNTRANSMITTED
+  AUTHORIZED_EXTERNAL
+  CANCELLED
+  VOIDED_INUTILIZED
+  REJECTED
+}
+
+enum FiscalTransmissionStatus {
+  NOT_TRANSMITTED
+  PENDING_PROVIDER
+  TRANSMITTED_EXTERNAL
+  CANCELLED_EXTERNAL
+}
+
+enum FiscalPeriodStatus {
+  OPEN
+  CLOSED
+}
+
+enum FiscalApurationStatus {
+  DRAFT
+  CONSOLIDATED
+  CLOSED
+}
+
+enum FiscalAdjustmentKind {
+  DEBIT_ADJUST
+  CREDIT_ADJUST
+  CREDIT_CARRYOVER
+  REVERSAL
+}
+
+enum FiscalObligationStatus {
+  OPEN
+  SENT_TO_FINANCE
+  CANCELLED
+}
+
+enum FiscalDivergenceStatus {
+  OPEN
+  RESOLVED
+  IGNORED
+}
+
+enum FiscalIntegrationStatus {
+  PENDING
+  RETRY
+  PROCESSED
+  FAILED
+  IGNORED
+}
+
+enum FiscalAccessoryType {
+  SPED_FISCAL
+  EFD_CONTRIBUICOES
+  ECD
+  ECF
+}
+
+model FiscalReferenceTable {
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  tableType      FiscalReferenceTableType @map("table_type")
+  version        String                   @db.VarChar(40)
+  source         String                   @db.VarChar(180)
+  validFrom      DateTime                 @map("valid_from") @db.Date
+  validTo        DateTime?                @map("valid_to") @db.Date
+  status         EntityStatus             @default(ACTIVE)
+  notes          String?                  @db.Text
+  importedById   String?                  @map("imported_by_id") @db.Uuid
+  importedAt     DateTime                 @default(now()) @map("imported_at") @db.Timestamptz(3)
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization         @relation(fields: [organizationId], references: [id])
+  items        FiscalReferenceItem[]
+
+  @@unique([organizationId, tableType, version])
+  @@index([organizationId, tableType, status])
+  @@map("fiscal_reference_tables")
+}
+
+model FiscalReferenceItem {
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @map("organization_id") @db.Uuid
+  tableId        String                   @map("table_id") @db.Uuid
+  tableType      FiscalReferenceTableType @map("table_type")
+  code           String                   @db.VarChar(24)
+  description    String                   @db.VarChar(400)
+  parentCode     String?                  @map("parent_code") @db.VarChar(24)
+  metadataJson   Json                     @default("{}") @map("metadata_json")
+  validFrom      DateTime                 @map("valid_from") @db.Date
+  validTo        DateTime?                @map("valid_to") @db.Date
+  isActive       Boolean                  @default(true) @map("is_active")
+  createdAt      DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  table FiscalReferenceTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+
+  @@unique([tableId, code])
+  @@index([organizationId, tableType, code])
+  @@map("fiscal_reference_items")
+}
+
+model CompanyFiscalProfile {
+  id                       String            @id @default(uuid()) @db.Uuid
+  organizationId           String            @map("organization_id") @db.Uuid
+  companyId                String            @unique @map("company_id") @db.Uuid
+  taxRegime                FiscalTaxRegime   @map("tax_regime")
+  crt                      Int               @default(3)
+  cnaeCode                 String?           @map("cnae_code") @db.VarChar(16)
+  stateRegistration        String?           @map("state_registration") @db.VarChar(40)
+  municipalRegistration    String?           @map("municipal_registration") @db.VarChar(40)
+  uf                       String            @db.VarChar(2)
+  municipalityCode         String?           @map("municipality_code") @db.VarChar(7)
+  municipalityName         String?           @map("municipality_name") @db.VarChar(120)
+  nfeSeries                String            @default("1") @map("nfe_series") @db.VarChar(8)
+  nfceSeries               String            @default("1") @map("nfce_series") @db.VarChar(8)
+  nfseSeries               String            @default("1") @map("nfse_series") @db.VarChar(8)
+  environment              String            @default("HOMOLOGATION") @db.VarChar(20)
+  taxReformMode            FiscalReformPhase @default(TRANSITION_COEXISTENCE) @map("tax_reform_mode")
+  certificateConfigured    Boolean           @default(false) @map("certificate_configured")
+  taxAuthorityPartnerId    String?           @map("tax_authority_partner_id") @db.Uuid
+  defaultPayableCategoryId String?           @map("default_payable_category_id") @db.Uuid
+  notes                    String?           @db.Text
+  updatedById              String?           @map("updated_by_id") @db.Uuid
+  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization        Organization     @relation(fields: [organizationId], references: [id])
+  company             Company          @relation(fields: [companyId], references: [id])
+  taxAuthorityPartner BusinessPartner? @relation("CompanyTaxAuthorityPartner", fields: [taxAuthorityPartnerId], references: [id])
+
+  @@index([organizationId, uf])
+  @@map("company_fiscal_profiles")
+}
+
+model CatalogItemFiscalProfile {
+  id                    String   @id @default(uuid()) @db.Uuid
+  organizationId        String   @map("organization_id") @db.Uuid
+  catalogItemId         String   @unique @map("catalog_item_id") @db.Uuid
+  ncm                   String?  @db.VarChar(8)
+  cest                  String?  @db.VarChar(7)
+  exTipi                String?  @map("ex_tipi") @db.VarChar(3)
+  originCode            String   @default("0") @map("origin_code") @db.VarChar(1)
+  defaultCfopInternal   String?  @map("default_cfop_internal") @db.VarChar(4)
+  defaultCfopInterstate String?  @map("default_cfop_interstate") @db.VarChar(4)
+  cstIcms               String?  @map("cst_icms") @db.VarChar(3)
+  csosn                 String?  @db.VarChar(4)
+  cstIpi                String?  @map("cst_ipi") @db.VarChar(2)
+  cstPis                String?  @map("cst_pis") @db.VarChar(2)
+  cstCofins             String?  @map("cst_cofins") @db.VarChar(2)
+  serviceCode           String?  @map("service_code") @db.VarChar(16)
+  taxClassificationCode String?  @map("tax_classification_code") @db.VarChar(16)
+  benefitCode           String?  @map("benefit_code") @db.VarChar(20)
+  isSubjectToSt         Boolean  @default(false) @map("is_subject_to_st")
+  isSubjectToIs         Boolean  @default(false) @map("is_subject_to_is")
+  isExempt              Boolean  @default(false) @map("is_exempt")
+  notes                 String?  @db.Text
+  updatedById           String?  @map("updated_by_id") @db.Uuid
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  catalogItem  CatalogItem  @relation(fields: [catalogItemId], references: [id])
+
+  @@index([organizationId, ncm])
+  @@index([organizationId, serviceCode])
+  @@map("catalog_item_fiscal_profiles")
+}
+
+model TaxRule {
+  id             String        @id @default(uuid()) @db.Uuid
+  organizationId String        @map("organization_id") @db.Uuid
+  companyId      String?       @map("company_id") @db.Uuid
+  code           String        @db.VarChar(64)
+  name           String        @db.VarChar(180)
+  taxType        FiscalTaxType @map("tax_type")
+  currentVersion Int           @default(1) @map("current_version")
+  status         EntityStatus  @default(ACTIVE)
+  createdById    String?       @map("created_by_id") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  company      Company?         @relation(fields: [companyId], references: [id])
+  versions     TaxRuleVersion[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId, companyId, taxType, status])
+  @@map("tax_rules")
+}
+
+model TaxRuleVersion {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  organizationId        String                  @map("organization_id") @db.Uuid
+  ruleId                String                  @map("rule_id") @db.Uuid
+  version               Int
+  status                FiscalRuleVersionStatus @default(ACTIVE)
+  validFrom             DateTime                @map("valid_from") @db.Date
+  validTo               DateTime?               @map("valid_to") @db.Date
+  taxRegime             FiscalTaxRegime?        @map("tax_regime")
+  operationType         FiscalOperationType?    @map("operation_type")
+  scope                 FiscalOperationScope?
+  originUf              String?                 @map("origin_uf") @db.VarChar(2)
+  destUf                String?                 @map("dest_uf") @db.VarChar(2)
+  municipalityCode      String?                 @map("municipality_code") @db.VarChar(7)
+  ncmPrefix             String?                 @map("ncm_prefix") @db.VarChar(8)
+  cestCode              String?                 @map("cest_code") @db.VarChar(7)
+  cfopCode              String?                 @map("cfop_code") @db.VarChar(4)
+  serviceCode           String?                 @map("service_code") @db.VarChar(16)
+  taxClassificationCode String?                 @map("tax_classification_code") @db.VarChar(16)
+  originCode            String?                 @map("origin_code") @db.VarChar(1)
+  cstOrCsosn            String?                 @map("cst_or_csosn") @db.VarChar(4)
+  baseReductionPercent  Decimal                 @default(0) @map("base_reduction_percent") @db.Decimal(8, 4)
+  baseAdditionPercent   Decimal                 @default(0) @map("base_addition_percent") @db.Decimal(8, 4)
+  ratePercent           Decimal                 @default(0) @map("rate_percent") @db.Decimal(8, 4)
+  creditRatePercent     Decimal?                @map("credit_rate_percent") @db.Decimal(8, 4)
+  stMvaPercent          Decimal?                @map("st_mva_percent") @db.Decimal(8, 4)
+  stRatePercent         Decimal?                @map("st_rate_percent") @db.Decimal(8, 4)
+  isExempt              Boolean                 @default(false) @map("is_exempt")
+  generatesCredit       Boolean                 @default(false) @map("generates_credit")
+  benefitCode           String?                 @map("benefit_code") @db.VarChar(20)
+  roundingMode          String                  @default("HALF_UP") @map("rounding_mode") @db.VarChar(20)
+  priority              Int                     @default(100)
+  legalBasis            String                  @map("legal_basis") @db.VarChar(300)
+  ruleOrigin            String                  @map("rule_origin") @db.VarChar(120)
+  accountingAccountId   String?                 @map("accounting_account_id") @db.Uuid
+  changeReason          String?                 @map("change_reason") @db.VarChar(300)
+  createdById           String?                 @map("created_by_id") @db.Uuid
+  createdAt             DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  rule TaxRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, version])
+  @@index([organizationId, status, validFrom, validTo])
+  @@index([operationType, scope, originUf, destUf])
+  @@map("tax_rule_versions")
+}
+
+model FiscalTaxCalculation {
+  id                       String               @id @default(uuid()) @db.Uuid
+  organizationId           String               @map("organization_id") @db.Uuid
+  companyId                String               @map("company_id") @db.Uuid
+  referenceDate            DateTime             @map("reference_date") @db.Date
+  operationType            FiscalOperationType  @map("operation_type")
+  scope                    FiscalOperationScope
+  originUf                 String               @map("origin_uf") @db.VarChar(2)
+  destUf                   String               @map("dest_uf") @db.VarChar(2)
+  taxRegime                FiscalTaxRegime      @map("tax_regime")
+  totalGrossAmount         Decimal              @map("total_gross_amount") @db.Decimal(18, 4)
+  totalTaxableBase         Decimal              @map("total_taxable_base") @db.Decimal(18, 4)
+  totalTaxAmount           Decimal              @map("total_tax_amount") @db.Decimal(18, 4)
+  totalCreditAmount        Decimal              @default(0) @map("total_credit_amount") @db.Decimal(18, 4)
+  contextJson              Json                 @map("context_json")
+  appliedRulesSnapshotJson Json                 @map("applied_rules_snapshot_json")
+  sourceDocType            String?              @map("source_doc_type") @db.VarChar(60)
+  sourceDocId              String?              @map("source_doc_id") @db.Uuid
+  idempotencyKey           String?              @unique @map("idempotency_key") @db.VarChar(180)
+  createdById              String?              @map("created_by_id") @db.Uuid
+  createdAt                DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, companyId, referenceDate])
+  @@index([sourceDocType, sourceDocId])
+  @@map("fiscal_tax_calculations")
+}
+
+model FiscalPeriod {
+  id             String             @id @default(uuid()) @db.Uuid
+  organizationId String             @map("organization_id") @db.Uuid
+  companyId      String             @map("company_id") @db.Uuid
+  year           Int
+  month          Int
+  code           String             @db.VarChar(16)
+  startDate      DateTime           @map("start_date") @db.Date
+  endDate        DateTime           @map("end_date") @db.Date
+  status         FiscalPeriodStatus @default(OPEN)
+  closedAt       DateTime?          @map("closed_at") @db.Timestamptz(3)
+  closedById     String?            @map("closed_by_id") @db.Uuid
+  reopenedAt     DateTime?          @map("reopened_at") @db.Timestamptz(3)
+  reopenedById   String?            @map("reopened_by_id") @db.Uuid
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization      Organization             @relation(fields: [organizationId], references: [id])
+  company           Company                  @relation(fields: [companyId], references: [id])
+  history           FiscalPeriodHistory[]
+  documents         FiscalDocument[]
+  apurations        FiscalApuration[]
+  obligations       FiscalTaxObligation[]
+  divergences       FiscalDivergence[]
+  obligationReports FiscalObligationReport[]
+
+  @@unique([organizationId, companyId, year, month])
+  @@index([organizationId, companyId, status])
+  @@map("fiscal_periods")
+}
+
+model FiscalPeriodHistory {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  periodId       String              @map("period_id") @db.Uuid
+  action         String              @db.VarChar(32)
+  fromStatus     FiscalPeriodStatus? @map("from_status")
+  toStatus       FiscalPeriodStatus  @map("to_status")
+  reason         String?             @db.VarChar(400)
+  actorUserId    String?             @map("actor_user_id") @db.Uuid
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  period FiscalPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+
+  @@index([periodId, createdAt])
+  @@map("fiscal_period_history")
+}
+
+model FiscalDocument {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  organizationId        String                   @map("organization_id") @db.Uuid
+  companyId             String                   @map("company_id") @db.Uuid
+  branchId              String?                  @map("branch_id") @db.Uuid
+  partnerId             String?                  @map("partner_id") @db.Uuid
+  periodId              String?                  @map("period_id") @db.Uuid
+  number                String                   @db.VarChar(40)
+  model                 FiscalDocumentModel
+  series                String                   @default("1") @db.VarChar(8)
+  fiscalNumber          String?                  @map("fiscal_number") @db.VarChar(20)
+  direction             FiscalDocumentDirection
+  operationType         FiscalOperationType      @map("operation_type")
+  scope                 FiscalOperationScope
+  status                FiscalDocumentStatus     @default(DRAFT)
+  transmissionStatus    FiscalTransmissionStatus @default(NOT_TRANSMITTED) @map("transmission_status")
+  accessKey             String?                  @map("access_key") @db.VarChar(44)
+  protocolNumber        String?                  @map("protocol_number") @db.VarChar(60)
+  issueDate             DateTime                 @map("issue_date") @db.Timestamptz(3)
+  competenceDate        DateTime                 @map("competence_date") @db.Date
+  originUf              String                   @map("origin_uf") @db.VarChar(2)
+  destUf                String                   @map("dest_uf") @db.VarChar(2)
+  destMunicipalityCode  String?                  @map("dest_municipality_code") @db.VarChar(7)
+  taxRegimeSnapshot     FiscalTaxRegime          @map("tax_regime_snapshot")
+  totalProducts         Decimal                  @default(0) @map("total_products") @db.Decimal(18, 4)
+  totalServices         Decimal                  @default(0) @map("total_services") @db.Decimal(18, 4)
+  totalFreight          Decimal                  @default(0) @map("total_freight") @db.Decimal(18, 4)
+  totalDiscounts        Decimal                  @default(0) @map("total_discounts") @db.Decimal(18, 4)
+  totalTaxBase          Decimal                  @default(0) @map("total_tax_base") @db.Decimal(18, 4)
+  totalIcms             Decimal                  @default(0) @map("total_icms") @db.Decimal(18, 4)
+  totalIcmsSt           Decimal                  @default(0) @map("total_icms_st") @db.Decimal(18, 4)
+  totalIpi              Decimal                  @default(0) @map("total_ipi") @db.Decimal(18, 4)
+  totalPis              Decimal                  @default(0) @map("total_pis") @db.Decimal(18, 4)
+  totalCofins           Decimal                  @default(0) @map("total_cofins") @db.Decimal(18, 4)
+  totalIss              Decimal                  @default(0) @map("total_iss") @db.Decimal(18, 4)
+  totalIbs              Decimal                  @default(0) @map("total_ibs") @db.Decimal(18, 4)
+  totalCbs              Decimal                  @default(0) @map("total_cbs") @db.Decimal(18, 4)
+  totalIs               Decimal                  @default(0) @map("total_is") @db.Decimal(18, 4)
+  totalTaxes            Decimal                  @default(0) @map("total_taxes") @db.Decimal(18, 4)
+  totalCredit           Decimal                  @default(0) @map("total_credit") @db.Decimal(18, 4)
+  totalDocument         Decimal                  @default(0) @map("total_document") @db.Decimal(18, 4)
+  sourceModule          String?                  @map("source_module") @db.VarChar(40)
+  sourceDocType         String?                  @map("source_doc_type") @db.VarChar(60)
+  sourceDocId           String?                  @map("source_doc_id") @db.Uuid
+  sourceDocNumber       String?                  @map("source_doc_number") @db.VarChar(80)
+  returnedDocumentId    String?                  @map("returned_document_id") @db.Uuid
+  xmlContent            String?                  @map("xml_content") @db.Text
+  xmlStorageKey         String?                  @map("xml_storage_key") @db.VarChar(255)
+  taxSnapshotJson       Json                     @default("{}") @map("tax_snapshot_json")
+  notes                 String?                  @db.Text
+  cancellationReason    String?                  @map("cancellation_reason") @db.VarChar(300)
+  cancelledAt           DateTime?                @map("cancelled_at") @db.Timestamptz(3)
+  cancelledById         String?                  @map("cancelled_by_id") @db.Uuid
+  voidReason            String?                  @map("void_reason") @db.VarChar(300)
+  voidedAt              DateTime?                @map("voided_at") @db.Timestamptz(3)
+  idempotencyKey        String?                  @unique @map("idempotency_key") @db.VarChar(180)
+  version               Int                      @default(1)
+  createdById           String?                  @map("created_by_id") @db.Uuid
+  createdAt             DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization     Organization          @relation(fields: [organizationId], references: [id])
+  company          Company               @relation(fields: [companyId], references: [id])
+  partner          BusinessPartner?      @relation(fields: [partnerId], references: [id])
+  period           FiscalPeriod?         @relation(fields: [periodId], references: [id])
+  returnedDocument FiscalDocument?       @relation("FiscalDocumentReturn", fields: [returnedDocumentId], references: [id])
+  returnDocuments  FiscalDocument[]      @relation("FiscalDocumentReturn")
+  items            FiscalDocumentItem[]
+  events           FiscalDocumentEvent[]
+  integrations     FiscalIntegration[]
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, companyId, status, competenceDate])
+  @@index([sourceDocType, sourceDocId])
+  @@index([accessKey])
+  @@map("fiscal_documents")
+}
+
+model FiscalDocumentItem {
+  id                    String          @id @default(uuid()) @db.Uuid
+  organizationId        String          @map("organization_id") @db.Uuid
+  documentId            String          @map("document_id") @db.Uuid
+  lineNumber            Int             @map("line_number")
+  catalogItemId         String?         @map("catalog_item_id") @db.Uuid
+  itemCode              String          @map("item_code") @db.VarChar(64)
+  itemName              String          @map("item_name") @db.VarChar(255)
+  itemType              CatalogItemType @default(PRODUCT) @map("item_type")
+  ncm                   String?         @db.VarChar(8)
+  cest                  String?         @db.VarChar(7)
+  cfop                  String          @db.VarChar(4)
+  originCode            String          @default("0") @map("origin_code") @db.VarChar(1)
+  cstOrCsosn            String?         @map("cst_or_csosn") @db.VarChar(4)
+  serviceCode           String?         @map("service_code") @db.VarChar(16)
+  taxClassificationCode String?         @map("tax_classification_code") @db.VarChar(16)
+  quantity              Decimal         @db.Decimal(18, 4)
+  unitPrice             Decimal         @map("unit_price") @db.Decimal(18, 4)
+  discountAmount        Decimal         @default(0) @map("discount_amount") @db.Decimal(18, 4)
+  freightAmount         Decimal         @default(0) @map("freight_amount") @db.Decimal(18, 4)
+  grossTotal            Decimal         @map("gross_total") @db.Decimal(18, 4)
+  netTotal              Decimal         @map("net_total") @db.Decimal(18, 4)
+  totalTaxes            Decimal         @default(0) @map("total_taxes") @db.Decimal(18, 4)
+  totalCredit           Decimal         @default(0) @map("total_credit") @db.Decimal(18, 4)
+
+  document    FiscalDocument          @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  catalogItem CatalogItem?            @relation(fields: [catalogItemId], references: [id])
+  taxes       FiscalDocumentItemTax[]
+
+  @@unique([documentId, lineNumber])
+  @@index([organizationId, catalogItemId])
+  @@map("fiscal_document_items")
+}
+
+model FiscalDocumentItemTax {
+  id                  String        @id @default(uuid()) @db.Uuid
+  organizationId      String        @map("organization_id") @db.Uuid
+  documentItemId      String        @map("document_item_id") @db.Uuid
+  taxType             FiscalTaxType @map("tax_type")
+  ruleId              String?       @map("rule_id") @db.Uuid
+  ruleVersionId       String?       @map("rule_version_id") @db.Uuid
+  ruleCodeSnapshot    String?       @map("rule_code_snapshot") @db.VarChar(64)
+  ruleVersionNumber   Int?          @map("rule_version_number")
+  legalBasis          String?       @map("legal_basis") @db.VarChar(300)
+  ruleOrigin          String?       @map("rule_origin") @db.VarChar(120)
+  cstOrCsosn          String?       @map("cst_or_csosn") @db.VarChar(4)
+  baseAmount          Decimal       @map("base_amount") @db.Decimal(18, 4)
+  reductionPercent    Decimal       @default(0) @map("reduction_percent") @db.Decimal(8, 4)
+  additionPercent     Decimal       @default(0) @map("addition_percent") @db.Decimal(8, 4)
+  taxableBase         Decimal       @map("taxable_base") @db.Decimal(18, 4)
+  ratePercent         Decimal       @map("rate_percent") @db.Decimal(8, 4)
+  taxAmount           Decimal       @map("tax_amount") @db.Decimal(18, 4)
+  creditAmount        Decimal       @default(0) @map("credit_amount") @db.Decimal(18, 4)
+  stBaseAmount        Decimal       @default(0) @map("st_base_amount") @db.Decimal(18, 4)
+  stAmount            Decimal       @default(0) @map("st_amount") @db.Decimal(18, 4)
+  isExempt            Boolean       @default(false) @map("is_exempt")
+  benefitCode         String?       @map("benefit_code") @db.VarChar(20)
+  accountingAccountId String?       @map("accounting_account_id") @db.Uuid
+
+  documentItem FiscalDocumentItem @relation(fields: [documentItemId], references: [id], onDelete: Cascade)
+
+  @@index([documentItemId, taxType])
+  @@index([organizationId, taxType])
+  @@map("fiscal_document_item_taxes")
+}
+
+model FiscalDocumentEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  documentId     String   @map("document_id") @db.Uuid
+  eventType      String   @map("event_type") @db.VarChar(64)
+  protocol       String?  @db.VarChar(60)
+  reason         String?  @db.VarChar(300)
+  payloadJson    Json     @default("{}") @map("payload_json")
+  actorUserId    String?  @map("actor_user_id") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  document FiscalDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+  @@map("fiscal_document_events")
+}
+
+model FiscalApuration {
+  id              String                @id @default(uuid()) @db.Uuid
+  organizationId  String                @map("organization_id") @db.Uuid
+  companyId       String                @map("company_id") @db.Uuid
+  periodId        String                @map("period_id") @db.Uuid
+  version         Int                   @default(1)
+  status          FiscalApurationStatus @default(CONSOLIDATED)
+  documentCount   Int                   @default(0) @map("document_count")
+  totalOutbound   Decimal               @default(0) @map("total_outbound") @db.Decimal(18, 4)
+  totalInbound    Decimal               @default(0) @map("total_inbound") @db.Decimal(18, 4)
+  totalDebits     Decimal               @default(0) @map("total_debits") @db.Decimal(18, 4)
+  totalCredits    Decimal               @default(0) @map("total_credits") @db.Decimal(18, 4)
+  totalNetPayable Decimal               @default(0) @map("total_net_payable") @db.Decimal(18, 4)
+  snapshotJson    Json                  @default("{}") @map("snapshot_json")
+  notes           String?               @db.Text
+  executedById    String?               @map("executed_by_id") @db.Uuid
+  executedAt      DateTime              @default(now()) @map("executed_at") @db.Timestamptz(3)
+
+  organization Organization                @relation(fields: [organizationId], references: [id])
+  company      Company                     @relation(fields: [companyId], references: [id])
+  period       FiscalPeriod                @relation(fields: [periodId], references: [id])
+  lines        FiscalApurationLine[]
+  adjustments  FiscalApurationAdjustment[]
+  obligations  FiscalTaxObligation[]
+
+  @@unique([periodId, version])
+  @@index([organizationId, companyId, periodId])
+  @@map("fiscal_apurations")
+}
+
+model FiscalApurationLine {
+  id                  String        @id @default(uuid()) @db.Uuid
+  apurationId         String        @map("apuration_id") @db.Uuid
+  taxType             FiscalTaxType @map("tax_type")
+  taxableBase         Decimal       @default(0) @map("taxable_base") @db.Decimal(18, 4)
+  debitAmount         Decimal       @default(0) @map("debit_amount") @db.Decimal(18, 4)
+  creditAmount        Decimal       @default(0) @map("credit_amount") @db.Decimal(18, 4)
+  adjustmentsDebit    Decimal       @default(0) @map("adjustments_debit") @db.Decimal(18, 4)
+  adjustmentsCredit   Decimal       @default(0) @map("adjustments_credit") @db.Decimal(18, 4)
+  netPayableAmount    Decimal       @default(0) @map("net_payable_amount") @db.Decimal(18, 4)
+  carriedCreditAmount Decimal       @default(0) @map("carried_credit_amount") @db.Decimal(18, 4)
+  dueDate             DateTime?     @map("due_date") @db.Date
+
+  apuration FiscalApuration @relation(fields: [apurationId], references: [id], onDelete: Cascade)
+
+  @@unique([apurationId, taxType])
+  @@map("fiscal_apuration_lines")
+}
+
+model FiscalApurationAdjustment {
+  id             String               @id @default(uuid()) @db.Uuid
+  organizationId String               @map("organization_id") @db.Uuid
+  companyId      String               @map("company_id") @db.Uuid
+  apurationId    String               @map("apuration_id") @db.Uuid
+  taxType        FiscalTaxType        @map("tax_type")
+  kind           FiscalAdjustmentKind
+  amount         Decimal              @db.Decimal(18, 4)
+  reason         String               @db.VarChar(300)
+  legalBasis     String?              @map("legal_basis") @db.VarChar(200)
+  createdById    String?              @map("created_by_id") @db.Uuid
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  apuration FiscalApuration @relation(fields: [apurationId], references: [id], onDelete: Cascade)
+
+  @@index([apurationId, taxType])
+  @@map("fiscal_apuration_adjustments")
+}
+
+model FiscalTaxObligation {
+  id             String                 @id @default(uuid()) @db.Uuid
+  organizationId String                 @map("organization_id") @db.Uuid
+  companyId      String                 @map("company_id") @db.Uuid
+  periodId       String                 @map("period_id") @db.Uuid
+  apurationId    String                 @map("apuration_id") @db.Uuid
+  number         String                 @db.VarChar(40)
+  taxType        FiscalTaxType          @map("tax_type")
+  revenueCode    String?                @map("revenue_code") @db.VarChar(32)
+  dueDate        DateTime               @map("due_date") @db.Date
+  amount         Decimal                @db.Decimal(18, 4)
+  status         FiscalObligationStatus @default(OPEN)
+  payableId      String?                @map("payable_id") @db.Uuid
+  idempotencyKey String                 @unique @map("idempotency_key") @db.VarChar(180)
+  notes          String?                @db.VarChar(300)
+  createdById    String?                @map("created_by_id") @db.Uuid
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime               @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  company      Company         @relation(fields: [companyId], references: [id])
+  period       FiscalPeriod    @relation(fields: [periodId], references: [id])
+  apuration    FiscalApuration @relation(fields: [apurationId], references: [id])
+
+  @@unique([organizationId, companyId, number])
+  @@index([organizationId, companyId, periodId, status])
+  @@map("fiscal_tax_obligations")
+}
+
+model FiscalDivergence {
+  id             String                 @id @default(uuid()) @db.Uuid
+  organizationId String                 @map("organization_id") @db.Uuid
+  companyId      String                 @map("company_id") @db.Uuid
+  periodId       String?                @map("period_id") @db.Uuid
+  code           String                 @db.VarChar(64)
+  sourceDocType  String                 @map("source_doc_type") @db.VarChar(60)
+  sourceDocId    String                 @map("source_doc_id") @db.Uuid
+  sourceDocNum   String?                @map("source_doc_num") @db.VarChar(80)
+  severity       String                 @default("WARNING") @db.VarChar(20)
+  description    String                 @db.VarChar(400)
+  expectedValue  Decimal?               @map("expected_value") @db.Decimal(18, 4)
+  actualValue    Decimal?               @map("actual_value") @db.Decimal(18, 4)
+  status         FiscalDivergenceStatus @default(OPEN)
+  resolutionNote String?                @map("resolution_note") @db.VarChar(300)
+  resolvedById   String?                @map("resolved_by_id") @db.Uuid
+  resolvedAt     DateTime?              @map("resolved_at") @db.Timestamptz(3)
+  createdAt      DateTime               @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id])
+  period       FiscalPeriod? @relation(fields: [periodId], references: [id])
+
+  @@index([organizationId, companyId, status])
+  @@index([sourceDocType, sourceDocId])
+  @@map("fiscal_divergences")
+}
+
+model FiscalIntegration {
+  id             String                  @id @default(uuid()) @db.Uuid
+  organizationId String                  @map("organization_id") @db.Uuid
+  companyId      String?                 @map("company_id") @db.Uuid
+  eventType      String                  @map("event_type") @db.VarChar(120)
+  aggregateType  String                  @map("aggregate_type") @db.VarChar(80)
+  aggregateId    String                  @map("aggregate_id") @db.VarChar(64)
+  sourceDocType  String?                 @map("source_doc_type") @db.VarChar(60)
+  sourceDocId    String?                 @map("source_doc_id") @db.Uuid
+  idempotencyKey String                  @unique @map("idempotency_key") @db.VarChar(180)
+  documentId     String?                 @map("document_id") @db.Uuid
+  status         FiscalIntegrationStatus @default(PENDING)
+  attempts       Int                     @default(0)
+  payloadJson    Json                    @default("{}") @map("payload_json")
+  errorCode      String?                 @map("error_code") @db.VarChar(80)
+  errorMessage   String?                 @map("error_message") @db.Text
+  lastAttemptAt  DateTime?               @map("last_attempt_at") @db.Timestamptz(3)
+  processedAt    DateTime?               @map("processed_at") @db.Timestamptz(3)
+  createdAt      DateTime                @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime                @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  organization Organization    @relation(fields: [organizationId], references: [id])
+  document     FiscalDocument? @relation(fields: [documentId], references: [id])
+
+  @@index([organizationId, status, createdAt])
+  @@index([eventType, aggregateId])
+  @@map("fiscal_integrations")
+}
+
+model FiscalObligationReport {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @map("organization_id") @db.Uuid
+  companyId      String              @map("company_id") @db.Uuid
+  periodId       String              @map("period_id") @db.Uuid
+  obligationType FiscalAccessoryType @map("obligation_type")
+  layoutVersion  String              @map("layout_version") @db.VarChar(40)
+  readiness      String              @db.VarChar(40)
+  issuesCount    Int                 @default(0) @map("issues_count")
+  summaryJson    Json                @default("{}") @map("summary_json")
+  issuesJson     Json                @default("[]") @map("issues_json")
+  previewText    String?             @map("preview_text") @db.Text
+  generatedById  String?             @map("generated_by_id") @db.Uuid
+  generatedAt    DateTime            @default(now()) @map("generated_at") @db.Timestamptz(3)
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  company      Company      @relation(fields: [companyId], references: [id])
+  period       FiscalPeriod @relation(fields: [periodId], references: [id])
+
+  @@index([organizationId, companyId, periodId, obligationType])
+  @@map("fiscal_obligation_reports")
+}

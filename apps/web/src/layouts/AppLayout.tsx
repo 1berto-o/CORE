@@ -59,6 +59,10 @@ import {
   Bell,
   Activity,
   CheckSquare,
+  Scale,
+  BookOpen,
+  FileSpreadsheet,
+  ReceiptText,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
@@ -256,6 +260,17 @@ const NAV_SECTIONS: NavSection[] = [
       { to: '/accounting/integrations', label: 'Regras & integrações', icon: Workflow, perm: 'accounting.integrations.read' },
     ],
   },
+  {
+    title: 'Fiscal & Tributário',
+    items: [
+      { to: '/fiscal', label: 'Dashboard fiscal', icon: Scale, perm: 'fiscal.dashboard.read', end: true },
+      { to: '/fiscal/registers', label: 'Cadastros & Tabelas', icon: BookOpen, perm: ['fiscal.profiles.read', 'fiscal.tables.read'] },
+      { to: '/fiscal/rules', label: 'Regras & Simulador', icon: Calculator, perm: ['fiscal.rules.read', 'fiscal.calculate'] },
+      { to: '/fiscal/documents', label: 'Documentos fiscais', icon: ReceiptText, perm: 'fiscal.documents.read' },
+      { to: '/fiscal/apuration', label: 'Apuração & Períodos', icon: FileSpreadsheet, perm: ['fiscal.apuration.read', 'fiscal.periods.read', 'fiscal.obligations.read'] },
+      { to: '/fiscal/integrations', label: 'Integrações & Conferência', icon: Workflow, perm: ['fiscal.integrations.read', 'fiscal.reports.read'] },
+    ],
+  },
 ];
 
 const SIDEBAR_KEY = 'core.sidebar.collapsed';
@@ -415,27 +430,85 @@ export function AppLayout() {
                   className="h-[18px] max-w-[5rem] object-contain object-left"
                 />
               </div>
-              <button type="button" className="btn-ghost px-2 py-1" onClick={() => setMobileOpen(false)} aria-label="Fechar">
+              <button type="button" className="btn-ghost px-2 py-1" onClick={() => setMobileOpen(false)} aria-label="Fechar menu lateral">
                 <X size={18} />
               </button>
+            </div>
+            <div className="shrink-0 space-y-2 border-b border-line p-3 lg:hidden">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-faint">
+                Contexto ativo
+              </div>
+              <select
+                className="input py-1.5 text-xs"
+                value={session.context.organizationId}
+                onChange={(e) => void switchContext({ organizationId: e.target.value })}
+                aria-label="Organização (mobile)"
+              >
+                {session.organizations.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  className="input py-1.5 text-xs"
+                  value={session.context.companyId || ''}
+                  onChange={(e) =>
+                    void switchContext({
+                      organizationId: session.context.organizationId,
+                      companyId: e.target.value || undefined,
+                    })
+                  }
+                  aria-label="Empresa (mobile)"
+                >
+                  <option value="">Empresa</option>
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.tradeName || c.legalName}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="input py-1.5 text-xs"
+                  value={session.context.branchId || ''}
+                  onChange={(e) =>
+                    void switchContext({
+                      organizationId: session.context.organizationId,
+                      companyId: session.context.companyId || undefined,
+                      branchId: e.target.value || undefined,
+                    })
+                  }
+                  aria-label="Filial (mobile)"
+                >
+                  <option value="">Filial</option>
+                  {branches
+                    .filter((b) => !session.context.companyId || b.companyId === session.context.companyId)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{sidebarNav}</div>
           </aside>
         </div>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col h-screen overflow-hidden">
-        <header className="z-20 flex h-[var(--header-height)] shrink-0 items-center border-b border-line bg-canvas-raised/80 px-3 backdrop-blur sm:px-4">
+      <div className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-20 flex h-[var(--header-height)] w-full min-w-0 shrink-0 items-center gap-2 border-b border-line bg-canvas-raised/80 px-3 backdrop-blur sm:gap-3 sm:px-4">
           <button
             type="button"
-            className="btn-ghost mr-2 px-2 py-1 lg:hidden"
+            className="btn-ghost shrink-0 px-2 py-1 lg:hidden"
             onClick={() => setMobileOpen(true)}
             aria-label="Abrir menu"
           >
             <Menu size={18} />
           </button>
 
-          <div className="min-w-0 flex-1 text-xs text-ink-muted">
+          <div className="min-w-0 flex-1 truncate whitespace-nowrap text-xs text-ink-muted">
             <span className="text-ink-faint">CORE</span>
             {crumbs.length === 0 ? (
               <span> / Dashboard</span>
@@ -449,9 +522,9 @@ export function AppLayout() {
             )}
           </div>
 
-          <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
+          <div className="flex min-w-0 shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
             <select
-              className="input hidden max-w-[9.5rem] py-1.5 text-xs sm:block"
+              className="header-select hidden max-w-[8.5rem] sm:inline-block xl:max-w-[10.5rem]"
               value={session.context.organizationId}
               onChange={(e) => void switchContext({ organizationId: e.target.value })}
               aria-label="Organização"
@@ -463,7 +536,7 @@ export function AppLayout() {
               ))}
             </select>
             <select
-              className="input hidden max-w-[9.5rem] py-1.5 text-xs md:block"
+              className="header-select hidden max-w-[8.5rem] md:inline-block xl:max-w-[10.5rem]"
               value={session.context.companyId || ''}
               onChange={(e) =>
                 void switchContext({
@@ -481,7 +554,7 @@ export function AppLayout() {
               ))}
             </select>
             <select
-              className="input hidden max-w-[9.5rem] py-1.5 text-xs lg:block"
+              className="header-select hidden max-w-[7.5rem] lg:inline-block xl:max-w-[9.5rem]"
               value={session.context.branchId || ''}
               onChange={(e) =>
                 void switchContext({
@@ -501,13 +574,18 @@ export function AppLayout() {
                   </option>
                 ))}
             </select>
-            <div className="hidden items-center gap-2 rounded-md border border-line px-3 py-1.5 xl:flex">
-              <div className="text-right">
-                <div className="text-xs font-medium text-ink">{session.user.name}</div>
-                <div className="text-[11px] text-ink-faint">{session.user.email}</div>
+            <div className="hidden min-w-0 max-w-[11rem] items-center gap-2 rounded-md border border-line px-2.5 py-1 xl:flex">
+              <div className="min-w-0 text-right">
+                <div className="truncate text-xs font-medium text-ink">{session.user.name}</div>
+                <div className="truncate text-[11px] text-ink-faint">{session.user.email}</div>
               </div>
             </div>
-            <button className="btn-secondary py-1.5 text-xs" type="button" onClick={() => void logout()} title="Sair">
+            <button
+              className="btn-secondary shrink-0 whitespace-nowrap px-2.5 py-1.5 text-xs"
+              type="button"
+              onClick={() => void logout()}
+              title="Sair"
+            >
               <LogOut size={14} />
               <span className="hidden sm:inline">Sair</span>
             </button>

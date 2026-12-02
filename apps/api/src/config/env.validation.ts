@@ -36,6 +36,17 @@ const envSchema = z.object({
   LOGIN_MAX_ATTEMPTS: z.coerce.number().default(5),
   LOGIN_LOCKOUT_MINUTES: z.coerce.number().default(15),
   CSRF_SECRET: z.string().min(16),
+  WORKER_INTERNAL_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length > 0 ? v.trim() : undefined))
+    .refine((v) => v === undefined || v.length >= 32, {
+      message: 'WORKER_INTERNAL_SECRET must be at least 32 characters when configured',
+    }),
+  WORKER_HMAC_LEGACY_FALLBACK: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
   LOG_LEVEL: z.string().default('info'),
   LOG_FORMAT: z.enum(['pretty', 'json']).default('pretty'),
   SEED_ENABLED: z

@@ -82,6 +82,10 @@ body {
       placeholder:text-ink-faint
       focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent;
   }
+  .header-select {
+    @apply w-auto min-w-0 shrink truncate rounded-md border border-line bg-canvas-raised px-2.5 py-1.5 text-xs text-ink
+      focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent;
+  }
   .label {
     @apply mb-1.5 block text-xs font-medium uppercase tracking-wide text-ink-muted;
   }

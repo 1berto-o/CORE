@@ -60,6 +60,7 @@ test.describe('Logistics UI', () => {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       const partner = dialog.locator('#c-partner');
+      await partner.locator('option').nth(1).waitFor({ state: 'attached', timeout: 10_000 }).catch(() => undefined);
       const count = await partner.locator('option').count();
       if (count > 1) {
         await partner.selectOption({ index: 1 });

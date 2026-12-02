@@ -22,6 +22,7 @@
     "db:generate": "pnpm --filter @core/api prisma:generate",
     "db:migrate": "pnpm --filter @core/api prisma:migrate",
     "db:migrate:deploy": "pnpm --filter @core/api prisma:migrate:deploy",
+    "db:bootstrap": "pnpm --filter @core/api prisma:bootstrap",
     "db:seed": "pnpm --filter @core/api prisma:seed",
     "db:studio": "pnpm --filter @core/api prisma:studio",
     "docker:up": "docker compose up -d --build",
